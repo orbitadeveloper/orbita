@@ -60,6 +60,7 @@ html,body{color-scheme:only light;margin:0;height:100%;overflow:hidden;backgroun
 .stat b{color:var(--lime);font-weight:600}
 .lbl{font-size:13px;color:var(--mute)}
 [hidden]{display:none!important}
+.mention{font-weight:700;background:#F1F3F8;border-radius:4px;padding:0 3px}
 .bchip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:6px;color:#fff;font:600 12px Inter,sans-serif;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tp-v .it-orig{flex-basis:100%;margin-top:4px}
 .tp:has(.prov){align-items:flex-start;padding:6px 0}.tp:has(.prov) .tp-l{padding-top:3px}
@@ -1144,6 +1145,9 @@ function renderChecklists(box,pr,it){box.innerHTML='';if(!it.checklists)it.check
   const ft=el('div','ck-foot');if(st.done){const hb=el('button','b sm',ckHide?'Mostra completati':'Nascondi completati');hb.onclick=()=>{ckHide=!ckHide;renderChecklists(box,pr,it)};ft.append(hb)}
   if(!it.checklists.length)ft.append(el('span','lbl','Nessuna lista. Tocca "+ Lista" per crearne una.'));box.append(ft)}
 
+function withMentions(node,text,pr){const ns=people(pr).slice().sort((a,b)=>b.length-a.length);let rest=String(text);
+  while(rest){let at=-1,who=null;for(const n of ns){const i=rest.indexOf('@'+n);if(i>=0&&(at<0||i<at)){at=i;who=n}}
+    if(at<0){node.append(document.createTextNode(rest));break}node.append(document.createTextNode(rest.slice(0,at)));const m=el('span','mention','@'+who);m.style.color=colorFor(who);node.append(m);rest=rest.slice(at+who.length+1)}}
 // scheda attività in stile ClickUp
 function cleanHtml(h){const d=document.createElement('div');d.innerHTML=h||'';d.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach(n=>n.remove());
   d.querySelectorAll('*').forEach(n=>{for(const a of [...n.attributes])if(/^on/i.test(a.name)||/^(src|href)$/i.test(a.name)&&/^\s*javascript:/i.test(a.value))n.removeAttribute(a.name)});return d.innerHTML}
@@ -1210,7 +1214,7 @@ function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsE
   const notes=pr.items.filter(n=>n.type==='nota'&&n.parent===it.id).sort((a,b)=>(a.ts||Date.parse(a.date))-(b.ts||Date.parse(b.date)));
   if(!notes.length)list.append(el('p','lbl','Nessuna nota. Scrivine una qui sotto, oppure collega una nota del progetto.'));
   for(const n of notes){const c=el('div','tn-item'),h=el('div','tn-h');h.append(el('b',null,whenOf(n)),el('span','lbl',origin(n)));const m=el('button','b more2','⋯');m.setAttribute('aria-label','Azioni nota');h.append(el('span','grow'),m);
-    const t=el('div','tn-t',n.text||(n.clip?(n.trState==='fail'?'Trascrizione non riuscita':'Trascrizione in corso…'):''));c.append(h,t);
+    const t=el('div','tn-t');withMentions(t,n.text||(n.clip?(n.trState==='fail'?'Trascrizione non riuscita':'Trascrizione in corso…'):''),pr);c.append(h,t);
     if(n.clip){if(n.text==null&&n.trState!=='fail'&&n.trState!=='empty')queueTr(n);const oc=el('canvas','it-orig');oc.hidden=true;drawClip(oc,n.clip,300,160);c.append(oc);
       m.onclick=e=>showMenu(e.currentTarget,mm=>{mm.append(mItem('Vai all’agenda',()=>{hideMenu();tsEl&&tsEl.remove();tsEl=null;openItem(n)}),mItem(oc.hidden?'Mostra originale':'Nascondi originale',()=>{hideMenu();oc.hidden=!oc.hidden}),mItem('Modifica',()=>{hideMenu();editText(t,n,true)}),mItem('Scollega dall’attività',()=>{n.parent=null;hideMenu();refresh()}))})}
     else m.onclick=e=>showMenu(e.currentTarget,mm=>{mm.append(mItem('Modifica',()=>{hideMenu();editText(t,n,true)}),mItem('Scollega dall’attività',()=>{n.parent=null;hideMenu();refresh()}))});
@@ -1221,7 +1225,17 @@ function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsE
   side.append(list);
   const chat=el('div','ts-chat'),ta=el('textarea');ta.rows=2;ta.placeholder='Scrivi una nota…';ta.setAttribute('aria-label','Nuova nota');const send=el('button','b pri','Invia');
   const post=()=>{const v=ta.value.trim();if(!v)return;const n=newItem(pr,'nota',v);n.parent=it.id;n.ts=Date.now();save();refresh();setTimeout(()=>{const l=tsEl&&tsEl.querySelector('.ts-notes');if(l)l.scrollTop=l.scrollHeight},30)};
-  send.onclick=post;ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();post()}};chat.append(ta,send);side.append(chat);
+  let men=null;const closeM=()=>{if(men){hideMenu();men=null}};
+  const mention=()=>{const v=ta.value.slice(0,ta.selectionStart),m=v.match(/(^|\s)@([^\s@]*(?: [^\s@]*)?)$/);if(!m){closeM();return}
+    const q=m[2].toLowerCase(),list=people(pr).filter(n=>n.toLowerCase().split(/\s+/).some(w=>w.startsWith(q.split(' ')[0]))&&n.toLowerCase().startsWith(q.split(' ')[0])||n.toLowerCase().includes(q));
+    if(!list.length){closeM();return}men={start:ta.selectionStart-m[2].length-1,list,i:0};
+    const pick=n=>{const a=ta.value.slice(0,men.start),b=ta.value.slice(ta.selectionStart);ta.value=a+'@'+n+' '+b;const c=(a+'@'+n+' ').length;closeM();ta.focus();ta.setSelectionRange(c,c)};
+    men.pick=pick;showMenu(ta,mm=>{mm.append(el('span','lbl mlab','Menziona'));list.forEach((n,k)=>{const b=mItem(n,()=>pick(n),{node:avatar(n),on:k===men.i});b.dataset.k=k;b.onmousedown=e=>e.preventDefault();mm.append(b)})})};
+  const hl=()=>mPop.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',+b.dataset.k===men.i));
+  ta.oninput=mention;ta.onclick=mention;
+  send.onclick=post;ta.onkeydown=e=>{if(men){if(e.key==='ArrowDown'){e.preventDefault();men.i=(men.i+1)%men.list.length;hl();return}if(e.key==='ArrowUp'){e.preventDefault();men.i=(men.i-1+men.list.length)%men.list.length;hl();return}
+      if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();men.pick(men.list[men.i]);return}if(e.key==='Escape'){e.preventDefault();closeM();return}}
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();post()}};chat.append(ta,send);side.append(chat);
   document.body.append(bg);setTimeout(()=>{list.scrollTop=list.scrollHeight},0)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tsEl&&!mPop.classList.contains('show'))closeTask()});
 
