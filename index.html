@@ -60,6 +60,17 @@ html,body{color-scheme:only light;margin:0;height:100%;overflow:hidden;backgroun
 .stat b{color:var(--lime);font-weight:600}
 .lbl{font-size:13px;color:var(--mute)}
 [hidden]{display:none!important}
+.it.tx{width:290px;max-width:100%;gap:8px}
+.it-top{display:flex;gap:10px;align-items:flex-start}
+.it-top input{width:22px;height:22px;margin-top:1px;accent-color:#6A5AE0;flex:none}
+.it-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.it-txt b{font-size:16px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.it-txt p{margin:0;font-size:14px;line-height:1.45;color:#3A3F4E;white-space:pre-line;overflow-wrap:anywhere}
+.it.done .it-txt b{text-decoration:line-through;color:var(--mute)}
+.it-ed{width:100%;border:1px solid var(--vio);border-radius:10px;padding:8px 10px;font:15px/1.45 Inter,sans-serif;resize:vertical;-webkit-user-select:text;user-select:text}
+.it-orig{background:#FFFEFA;border-radius:6px;border:1px dashed var(--line)}
+.it-a{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid #EEF0F5;padding-top:8px}
+.b.sm{height:36px;min-width:0;padding:0 10px;font-size:13px;border:1px solid var(--line)}.b.sm.on{background:var(--vio2)}
 .lib-main{margin-left:72px;padding:40px max(4vw,20px) 60px;transition:margin-left .2s}
 .rail{position:fixed;left:0;top:0;bottom:0;width:72px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0;z-index:5}
 .rail-logo{width:44px;height:44px;border-radius:22px;background:#6A5AE0;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
@@ -591,7 +602,7 @@ function assign(pid){if(!asgCtx)return;const{pg,ids}=asgCtx,P=page(pg),pr=projec
   const bb=sbox(ss.flatMap(s=>s.pts)),pad=12;
   const clip={w:bb.x1-bb.x0+pad*2,h:bb.y1-bb.y0+pad*2,strokes:JSON.parse(JSON.stringify(ss)).map(s=>shiftS(s,pad-bb.x0,pad-bb.y0))};
   const it={id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),type:asgType,book:bk.id,pg,clip,date:today(),done:false};
-  pr.items.unshift(it);(P.asg=P.asg||[]).push({ids:[...ids],pid,type:asgType,item:it.id});
+  pr.items.unshift(it);(P.asg=P.asg||[]).push({ids:[...ids],pid,type:asgType,item:it.id});queueTr(it);
   closeAsg();sel=[];redraw();save();statEl.innerHTML=(asgType==='attivita'?'Attività':'Nota')+' aggiunta a <b>'+esc(pr.name)+'</b>'}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const asgPop=document.getElementById('asgPop');
@@ -858,11 +869,53 @@ function renderPanel(){const P=document.getElementById('panel'),sec=secOf(libTab
     const f=el('div','pnew2'),inp=el('input');inp.placeholder='+ Nuovo progetto';inp.maxLength=50;
     inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim()){const pr=newProject(inp.value.trim());projects.push(pr);save();goSec('p:'+pr.id)}};f.append(inp);P.append(f);return}
   P.append(el('h4',null,'Explorer'),el('p','lbl','In arrivo: le cartelle dei progetti e il tuo Drive, con viste come su Windows.'))}
-function itemCard(it,pr){const c=el('div','it'+(it.done?' done':'')),cv=el('canvas');drawClip(cv,it.clip,260,150);const f=el('div','it-f');
-  if(it.type==='attivita'){const ck=el('input');ck.type='checkbox';ck.checked=!!it.done;ck.setAttribute('aria-label','Fatta');ck.onchange=()=>{it.done=ck.checked;save();renderLib()};f.append(ck)}
+// trascrizione della scrittura a mano in testo
+var natRec=null,natTried=false,trQueue=[],trBusy=false;
+async function nativeRec(){if(natTried)return natRec;natTried=true;
+  try{if('createHandwritingRecognizer' in navigator)natRec=await navigator.createHandwritingRecognizer({languages:['it']})}catch(_){natRec=null}return natRec}
+function splitLines(strokes){const its=strokes.filter(s=>s.t==='pen'&&s.pts.length).map(s=>({s,b:sbox(s.pts)})).map(o=>Object.assign(o,{cy:(o.b.y0+o.b.y1)/2}));
+  its.sort((a,b)=>a.cy-b.cy);const lines=[];
+  for(const o of its){const L2=lines[lines.length-1];if(L2&&(o.cy-L2.cy<22||o.b.y0<L2.y1-8)){L2.items.push(o);L2.cy=L2.items.reduce((t,x)=>t+x.cy,0)/L2.items.length;L2.y1=Math.max(L2.y1,o.b.y1)}
+    else lines.push({items:[o],cy:o.cy,y1:o.b.y1})}
+  return lines.map(l=>l.items.map(x=>x.s).sort((a,b)=>(a.id||0)-(b.id||0)))}
+async function recLine(ss){const pts=ss.flatMap(s=>s.pts),bb=sbox(pts),ox=bb.x0-10,oy=bb.y0-10;let t=0;
+  const nat=await nativeRec();
+  if(nat){const d=nat.startDrawing({recognitionType:'text',inputType:'stylus'});
+    for(const s of ss){const st=new HandwritingStroke();for(const p of s.pts){st.addPoint({x:p[0]-ox,y:p[1]-oy,t:t+=8})}d.addStroke(st)}
+    const pr=await d.getPrediction();d.clear();return pr&&pr[0]?pr[0].text:''}
+  const ink=ss.map(s=>{const step=Math.max(1,Math.floor(s.pts.length/150)),xs=[],ys=[],ts=[];
+    for(let i=0;i<s.pts.length;i+=step){const p=s.pts[i];xs.push(Math.round(p[0]-ox));ys.push(Math.round(p[1]-oy));ts.push(t+=8)}t+=120;return[xs,ys,ts]});
+  const body={options:'enable_pre_space',requests:[{writing_guide:{writing_area_width:Math.round(bb.x1-bb.x0+20),writing_area_height:Math.round(bb.y1-bb.y0+20)},ink,language:'it'}]};
+  const r=await fetch('https://inputtools.google.com/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json();if(j[0]!=='SUCCESS')throw new Error('rec');return(j[1]&&j[1][0]&&j[1][0][1]&&j[1][0][1][0])||''}
+async function transcribe(strokes){const lines=splitLines(strokes),out=[];for(const l of lines){const tx=(await recLine(l)).trim();if(tx)out.push(tx)}return out.join('\n')}
+var trCur=null;function queueTr(it){if(it.text!=null||it===trCur||trQueue.includes(it))return;it.trState='wait';trQueue.push(it);runTr()}
+async function runTr(){if(trBusy)return;trBusy=true;
+  while(trQueue.length){const it=trQueue.shift();trCur=it;it.trState='busy';refreshCards();
+    try{it.text=await transcribe(it.clip.strokes);it.trState=null;if(!it.text)it.trState='empty'}catch(_){it.trState='fail'}
+    trCur=null;save();refreshCards()}
+  trBusy=false}
+function refreshCards(){if(view==='lib'&&secOf(libTab)==='p')renderLib()}
+function itemCard(it,pr){const c=el('div','it tx'+(it.done?' done':'')+(it.type==='attivita'?' task':''));
+  if(it.text==null&&it.trState!=='fail'&&it.trState!=='empty')queueTr(it);
+  const top=el('div','it-top');
+  if(it.type==='attivita'){const ck=el('input');ck.type='checkbox';ck.checked=!!it.done;ck.setAttribute('aria-label','Fatta');ck.onchange=()=>{it.done=ck.checked;save();renderLib()};top.append(ck)}
+  const txt=el('div','it-txt');
+  if(it.text){const ls=it.text.split('\n');txt.append(el('b',null,ls[0]));if(ls.length>1)txt.append(el('p',null,ls.slice(1).join('\n')))}
+  else if(it.trState==='fail'||it.trState==='empty'){txt.append(el('span','lbl',it.trState==='fail'?'Trascrizione non riuscita: controlla la connessione.':'Nessun testo riconosciuto.'))}
+  else txt.append(el('span','lbl','Trascrizione in corso…'));
+  top.append(txt);c.append(top);
+  const ed=el('textarea','it-ed');ed.hidden=true;ed.value=it.text||'';ed.rows=3;ed.setAttribute('aria-label','Testo');
+  ed.onblur=()=>{it.text=ed.value.trim();it.trState=it.text?null:'empty';it.edited=true;save();renderLib()};c.append(ed);
+  const orig=el('canvas','it-orig');orig.hidden=true;drawClip(orig,it.clip,260,150);c.append(orig);
+  const f=el('div','it-f');
   if(pr){const t=el('span','tag');t.textContent=pr.name;t.style.background=pr.color+'22';t.style.color='#14161D';f.append(t)}
   f.append(el('span','tag',it.type==='attivita'?'Attività':'Nota'),el('span','lbl',fmtDate(it.date,{day:'numeric',month:'short'})));
-  const op=el('button','b','Apri pagina');op.onclick=()=>openItem(it);f.append(op);c.append(cv,f);return c}
+  const bE=el('button','b sm','Modifica');bE.onclick=()=>{ed.hidden=false;txt.hidden=true;ed.focus()};
+  const bO=el('button','b sm','Originale');bO.onclick=()=>{orig.hidden=!orig.hidden;bO.classList.toggle('on',!orig.hidden)};
+  const bR=el('button','b sm',it.trState==='fail'?'Riprova':'Ritrascrivi');bR.onclick=()=>{it.text=null;it.trState=null;queueTr(it)};
+  const op=el('button','b sm','Apri pagina');op.onclick=()=>openItem(it);
+  const ac=el('div','it-a');ac.append(bE,bO);if(it.trState==='fail'||it.trState==='empty'||it.text)ac.append(bR);ac.append(op);c.append(f,ac);return c}
 function renderDashboard(body){const all=projects.flatMap(p=>p.items.map(i=>({i,p}))),open=all.filter(x=>x.i.type==='attivita'&&!x.i.done);
   const stats=el('div','stats');
   for(const[n,l]of[[projects.length,'Progetti'],[open.length,'Attività aperte'],[all.filter(x=>x.i.type==='attivita'&&x.i.done).length,'Attività fatte'],[all.filter(x=>x.i.type==='nota').length,'Note']]){
