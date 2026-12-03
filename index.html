@@ -157,7 +157,8 @@ html,body{color-scheme:only light;margin:0;height:100%;overflow:hidden;backgroun
 .c-name{align-items:flex-start;padding-top:7px}.c-menu{justify-content:center;padding:0}
 .tck{width:18px;height:18px;flex:none;border-radius:9px;border:2px solid;background:#fff;color:#fff;font-size:12px;font-weight:700;cursor:pointer;padding:0;margin-top:1px}
 .tn{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
-.tname{font-weight:600;font-size:13px;line-height:1.35;overflow-wrap:anywhere;white-space:normal;cursor:text}
+.tname{font-weight:600;font-size:13px;line-height:1.35;overflow-wrap:anywhere;white-space:normal;cursor:pointer}
+.tname:hover{color:#4A37C9}
 .tname.closed{color:var(--mute);text-decoration:line-through}
 .tsub{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.tdesc{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 .tag.soft{background:#F1F3F8;color:var(--mute)}
@@ -1307,7 +1308,7 @@ function taskRow(pr,it){const r=el('div','tt-row'),s=stItem(pr,it);r.dataset.row
   for(const c of visCols()){const d=el('div','tt-c c-'+c.k);r.append(d);
     if(c.k==='name'){const ck=el('button','tck');ck.setAttribute('aria-label',s.closed?'Riapri':'Completa');ck.style.borderColor=s.color;if(s.closed){ck.style.background=s.color;ck.textContent='✓'}
       ck.onclick=()=>{const S=sts(pr);flipTo(pr,it,()=>{it.status=s.closed?S[0].id:(S.find(x=>x.closed)||S[S.length-1]).id})};
-      const col=el('div','tn'),nm=el('div','tname'+(s.closed?' closed':''),itemTitle(it));nm.title='Doppio tocco per aprire la scheda';onDouble(nm,()=>openTask(pr,it));col.append(nm);
+      const col=el('div','tn'),nm=el('div','tname'+(s.closed?' closed':''),itemTitle(it));nm.title='Tocca per aprire la scheda';nm.onclick=()=>openTask(pr,it);col.append(nm);
       const ex=el('div','tsub'),desc=descPlain(it).slice(0,140),nn=pr.items.filter(x=>x.type==='nota'&&x.parent===it.id).length;
       if(desc)ex.append(el('span','tdesc',desc));if(nn)ex.append(el('span','tag',nn+(nn===1?' nota':' note')));{const cs=ckStats(it);if(cs.n)ex.append(el('span','tag soft','☑ '+cs.done+'/'+cs.n))}if(it.clip)ex.append(el('span','tag soft','✎ dal blocco'));if(ex.childNodes.length)col.append(ex);d.append(ck,col)}
     else if(c.k==='status'){const b=el('button','spill sbtn',s.name);b.style.background=s.color;b.onclick=e=>statusMenu(e.currentTarget,pr,it,upd);d.append(b)}
