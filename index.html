@@ -579,6 +579,7 @@ function withPg(pg,fn){const sl=slotOf(pg);if(!sl)return false;lctx.save();lctx.
 function drawLive(){lctx.clearRect(0,0,W,H);if(view!=='pages'){selBar.classList.remove('show');return}
   if(cur&&(cur.t==='pen'||cur.t==='hl'||cur.t==='shape'))withPg(cur.pg,()=>drawStroke(lctx,snapped||cur,0));
   if(st.tool==='sort')drawSortOverlay();
+  if(flash&&Date.now()<flash.until)withPg(flash.pg,()=>{const f=flash.b,t=(flash.until-Date.now())/2600,a=Math.min(1,t*2);lctx.globalAlpha=a;lctx.fillStyle='rgba(198,243,107,.35)';lctx.strokeStyle='#6A5AE0';lctx.lineWidth=3/L.k;lctx.fillRect(f.x0-12,f.y0-12,f.x1-f.x0+24,f.y1-f.y0+24);lctx.strokeRect(f.x0-12,f.y0-12,f.x1-f.x0+24,f.y1-f.y0+24);lctx.globalAlpha=1});
   if(cur&&cur.t==='erase'&&cur.cq)withPg(cur.pg,()=>{lctx.strokeStyle='#6A5AE0';lctx.fillStyle='rgba(106,90,224,.10)';lctx.lineWidth=1.5/L.k;lctx.beginPath();lctx.arc(cur.cq[0],cur.cq[1],eraseR(),0,Math.PI*2);lctx.fill();lctx.stroke()});
   if(cur&&cur.t==='lasso')withPg(cur.pg,()=>{lctx.setLineDash([6,6]);lctx.strokeStyle='#7B5CE0';lctx.lineWidth=1.5/L.k;lctx.beginPath();cur.pts.forEach((q,i)=>i?lctx.lineTo(q[0],q[1]):lctx.moveTo(q[0],q[1]));lctx.stroke()});
   const bb=selBox(),sl=bb&&slotOf(selPg);selBar.classList.toggle('show',!!sl);
@@ -770,7 +771,10 @@ function drawAsgBars(c,i){const P=bk.pages[i];if(!P||!P.asg)return;for(const a o
 // vista progetti
 function drawClip(cv,clip,mw,mh){const k=Math.min(mw/clip.w,mh/clip.h,1.1),w=Math.max(40,Math.round(clip.w*k)),h=Math.max(30,Math.round(clip.h*k)),d=window.devicePixelRatio||1;
   cv.width=w*d;cv.height=h*d;cv.style.width=w+'px';cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(d*k,0,0,d*k,0,0);for(const s of clip.strokes)drawStroke(c,s,0)}
-function openItem(it){if(!it.book)return;const b=books.find(x=>x.id===it.book);if(!b){statEl.textContent='Agenda non trovata';return}bk=b;b.fp=it.pg;undoStack=[];redoStack=[];updUndo();setView('pages')}
+var flash=null;
+function openItem(it){if(!it.book)return;const b=books.find(x=>x.id===it.book);if(!b){statEl.textContent='Agenda non trovata';return}bk=b;b.fp=it.pg;undoStack=[];redoStack=[];updUndo();setView('pages');
+  const P=b.pages[it.pg],a=P&&(P.asg||[]).find(x=>x.item===it.id),ss=a?P.strokes.filter(s=>a.ids.includes(s.id)):[];
+  if(ss.length){flash={pg:it.pg,b:sbox(ss.flatMap(s=>s.pts)),until:Date.now()+2600};const tick=()=>{drawLive();if(flash&&Date.now()<flash.until)requestAnimationFrame(tick);else{flash=null;drawLive()}};requestAnimationFrame(tick)}}
 function renderProjects(body){const top=document.createElement('div');top.className='pnew';
   const inp=document.createElement('input');inp.placeholder='Nome del nuovo progetto';inp.maxLength=50;const add=document.createElement('button');add.className='b pri';add.textContent='+ Crea progetto';
   add.onclick=()=>{const n=inp.value.trim();if(!n){inp.focus();return}projects.push(newProject(n));save();renderLib()};inp.onkeydown=e=>{if(e.key==='Enter')add.click()};top.append(inp,add);body.append(top);
@@ -1199,7 +1203,7 @@ function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsE
   for(const n of notes){const c=el('div','tn-item'),h=el('div','tn-h');h.append(el('b',null,whenOf(n)),el('span','lbl',origin(n)));const m=el('button','b more2','⋯');m.setAttribute('aria-label','Azioni nota');h.append(el('span','grow'),m);
     const t=el('div','tn-t',n.text||(n.clip?(n.trState==='fail'?'Trascrizione non riuscita':'Trascrizione in corso…'):''));c.append(h,t);
     if(n.clip){if(n.text==null&&n.trState!=='fail'&&n.trState!=='empty')queueTr(n);const oc=el('canvas','it-orig');oc.hidden=true;drawClip(oc,n.clip,300,160);c.append(oc);
-      m.onclick=e=>showMenu(e.currentTarget,mm=>{mm.append(mItem(oc.hidden?'Mostra originale':'Nascondi originale',()=>{hideMenu();oc.hidden=!oc.hidden}),mItem('Modifica',()=>{hideMenu();editText(t,n,true)}),mItem('Scollega dall’attività',()=>{n.parent=null;hideMenu();refresh()}))})}
+      m.onclick=e=>showMenu(e.currentTarget,mm=>{mm.append(mItem('Vai all’agenda',()=>{hideMenu();tsEl&&tsEl.remove();tsEl=null;openItem(n)}),mItem(oc.hidden?'Mostra originale':'Nascondi originale',()=>{hideMenu();oc.hidden=!oc.hidden}),mItem('Modifica',()=>{hideMenu();editText(t,n,true)}),mItem('Scollega dall’attività',()=>{n.parent=null;hideMenu();refresh()}))})}
     else m.onclick=e=>showMenu(e.currentTarget,mm=>{mm.append(mItem('Modifica',()=>{hideMenu();editText(t,n,true)}),mItem('Scollega dall’attività',()=>{n.parent=null;hideMenu();refresh()}))});
     list.append(c)}
   const others=pr.items.filter(n=>n.type==='nota'&&n.parent!==it.id);
@@ -1255,7 +1259,7 @@ function whoMenu(a,pr,it,upd){const fin=()=>{if(upd)upd();else{hideMenu();save()
   for(const n of people(pr))m.append(mItem(n,()=>{it.who=n;fin()},{node:avatar(n),on:it.who===n}));
   const f=el('div','mnew'),i=el('input');i.placeholder='Aggiungi persona';i.maxLength=40;i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim()){const n=i.value.trim();if(!people(pr).includes(n))pr.people.push(n);it.who=n;fin()}};f.append(i);m.append(f)})}
 function rowMenu(a,pr,it,onEdit,inSheet){let arm=0;showMenu(a,m=>{if(it.type==='attivita'&&!inSheet)m.append(mItem('Apri scheda',()=>{hideMenu();openTask(pr,it)}));if(onEdit)m.append(mItem('Modifica',()=>{hideMenu();onEdit()}));m.append(mItem(it.type==='attivita'?'Trasforma in nota':'Trasforma in attività',()=>{hideMenu();if(inSheet)tsEl&&tsEl.remove(),tsEl=null;setType(pr,it,it.type==='attivita'?'nota':'attivita')}));
-  if(it.clip){m.append(mItem('Apri pagina',()=>{hideMenu();openItem(it)}),mItem('Ritrascrivi',()=>{hideMenu();it.text=null;it.trState=null;queueTr(it);renderLib()}))}
+  if(it.clip){m.append(mItem('Vai all’agenda',()=>{hideMenu();if(tsEl){tsEl.remove();tsEl=null}openItem(it)}),mItem('Ritrascrivi',()=>{hideMenu();it.text=null;it.trState=null;queueTr(it);renderLib()}))}
   m.append(el('div','msep'),mItem('Elimina',b=>{if(Date.now()-arm<2500){hideMenu();if(inSheet&&tsEl){tsEl.remove();tsEl=null}delItem(pr,it)}else{arm=Date.now();b.lastChild.textContent='Tocca ancora per eliminare'}},{color:'#C62828'}))})}
 // colonne
 const TCOLS=[{k:'name',l:'Nome',w:280,lock:true},{k:'status',l:'Stato',w:200},{k:'urgent',l:'Priorità',w:110},{k:'due',l:'Scadenza',w:120},{k:'est',l:'Durata prevista',w:120},{k:'spent',l:'Tempo impiegato',w:170},{k:'who',l:'Assegnatario',w:110}];
