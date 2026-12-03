@@ -62,6 +62,8 @@ html,body{color-scheme:only light;margin:0;height:100%;overflow:hidden;backgroun
 [hidden]{display:none!important}
 .bchip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:6px;color:#fff;font:600 12px Inter,sans-serif;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tp-v .it-orig{flex-basis:100%;margin-top:4px}
+.tp:has(.prov){align-items:flex-start;padding:6px 0}.tp:has(.prov) .tp-l{padding-top:3px}
+.tp-v.prov{flex-direction:column;align-items:flex-start;gap:6px}.prov-l,.prov-a{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .dh.nh{font-size:11px;align-self:flex-start;padding:2px 6px;border-radius:6px;background:#F1F3F8;color:var(--mute)}
 .tt-c.dropon{background:var(--vio2)!important;outline:0}
 .ck{margin-top:14px}
@@ -89,7 +91,7 @@ html,body{color-scheme:only light;margin:0;height:100%;overflow:hidden;backgroun
 @media (max-width:820px){.ts-body{flex-direction:column;overflow:auto}.ts-main{overflow:visible}.ts-side{width:auto;border-left:0;border-top:1px solid var(--line)}}
 .ts-title{width:100%;border:0;resize:none;font:700 21px/1.25 'Space Grotesk',sans-serif;color:var(--ink);padding:2px 0;margin-bottom:10px;overflow:hidden;-webkit-user-select:text;user-select:text}
 .ts-title:focus{outline:none;box-shadow:inset 0 -2px 0 var(--vio2)}
-.ts-props{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 24px;margin-bottom:14px}
+.ts-props{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 24px;margin-bottom:14px;align-items:start}
 @media (max-width:820px){.ts-props{grid-template-columns:minmax(0,1fr)}}
 .tp{display:flex;align-items:center;gap:8px;min-height:34px;border-bottom:1px solid #F1F3F8;min-width:0}
 .tp-l{width:118px;flex:none;color:var(--mute);font-size:12px}
@@ -1180,9 +1182,10 @@ function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsE
   const ad=el('input','tin add');ad.placeholder='+';ad.setAttribute('aria-label','Aggiungi tempo, es. 30m');ad.onchange=()=>{it.spent=Math.max(0,(it.spent||0)+parseMin(ad.value));refresh()};
   sp.append(rb,sv,el('span','lbl',it.est?'su '+fmtMin(it.est):''),ad);row('Tempo impiegato',sp);
   row('Creata',el('span','tp-v',whenOf(it)));
-  const pv=el('div','tp-v');const bkk=it.book&&books.find(x=>x.id===it.book);
-  if(it.book){pv.append(el('span',null,'da agenda'));const chip=el('span','bchip',bkk?bkk.title:'agenda eliminata');if(bkk)chip.style.background=bkk.color;pv.append(chip);
-    if(it.clip){const oc=el('canvas','it-orig');oc.hidden=true;drawClip(oc,it.clip,360,200);const t=el('button','b sm','Mostra');t.onclick=()=>{oc.hidden=!oc.hidden;t.textContent=oc.hidden?'Mostra':'Nascondi'};pv.append(t);if(bkk){const g=el('button','b sm','Vai all’agenda');g.onclick=()=>{tsEl&&tsEl.remove();tsEl=null;openItem(it)};pv.append(g)}pv.append(oc)}}
+  const pv=el('div','tp-v prov');const bkk=it.book&&books.find(x=>x.id===it.book);
+  if(it.book){const l1=el('div','prov-l');l1.append(el('span',null,'da agenda'));const chip=el('span','bchip',bkk?bkk.title:'agenda eliminata');if(bkk)chip.style.background=bkk.color;l1.append(chip);pv.append(l1);
+    if(it.clip){const oc=el('canvas','it-orig');oc.hidden=true;drawClip(oc,it.clip,360,200);const l2=el('div','prov-a'),t=el('button','b sm','Mostra ritaglio');t.onclick=()=>{oc.hidden=!oc.hidden;t.textContent=oc.hidden?'Mostra ritaglio':'Nascondi ritaglio'};l2.append(t);
+      if(bkk){const g=el('button','b sm','Vai all’agenda');g.onclick=()=>{tsEl&&tsEl.remove();tsEl=null;openItem(it)};l2.append(g)}pv.append(l2,oc)}}
   else pv.append(el('span',null,'inserita a mano'));
   row('Provenienza',pv);
   main.append(props);
