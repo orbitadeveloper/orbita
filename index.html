@@ -60,6 +60,32 @@ html,body{color-scheme:only light;margin:0;height:100%;overflow:hidden;backgroun
 .stat b{color:var(--lime);font-weight:600}
 .lbl{font-size:13px;color:var(--mute)}
 [hidden]{display:none!important}
+.lib-main{margin-left:72px;padding:40px max(4vw,20px) 60px;transition:margin-left .2s}
+.rail{position:fixed;left:0;top:0;bottom:0;width:72px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0;z-index:5}
+.rail-logo{width:44px;height:44px;border-radius:22px;background:#6A5AE0;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.rail-b{width:62px;padding:9px 0;border:0;border-radius:14px;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 11px Inter,sans-serif;color:var(--mute);cursor:pointer}
+.rail-b svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rail-b:hover{background:var(--panel)}.rail-b.on{background:var(--vio2);color:#4A37C9}
+.panel{position:fixed;left:72px;top:0;bottom:0;width:240px;background:#F5F6FA;border-right:1px solid var(--line);padding:22px 12px;overflow:auto;z-index:4;display:flex;flex-direction:column;gap:2px}
+@media (max-width:700px){.panel{box-shadow:12px 0 30px rgba(20,22,29,.14)}}
+.panel h4{font:700 20px 'Space Grotesk',sans-serif;margin:0 10px 12px}
+.panel .lbl{margin:0 10px;line-height:1.45}
+.psep{font:600 12px Inter,sans-serif;color:var(--mute);margin:16px 12px 6px}
+.pi{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;font:500 15px Inter,sans-serif;color:var(--ink);text-align:left;cursor:pointer}
+.pi .pt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pi:hover{background:#fff}.pi.on{background:#fff;color:#4A37C9;font-weight:600;box-shadow:0 1px 3px rgba(20,22,29,.1)}
+.pi .cnt{font-size:12px;color:var(--mute);font-weight:500}
+.pi.add{color:#4A37C9;font-weight:600;margin-top:8px}
+.pnew2{margin-top:12px}.pnew2 input{width:100%;height:44px;border:1px dashed #B4B8C5;border-radius:12px;padding:0 12px;font:15px Inter,sans-serif;background:transparent;-webkit-user-select:text;user-select:text}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:8px 0 10px;max-width:900px}
+.stat2{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+.stat2 b{font:700 30px 'Space Grotesk',sans-serif}.stat2 span{color:var(--mute);font-size:14px}
+.plist{display:flex;flex-direction:column;gap:8px;max-width:900px}
+.prow{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:#fff;font:15px Inter,sans-serif;color:var(--ink);text-align:left;cursor:pointer;flex-wrap:wrap}
+.prow b{font-weight:600}.prow:hover{border-color:var(--vio)}
+.pname{font:700 24px 'Space Grotesk',sans-serif;border:0;border-bottom:1px dashed #C9CDD8;background:transparent;padding:4px 2px;min-width:200px;color:var(--ink);-webkit-user-select:text;user-select:text}
+.pname:focus{outline:none;border-bottom-color:var(--vio)}
+.pcol{display:flex;gap:8px;margin:0 8px}.pcol .sw{width:26px;height:26px}
 .sync{height:40px;display:flex;align-items:center;gap:6px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:#fff;font:500 13px Inter,sans-serif;color:var(--mute);cursor:pointer;white-space:nowrap}
 .sync b{color:#2E7D4F}.sync[data-s=busy] b,.sync[data-s=pending] b{color:#6A5AE0}.sync[data-s=err] b{color:#C62828}
 .sync[data-s=reauth]{background:#6A5AE0;border-color:#6A5AE0;color:#fff}.sync[data-s=reauth] b{color:#fff}
@@ -157,7 +183,7 @@ body:not([data-view=pages]) .side-open,body:not([data-view=pages]) .side,body:no
 body:not([data-view=pages]) .fab{display:none!important}
 #stage{background:#ECEDF3!important}
 body:not([data-view=pages]) .bar,body:not([data-view=pages]) .stat,body:not([data-view=pages]) .sel,body:not([data-view=pages]) .dockhint{display:none!important}
-.lib{position:fixed;inset:0;overflow:auto;padding:44px max(5vw,20px);z-index:3;background:#ECEDF3;color:var(--ink);-webkit-user-select:none}
+.lib{position:fixed;inset:0;overflow:auto;padding:0;z-index:3;background:#ECEDF3;color:var(--ink);-webkit-user-select:none}
 .lib h1{font:700 36px/1.1 'Space Grotesk',sans-serif;margin:0 0 6px}
 .lib p{margin:0 0 30px;color:var(--mute);font-size:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:30px;max-width:1100px}
@@ -239,11 +265,20 @@ body:not([data-view=pages]) .bar,body:not([data-view=pages]) .stat,body:not([dat
 </div>
 
 <div class="lib" id="lib" hidden>
+  <nav class="rail" aria-label="Menu principale">
+    <div class="rail-logo" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 34 34"><ellipse cx="17" cy="17" rx="13" ry="6" fill="none" stroke="#fff" stroke-width="2.4" transform="rotate(-25 17 17)"/><circle cx="17" cy="17" r="4" fill="#fff"/><circle cx="28" cy="11" r="2.6" fill="#C6F36B"/></svg></div>
+    <button class="rail-b" data-sec="a"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 012 2v16H6a2 2 0 01-2-2V5a2 2 0 012-2zM8 3v18M11 8h5"/></svg><span>Agenda</span></button>
+    <button class="rail-b" data-sec="p"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l2 2 3-3M7 15h10"/></svg><span>Progetti</span></button>
+    <button class="rail-b" data-sec="x"><svg viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v11H3z"/></svg><span>Explorer</span></button>
+  </nav>
+  <aside class="panel" id="panel"></aside>
+  <main class="lib-main" id="libMain">
   <div class="lib-h"><h1>Le tue agende</h1>
     <div class="acct"><button class="sync" id="syncLib" aria-label="Stato del salvataggio"></button><button class="acct-b" id="acctBtn" aria-label="Account"><span class="av" id="acctAv">T</span><span id="acctName">Il tuo account</span></button><div class="acct-m" id="acctMenu" hidden><span class="lbl" id="acctEmail"></span><button class="b" id="logout" style="color:#C62828;justify-content:flex-start">Esci</button></div></div>
-    <div class="tabs" role="tablist"><button class="tab on" id="tabA" role="tab">Agende</button><button class="tab" id="tabR" role="tab">Archivio</button><button class="tab" id="tabP" role="tab">Progetti</button></div></div>
+  </div>
   <p id="libHint">Tocca per aprire · tieni premuto per modificare, duplicare, archiviare o eliminare.</p>
   <div id="libBody"></div>
+  </main>
 </div>
 
 <div class="cover" id="cover" hidden>
@@ -639,18 +674,6 @@ function tile(b){const el=document.createElement('button');el.className='bk';el.
   pressable(el,()=>{bk=b;fp=b.fp||0;undoStack=[];redoStack=[];updUndo();setView('pages')},()=>openSheet(b));return el}
 function grid(list,withNew){const g=document.createElement('div');g.className='grid';list.forEach(b=>g.append(tile(b)));
   if(withNew){const n=document.createElement('button');n.className='bk new';n.textContent='+ Nuova agenda';n.onclick=()=>{const b=newBook();books.push(b);save();renderLib();openSheet(b,true)};g.append(n)}return g}
-function renderLib(){const body=document.getElementById('libBody'),act=books.filter(b=>!b.archived),arc=books.filter(b=>b.archived);
-  document.getElementById('tabA').textContent='Agende · '+act.length;document.getElementById('tabR').textContent='Archivio · '+arc.length;
-  document.getElementById('tabA').classList.toggle('on',libTab==='a');document.getElementById('tabR').classList.toggle('on',libTab==='r');body.innerHTML='';
-  document.getElementById('tabP').textContent='Progetti · '+projects.length;document.getElementById('tabP').classList.toggle('on',libTab==='p');document.querySelector('.lib-h h1').textContent=libTab==='p'?'I tuoi progetti':'Le tue agende';document.getElementById('libHint').hidden=libTab==='p';
-  if(libTab==='p'){renderProjects(body);return}
-  if(libTab==='a'){body.append(grid(act,true));return}
-  if(!arc.length){const p=document.createElement('p');p.className='empty';p.textContent='Nessuna agenda archiviata. Per archiviarne una, tienila premuta e scegli Archivia.';body.append(p);return}
-  const years=[...new Set(arc.map(bookYear))].sort().reverse();
-  for(const y of years){const h=document.createElement('h3');h.className='year';h.textContent=y;body.append(h,grid(arc.filter(b=>bookYear(b)===y),false))}}
-document.getElementById('tabA').onclick=()=>{libTab='a';renderLib()};
-document.getElementById('tabR').onclick=()=>{libTab='r';renderLib()};
-document.getElementById('tabP').onclick=()=>{libTab='p';renderLib()};
 function renderCover(){const box=document.getElementById('cvBook');drawCover(document.getElementById('cvCanvas'),bk,box.clientWidth||380);
   document.getElementById('cvT').textContent=bk.showTitle===false?'':bk.title;document.getElementById('cvMeta').textContent=metaOf(bk)}
 // proprietà dell'agenda (tocco prolungato)
@@ -812,6 +835,72 @@ function setCompact(v){if(bar.classList.contains('compact')===v)return;bar.class
 document.getElementById('more').onclick=()=>setCompact(false);
 window.addEventListener('resize',()=>{if(bar.classList.contains('placed')){const r=bar.getBoundingClientRect();placeBar(r.left,r.top)}});
 
+// menu laterale: Agenda, Progetti, Explorer
+var panelOpen=lsGet('orbita-pannello',window.innerWidth>=900);
+libTab=lsGet('orbita-sezione','a');
+const secOf=t=>t==='a'||t==='r'?'a':t==='x'?'x':'p';
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function goSec(t){libTab=t;lsSet('orbita-sezione',t);if(window.innerWidth<700)panelOpen=false;renderLib()}
+document.querySelectorAll('.rail-b').forEach(b=>b.onclick=()=>{const s=b.dataset.sec;
+  if(secOf(libTab)===s){panelOpen=!panelOpen}else{panelOpen=true;libTab=s==='a'?'a':s==='p'?'p':'x';lsSet('orbita-sezione',libTab)}
+  lsSet('orbita-pannello',panelOpen);renderLib()});
+function pItem(label,count,on,fn,dot){const b=el('button','pi'+(on?' on':''));if(dot){const d=el('span','pdot');d.style.background=dot;b.append(d)}
+  b.append(el('span','pt',label));if(count!=null)b.append(el('span','cnt',String(count)));b.onclick=fn;return b}
+function renderPanel(){const P=document.getElementById('panel'),sec=secOf(libTab);P.innerHTML='';P.hidden=!panelOpen;
+  document.querySelectorAll('.rail-b').forEach(b=>b.classList.toggle('on',b.dataset.sec===sec));
+  document.getElementById('libMain').style.marginLeft=(72+(panelOpen&&window.innerWidth>=700?240:0))+'px';
+  if(!panelOpen)return;
+  if(sec==='a'){P.append(el('h4',null,'Agenda'),pItem('Agende',books.filter(b=>!b.archived).length,libTab==='a',()=>goSec('a')),pItem('Archivio',books.filter(b=>b.archived).length,libTab==='r',()=>goSec('r')));
+    const n=el('button','pi add','+ Nuova agenda');n.onclick=()=>{const b=newBook();books.push(b);save();goSec('a');openSheet(b,true)};P.append(n);return}
+  if(sec==='p'){P.append(el('h4',null,'Progetti'),pItem('Riepilogo',null,libTab==='p',()=>goSec('p')));
+    if(projects.length)P.append(el('span','psep','I tuoi progetti'));
+    for(const pr of projects)P.append(pItem(pr.name,pr.items.filter(i=>i.type==='attivita'&&!i.done).length||null,libTab==='p:'+pr.id,()=>goSec('p:'+pr.id),pr.color));
+    const f=el('div','pnew2'),inp=el('input');inp.placeholder='+ Nuovo progetto';inp.maxLength=50;
+    inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim()){const pr=newProject(inp.value.trim());projects.push(pr);save();goSec('p:'+pr.id)}};f.append(inp);P.append(f);return}
+  P.append(el('h4',null,'Explorer'),el('p','lbl','In arrivo: le cartelle dei progetti e il tuo Drive, con viste come su Windows.'))}
+function itemCard(it,pr){const c=el('div','it'+(it.done?' done':'')),cv=el('canvas');drawClip(cv,it.clip,260,150);const f=el('div','it-f');
+  if(it.type==='attivita'){const ck=el('input');ck.type='checkbox';ck.checked=!!it.done;ck.setAttribute('aria-label','Fatta');ck.onchange=()=>{it.done=ck.checked;save();renderLib()};f.append(ck)}
+  if(pr){const t=el('span','tag');t.textContent=pr.name;t.style.background=pr.color+'22';t.style.color='#14161D';f.append(t)}
+  f.append(el('span','tag',it.type==='attivita'?'Attività':'Nota'),el('span','lbl',fmtDate(it.date,{day:'numeric',month:'short'})));
+  const op=el('button','b','Apri pagina');op.onclick=()=>openItem(it);f.append(op);c.append(cv,f);return c}
+function renderDashboard(body){const all=projects.flatMap(p=>p.items.map(i=>({i,p}))),open=all.filter(x=>x.i.type==='attivita'&&!x.i.done);
+  const stats=el('div','stats');
+  for(const[n,l]of[[projects.length,'Progetti'],[open.length,'Attività aperte'],[all.filter(x=>x.i.type==='attivita'&&x.i.done).length,'Attività fatte'],[all.filter(x=>x.i.type==='nota').length,'Note']]){
+    const s=el('div','stat2');s.append(el('b',null,String(n)),el('span',null,l));stats.append(s)}
+  body.append(stats);
+  if(!projects.length){body.append(el('p','empty','Nessun progetto ancora. Creane uno dal menu a sinistra, oppure dal blocco con lo strumento Smista.'));return}
+  body.append(el('h3','year','Attività aperte'));
+  if(!open.length)body.append(el('p','empty','Nessuna attività aperta.'));
+  else{const g=el('div','items');open.slice(0,12).forEach(x=>g.append(itemCard(x.i,x.p)));body.append(g)}
+  body.append(el('h3','year','Progetti'));const L=el('div','plist');
+  for(const pr of projects){const r=el('button','prow'),d=el('span','pdot');d.style.background=pr.color;const na=pr.items.filter(i=>i.type==='attivita'&&!i.done).length,nn=pr.items.filter(i=>i.type==='nota').length;
+    const last=pr.items.map(i=>i.date).sort().pop();r.append(d,el('b',null,pr.name),el('span','lbl',na+' aperte · '+nn+(nn===1?' nota':' note')+(last?' · ultimo '+fmtDate(last,{day:'numeric',month:'short'}):'')));
+    r.onclick=()=>goSec('p:'+pr.id);L.append(r)}
+  body.append(L)}
+let delPrArm=0;
+function renderProject(body,pr){const h=el('div','proj-h'),d=el('span','pdot');d.style.background=pr.color;h.append(d);
+  const name=el('input','pname');name.value=pr.name;name.maxLength=50;name.setAttribute('aria-label','Nome del progetto');name.onchange=()=>{pr.name=name.value.trim()||'Senza nome';save();renderLib()};h.append(name);
+  const cs=el('div','pcol');for(const c of COVERS){const b=el('button','sw'+(c===pr.color?' on':''));b.style.background=c;b.setAttribute('aria-label','Colore progetto');b.onclick=()=>{pr.color=c;save();renderLib()};cs.append(b)}h.append(cs);
+  const del=el('button','b','Elimina progetto');del.style.color='#C62828';
+  del.onclick=()=>{if(Date.now()-delPrArm<2500){for(const b of books)for(const p of b.pages)if(p.asg)p.asg=p.asg.filter(a=>a.pid!==pr.id);projects.splice(projects.indexOf(pr),1);save();goSec('p');return}
+    delPrArm=Date.now();del.textContent='Tocca ancora: i blocchi tornano da smistare'};h.append(del);body.append(h);
+  const ta=pr.items.filter(i=>i.type==='attivita').sort((a,b)=>(a.done?1:0)-(b.done?1:0)),no=pr.items.filter(i=>i.type==='nota');
+  body.append(el('h3','year','Attività · '+ta.filter(i=>!i.done).length+' aperte'));
+  if(ta.length){const g=el('div','items');ta.forEach(i=>g.append(itemCard(i)));body.append(g)}else body.append(el('p','empty','Nessuna attività. Dal blocco: Smista, tocca un blocco, scegli Attività.'));
+  body.append(el('h3','year','Note · '+no.length));
+  if(no.length){const g=el('div','items');no.forEach(i=>g.append(itemCard(i)));body.append(g)}else body.append(el('p','empty','Nessuna nota.'))}
+function renderLib(){const body=document.getElementById('libBody'),act=books.filter(b=>!b.archived),arc=books.filter(b=>b.archived);body.innerHTML='';
+  if(libTab.startsWith('p:')&&!projects.find(p=>'p:'+p.id===libTab))libTab='p';
+  renderPanel();const h1=document.querySelector('.lib-h h1'),hint=document.getElementById('libHint');hint.hidden=libTab!=='a';
+  if(libTab==='a'){h1.textContent='Le tue agende';body.append(grid(act,true));return}
+  if(libTab==='r'){h1.textContent='Archivio';
+    if(!arc.length){body.append(el('p','empty','Nessuna agenda archiviata. Per archiviarne una, tienila premuta e scegli Archivia.'));return}
+    const years=[...new Set(arc.map(bookYear))].sort().reverse();for(const y of years){body.append(el('h3','year',y),grid(arc.filter(b=>bookYear(b)===y),false))}return}
+  if(libTab==='x'){h1.textContent='Explorer';body.append(el('p','empty','In arrivo. Qui vedrai le cartelle dei progetti e il tuo Google Drive, con le viste come su Windows.'));return}
+  if(libTab==='p'){h1.textContent='Riepilogo progetti';renderDashboard(body);return}
+  const pr=projects.find(p=>'p:'+p.id===libTab);h1.textContent='Progetto';renderProject(body,pr)}
+window.addEventListener('resize',()=>{if(view==='lib')renderPanel()});
+
 // accesso Google e salvataggio su Drive
 var CID='913709291155-0l1je19553gibms371okro64dqomuc3o.apps.googleusercontent.com';
 var SCOPES='https://www.googleapis.com/auth/drive openid email profile';
@@ -888,7 +977,7 @@ async function syncNow(){clearTimeout(syncT);if(syncing)return;if(!tok){setSync(
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();else if(SY.dirty&&tok)syncNow()});
 window.addEventListener('online',syncNow);window.addEventListener('offline',()=>setSync('off'));
 setInterval(()=>{if(document.visibilityState==='visible'&&tok)syncNow()},60000);
-function updAccount(){const n=profile&&profile.name||'Il tuo account';document.getElementById('acctName').textContent=n;document.getElementById('acctAv').textContent=(n[0]||'T').toUpperCase();
+function updAccount(){const n=profile&&profile.name||'Il tuo account';document.getElementById('acctName').textContent=n;document.getElementById('acctAv').textContent=((profile&&profile.name||'?')[0]).toUpperCase();
   document.getElementById('acctEmail').textContent=profile&&profile.email?profile.email:(gisState==='ok'?'Non collegato a Google':'Account di prova (dati sul dispositivo)')}
 document.getElementById('lgGo').onclick=()=>{if(tokenClient){tokenClient.requestAccessToken({prompt:profile?'':'consent'});return}
   if(gisState==='loading'){document.getElementById('lgNote').textContent='Un attimo, sto caricando Google…';return}
