@@ -1,11 +1,16 @@
 // menu laterale: Agenda, Progetti, Explorer
-var panelOpen=lsGet('orbita-pannello',window.innerWidth>=900);
+const isPhone=()=>window.innerWidth<=600;
+var panelOpen=isPhone()?false:lsGet('orbita-pannello',window.innerWidth>=900);
 libTab=lsGet('orbita-sezione','a');
 var trashSec=lsGet('orbita-cestino-sez','a');const secTab=s=>['a','p','s','in','g','tm','ct'].includes(s)?s:'x';const secOf=t=>t==='in'?'in':t==='tm'?'tm':t==='ct'?'ct':t==='g'||t.startsWith('g:')?'g':t==='t'?trashSec:t==='a'||t==='r'?'a':t==='x'?'x':t==='s'?'s':'p';
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function goSec(t){if(t!==libTab)secAnim=true;if(t==='t'&&libTab!=='t'){trashSec=secOf(libTab);lsSet('orbita-cestino-sez',trashSec)}libTab=t;lsSet('orbita-sezione',t);if(window.innerWidth<700)panelOpen=false;renderLib()}
+// telefono: pulsante ☰ nell'intestazione per aprire le voci della sezione
+{const b=el('button','b ph-menu');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>';b.setAttribute('aria-label','Voci della sezione');b.onclick=()=>{panelOpen=!panelOpen;renderLib()};const h=document.querySelector('.lib-h');h.insertBefore(b,h.firstChild)}
+document.addEventListener('pointerdown',e=>{if(isPhone()&&panelOpen&&view==='lib'&&!e.target.closest('.panel,.rail,.ph-menu,.mpop,.sheet-bg')){animOut(document.getElementById('panel'),()=>{panelOpen=false;renderLib()},160)}},true);
 document.querySelectorAll('.rail-b[data-sec]').forEach(b=>b.onclick=()=>{const s=b.dataset.sec;
   if(view!=='lib'){secAnim=true;bk=null;libTab=secTab(s);lsSet('orbita-sezione',libTab);setView('lib');return}
+  if(isPhone()){if(secOf(libTab)!==s){secAnim=true;panelOpen=false;libTab=secTab(s);lsSet('orbita-sezione',libTab);renderLib()}else if(panelOpen){animOut(document.getElementById('panel'),()=>{panelOpen=false;renderLib()},160)}else{panelOpen=true;renderLib()}return}
   if(secOf(libTab)===s&&panelOpen){animOut(document.getElementById('panel'),()=>{panelOpen=false;lsSet('orbita-pannello',false);renderLib()},160);return}
   if(secOf(libTab)===s){panelOpen=true}else{secAnim=true;panelOpen=true;libTab=secTab(s);lsSet('orbita-sezione',libTab)}
   lsSet('orbita-pannello',panelOpen);renderLib()});

@@ -252,9 +252,17 @@ def t_tempo(b):
     E(pg,"goSec('p:'+projects[0].id)");pg.wait_for_timeout(300);check('contatti: cliente nell’intestazione del progetto',pg.locator('.h1c').count()==1)
     check('tempo e contatti: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_voce(b):
+    c,pg=page(b);E(pg,"projects.push(newProject('Rossi'));voice.unshift({id:'v1',at:Date.now(),date:today(),text:'Chiamare Rossi',dur:9,audio:null});save();goSec('in')");pg.wait_for_timeout(500)
+    check('voce: nota vocale nella Raccolta e nel numero',pg.locator('.vc-card').count()==1 and pg.locator('.rail-n').inner_text()=='1')
+    pg.locator('.vc-card .vc-ta').fill('Chiamare Rossi domani');pg.locator('.vc-card .in-chip',has_text='Rossi').click();pg.wait_for_timeout(900)
+    check('voce: diventa attività nel progetto',E(pg,"voice.length")==0 and E(pg,"projects[0].items[0].text")=='Chiamare Rossi domani' and E(pg,"projects[0].items[0].voice")=='v1')
+    check('voce: pulsante microfono presente',pg.locator('.vfab').count()==1)
+    check('voce: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    for t in (t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo):
+    for t in (t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce):
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))
     b.close()

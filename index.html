@@ -642,6 +642,7 @@ html[data-theme=hud] .g-card,html[data-theme=hud] .g-box{backdrop-filter:blur(12
 .g-lt{display:flex;flex-direction:column;min-width:0}.g-lt b{font:600 13px var(--fb);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.g-lt .lbl{font-size:11px}.g-lv{font:600 12px var(--fn);text-align:right}
 .g-mini{display:flex;flex-wrap:wrap;gap:12px}.g-mc{display:flex;flex-direction:column;align-items:center;gap:6px;width:92px;border:0;background:none;color:var(--ink);font:500 12px var(--fb);cursor:pointer;text-align:center}.g-mc .g-pc{font-size:13px}
 /* smartphone: menu in basso, intestazione su due righe */
+.ph-menu{display:none!important}
 @media (max-width:600px){
 .rail{top:auto;bottom:0;left:0;right:0;width:auto;height:60px;flex-direction:row;justify-content:space-around;align-items:center;padding:0 2px;border-right:0;border-top:1px solid var(--line);gap:0;padding-bottom:env(safe-area-inset-bottom)}
 html[data-theme=hud] .rail{border-right:0;border-top:1px solid rgba(0,212,255,.25);box-shadow:0 -4px 24px rgba(0,120,255,.12)}
@@ -651,7 +652,9 @@ html[data-theme=hud] .rail-b.on{box-shadow:inset 0 3px 0 var(--vio),0 0 14px rgb
 html[data-theme=plancia] .rail-b{width:auto}
 .rail-n{top:2px;right:calc(50% - 22px)}
 .lib-main{margin-left:0!important;padding:12px 12px 84px}
-.panel{left:0;top:0;bottom:60px;width:min(300px,86vw);z-index:6;box-shadow:12px 0 30px rgba(0,0,0,.25)}
+.panel{left:0;right:0;top:auto;bottom:60px;width:auto;max-height:62vh;border-right:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;z-index:6;box-shadow:0 -12px 40px rgba(0,0,0,.35);padding-bottom:12px}
+html:not(.no-anim) .panel:not([hidden]){animation:sheetUp .28s cubic-bezier(.2,.8,.2,1)!important;transform-origin:bottom}@keyframes sheetUp{from{transform:translateY(100%);opacity:.4}}
+.ph-menu{display:inline-flex!important;width:36px;padding:0;flex:none}.ph-menu svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .lib-h{gap:8px 6px}.lib-h h1{flex:1 1 0;min-width:0;font-size:20px;display:flex;align-items:center;gap:8px;white-space:nowrap}.lib-h .hmore{margin-right:0}
 .h1k{display:none}.h1t{min-width:0;flex:0 1 auto}.h1f{flex:none}
 .acct{flex:1 1 100%;justify-content:flex-end;gap:6px}
@@ -690,6 +693,19 @@ html:not(.no-anim) .tm-g{animation:itIn .4s ease-out both;animation-delay:calc(v
 .tm-rate{width:70px;height:28px;border:1px solid var(--line);border-radius:7px;padding:0 6px;background:var(--soft);color:var(--ink);font:13px var(--fn);text-align:right}
 .tm-inv{margin-top:18px}.tm-iv{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:6px;font-size:13px;flex-wrap:wrap}
 @media (max-width:600px){.tm-gh .tm-bar{flex-basis:100%;order:9}.tm-pn{max-width:40%}.tm-t{padding-left:30px}.rail{overflow-x:auto;justify-content:flex-start}.rail-b{flex:0 0 auto;min-width:64px}}
+/* Note vocali */
+.vfab{position:fixed;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;border:0;background:var(--vio);color:var(--onacc);box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:5}
+.vfab svg,.vc-rec svg,.vc-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.vc-rec svg{width:16px;height:16px;margin-right:4px}.vc-ic{color:var(--vio);display:flex}.vc-ic svg{width:18px;height:18px}
+html[data-theme=hud] .vfab{background:linear-gradient(180deg,#38E1FF,#00A8E0);box-shadow:0 0 22px rgba(0,212,255,.6)}
+body:not([data-view=lib]) .vfab{display:none}@media (max-width:600px){.vfab{bottom:72px;right:14px}}
+.vc-rec{display:inline-flex;align-items:center}
+.vc{width:min(520px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--ink);position:relative}
+html[data-theme=hud] .vc{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 0 0 1px rgba(0,212,255,.25),0 0 40px rgba(0,150,255,.25)}
+.vc-h{font:600 13px var(--fh);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.vc-wave{width:100%;height:110px}.vc-t{font:600 30px var(--fn);color:var(--vio)}
+.vc-tx{min-height:60px;max-height:30vh;overflow:auto;margin:0;font:15px/1.5 var(--fb);text-align:center;color:var(--ink2);width:100%}.vc .sh-act{width:100%}
+.vc-dot{width:10px;height:10px;border-radius:50%;background:#E53935;display:inline-block;margin-right:8px;animation:pulse 1.2s infinite}
+.vc-ta{min-height:70px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:14px/1.45 var(--fb);background:var(--soft);color:var(--ink);resize:vertical;-webkit-user-select:text;user-select:text}
+.vc-pl{display:inline-flex;align-items:center;gap:4px}.vc-pl svg{width:14px;height:14px;fill:currentColor}.vc-pl.on{background:var(--vio);color:var(--onacc)}.vc-pl.busy{opacity:.5}
 </style>
 </head>
 <body>
@@ -849,7 +865,7 @@ const PSIZES={A6:[105,148],A5:[148,210],B5:[176,250],A4:[210,297],Letter:[216,27
 let PW=592,PH=840;
 function pageDims(){const d=PSIZES[(bk&&bk.size)||'A5']||PSIZES.A5;PW=d[0]*4;PH=d[1]*4}
 const st={tool:'pen',color:COLORS[0],size:1,shape:'rect',penOnly:true};
-let folders=[],projects=[],books=[],goals=[],contacts=[],invoices=[],biz={},trash=[],bk=null,view='lib',fp=0,per=2,L={k:1,x:0,y:0,w:PW,h:PH};
+let folders=[],projects=[],books=[],goals=[],contacts=[],invoices=[],biz={},voice=[],trash=[],bk=null,view='lib',fp=0,per=2,L={k:1,x:0,y:0,w:PW,h:PH};
 let holdEraser=false,idleT=null,lastPen=0,undoStack=[],redoStack=[],sel=[],selPg=-1,cur=null,drag=null,swipe=null,holdT=null,snapped=null,uid=1,wheelT=0;
 
 const stage=document.getElementById('stage'),base=document.getElementById('base'),live=document.getElementById('live');
@@ -865,11 +881,11 @@ const fmtDate=(iso,o)=>{const[y,m,d]=iso.split('-').map(Number);return new Date(
 function newBook(){const n=books.length;return{id:'b'+Date.now().toString(36)+n,title:'Agenda '+(n+1),color:COVERS[n%COVERS.length],paper:0,pages:[],fp:0,created:today()}}
 function page(i){while(bk.pages.length<=i)bk.pages.push({strokes:[],date:null});return bk.pages[i]}
 function written(b){return b.pages.filter(p=>p.strokes.length)}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.books&&d.books.length){books=d.books;projects=d.projects||[];folders=d.folders||[];goals=d.goals||[];contacts=d.contacts||[];invoices=d.invoices||[];biz=d.biz||{};trash=d.trash||[];bk=books.find(b=>b.id===d.open)||null;view=bk?(d.view==='pages'?'pages':'cover'):'lib'}}catch(e){}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.books&&d.books.length){books=d.books;projects=d.projects||[];folders=d.folders||[];goals=d.goals||[];contacts=d.contacts||[];invoices=d.invoices||[];biz=d.biz||{};voice=d.voice||[];trash=d.trash||[];bk=books.find(b=>b.id===d.open)||null;view=bk?(d.view==='pages'?'pages':'cover'):'lib'}}catch(e){}
   if(!books.length)books=[newBook()];
   for(const b of books)for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
   if(bk)fp=bk.fp||0}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,trash,open:bk&&bk.id,view}))}catch(e){}schedThumbs();markData();histRecord()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,voice,trash,open:bk&&bk.id,view}))}catch(e){}schedThumbs();markData();histRecord()}
 function snap(){undoStack.push(JSON.stringify(bk.pages));if(undoStack.length>60)undoStack.shift();redoStack=[];updUndo()}
 function updUndo(){document.getElementById('undo').disabled=!undoStack.length;document.getElementById('redo').disabled=!redoStack.length}
 
@@ -1347,13 +1363,18 @@ document.getElementById('more').onclick=()=>setCompact(false);
 window.addEventListener('resize',()=>{if(bar.classList.contains('placed')){const r=bar.getBoundingClientRect();placeBar(r.left,r.top)}});
 
 // menu laterale: Agenda, Progetti, Explorer
-var panelOpen=lsGet('orbita-pannello',window.innerWidth>=900);
+const isPhone=()=>window.innerWidth<=600;
+var panelOpen=isPhone()?false:lsGet('orbita-pannello',window.innerWidth>=900);
 libTab=lsGet('orbita-sezione','a');
 var trashSec=lsGet('orbita-cestino-sez','a');const secTab=s=>['a','p','s','in','g','tm','ct'].includes(s)?s:'x';const secOf=t=>t==='in'?'in':t==='tm'?'tm':t==='ct'?'ct':t==='g'||t.startsWith('g:')?'g':t==='t'?trashSec:t==='a'||t==='r'?'a':t==='x'?'x':t==='s'?'s':'p';
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function goSec(t){if(t!==libTab)secAnim=true;if(t==='t'&&libTab!=='t'){trashSec=secOf(libTab);lsSet('orbita-cestino-sez',trashSec)}libTab=t;lsSet('orbita-sezione',t);if(window.innerWidth<700)panelOpen=false;renderLib()}
+// telefono: pulsante ☰ nell'intestazione per aprire le voci della sezione
+{const b=el('button','b ph-menu');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>';b.setAttribute('aria-label','Voci della sezione');b.onclick=()=>{panelOpen=!panelOpen;renderLib()};const h=document.querySelector('.lib-h');h.insertBefore(b,h.firstChild)}
+document.addEventListener('pointerdown',e=>{if(isPhone()&&panelOpen&&view==='lib'&&!e.target.closest('.panel,.rail,.ph-menu,.mpop,.sheet-bg')){animOut(document.getElementById('panel'),()=>{panelOpen=false;renderLib()},160)}},true);
 document.querySelectorAll('.rail-b[data-sec]').forEach(b=>b.onclick=()=>{const s=b.dataset.sec;
   if(view!=='lib'){secAnim=true;bk=null;libTab=secTab(s);lsSet('orbita-sezione',libTab);setView('lib');return}
+  if(isPhone()){if(secOf(libTab)!==s){secAnim=true;panelOpen=false;libTab=secTab(s);lsSet('orbita-sezione',libTab);renderLib()}else if(panelOpen){animOut(document.getElementById('panel'),()=>{panelOpen=false;renderLib()},160)}else{panelOpen=true;renderLib()}return}
   if(secOf(libTab)===s&&panelOpen){animOut(document.getElementById('panel'),()=>{panelOpen=false;lsSet('orbita-pannello',false);renderLib()},160);return}
   if(secOf(libTab)===s){panelOpen=true}else{secAnim=true;panelOpen=true;libTab=secTab(s);lsSet('orbita-sezione',libTab)}
   lsSet('orbita-pannello',panelOpen);renderLib()});
@@ -1949,10 +1970,10 @@ const qs=o=>Object.entries(o).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&'
 var IDX_NAME='Orbita indice.json';
 const stamp=()=>new Date().toLocaleString('it-IT').replace(/[/:]/g,'-');
 function hsh(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+':'+s.length}
-function dataStr(){return JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,trash})}
+function dataStr(){return JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,voice,trash})}
 function markData(){const body=dataStr();if(lastBody===null){lastBody=body;return}if(body===lastBody)return;
   lastBody=body;SY.dirty=true;SY.updatedAt=Date.now();saveSY();setSync(tok?'pending':(logged()&&gisState==='ok'?'reauth':'local'));clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
-function units(){const u={index:{app:'Orbita',v:2,owner:SY.owner,order:books.map(b=>b.id),projects,folders,goals,contacts,invoices,biz,trash:trash.map(t=>t.kind==='book'?Object.assign({},t,{data:null,bid:t.data.id}):t)}};
+function units(){const u={index:{app:'Orbita',v:2,owner:SY.owner,order:books.map(b=>b.id),projects,folders,goals,contacts,invoices,biz,voice,trash:trash.map(t=>t.kind==='book'?Object.assign({},t,{data:null,bid:t.data.id}):t)}};
   for(const b of books)u['b:'+b.id]=b;for(const t of trash)if(t.kind==='book')u['b:'+t.data.id]=Object.assign({},t.data,{_trash:t.tid});return u}
 const stripU=o=>{const c=Object.assign({},o);delete c.updatedAt;return c};
 async function mkFolder(name,parent){let f=await findOne("name='"+name.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"' and mimeType='application/vnd.google-apps.folder' and '"+(parent||'root')+"' in parents and trashed=false");
@@ -1977,15 +1998,15 @@ async function migrate(){const rem=await listRemote();
       await gfetch(API+'/files/'+old.id+'?'+qs({fields:'id',addParents:SY.cpId,removeParents:SY.folderId}),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Orbita dati (vecchio formato, copia di sicurezza).json'})});
       SY.dirty=true}}
   SY.v2=true;SY.fileId=null;SY.remoteMod=null;saveSY()}
-function applyAll(o){books=Array.isArray(o.books)&&o.books.length?o.books:[newBook()];projects=o.projects||[];folders=o.folders||[];goals=o.goals||[];contacts=o.contacts||[];invoices=o.invoices||[];biz=o.biz||{};trash=o.trash||[];afterRemote()}
+function applyAll(o){books=Array.isArray(o.books)&&o.books.length?o.books:[newBook()];projects=o.projects||[];folders=o.folders||[];goals=o.goals||[];contacts=o.contacts||[];invoices=o.invoices||[];biz=o.biz||{};voice=o.voice||[];trash=o.trash||[];afterRemote()}
 function afterRemote(){setTimeout(histReset,0);if(!books.length)books=[newBook()];bk=bk&&books.find(b=>b.id===bk.id)||null;lastBody=dataStr();
-  try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,trash,open:bk&&bk.id,view}))}catch(_){}
+  try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,voice,trash,open:bk&&bk.id,view}))}catch(_){}
   for(const b of books.concat(trash.filter(t=>t.kind==='book').map(t=>t.data)))for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
   if((view==='pages'||view==='cover')&&!bk)setView('lib');else if(view==='lib')renderLib();else if(view==='pages'){layout();redraw();updNav();renderSide()}else if(view==='cover')renderCover()}
 function mergeRemote(dl,applied,gone,isDirty,keepLocalNew){const pool={};for(const b of books)pool[b.id]=b;for(const t of trash)if(t.kind==='book')pool[t.data.id]=t.data;
   for(const k of applied)if(k!=='index'){const c=Object.assign({},dl[k]);delete c._trash;pool[c.id]=c}
   for(const k of gone)if(!isDirty(k))delete pool[k.slice(2)];
-  if(applied.includes('index')){const ix=dl.index;projects=ix.projects||[];folders=ix.folders||[];goals=ix.goals||[];contacts=ix.contacts||[];invoices=ix.invoices||[];biz=ix.biz||{};
+  if(applied.includes('index')){const ix=dl.index;projects=ix.projects||[];folders=ix.folders||[];goals=ix.goals||[];contacts=ix.contacts||[];invoices=ix.invoices||[];biz=ix.biz||{};voice=ix.voice||[];
     trash=(ix.trash||[]).map(t=>{if(t.kind!=='book')return t;const c=Object.assign({},t,{data:pool[t.bid]||null});delete c.bid;return c}).filter(t=>t.kind!=='book'||t.data);
     const inT=new Set(trash.filter(t=>t.kind==='book').map(t=>t.data.id)),nb=(ix.order||[]).map(id=>pool[id]).filter(Boolean);
     if(keepLocalNew)for(const b of books)if(pool[b.id]&&!nb.includes(pool[b.id])&&!inT.has(b.id)&&!SY.mods['b:'+b.id])nb.push(pool[b.id]);books=nb}
@@ -2010,7 +2031,7 @@ async function syncUnits(){const rem=await listRemote(),prev=Object.assign({},SY
   for(const k of Object.keys(rem))if(!loc[k]&&k!=='index'&&(firstConf||prev[k]===rem[k].mod)){await trashFile(rem[k].id);delete SY.mods[k];delete SY.ids[k];delete SY.sent[k]}
   SY.dirty=false;saveSY()}
 async function dailyCopy(){const d=today();if(SY.copyDay===d)return;
-  await createJson('Orbita copia '+d+'.json',{app:'Orbita',v:2,copy:d,books,projects,folders,goals,contacts,invoices,biz,trash},SY.cpId);SY.copyDay=d;saveSY();
+  await createJson('Orbita copia '+d+'.json',{app:'Orbita',v:2,copy:d,books,projects,folders,goals,contacts,invoices,biz,voice,trash},SY.cpId);SY.copyDay=d;saveSY();
   const j=await (await gfetch(API+'/files?'+qs({q:"'"+SY.cpId+"' in parents and trashed=false and name contains 'Orbita copia '",fields:'files(id,name)',orderBy:'name desc',pageSize:100}))).json();
   for(const f of (j.files||[]).slice(14))await trashFile(f.id)}
 async function syncNow(){clearTimeout(syncT);if(syncing)return;if(!tok){setSync(logged()&&gisState==='ok'?'reauth':(SY.dirty?'pending':'local'));return}
@@ -2037,7 +2058,7 @@ function themePrev(t){const p=el('div','thp');p.style.background=t.c[0];p.style.
   const col=el('div'),h=el('b');h.style.background=t.c[3];h.style.width='55%';h.style.opacity='.85';const box=el('span');box.style.background=t.c[1];box.style.border='1px solid '+t.c[4];
   [40,70,30,90,55].forEach((v,i)=>{const e=el('em');e.style.height=v+'%';e.style.background=i===3?t.c[2]:(t.k||t.c[2]);if(i!==3)e.style.opacity='.75';box.append(e)});col.append(h,box);p.append(r,col);return p}
 function renderSettings(body){const cur=lsGet('orbita-tema','orbita');
-  body.append(el('h3','year first','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 04/12/2026 13:24'),el('span','grow'));
+  body.append(el('h3','year first','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 04/12/2026 13:27'),el('span','grow'));
   const up=el('button','b sm','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};ap.append(up);body.append(ap);
 body.append(el('h3','year','Tema'),el('p',null,'Le pagine delle agende restano sempre bianche, per leggere bene l’inchiostro.'));
   const g=el('div','thg');for(const t of THEMES){const c=el('button','thc'+(t.id===cur?' on':''));c.append(themePrev(t),el('strong',null,t.n),el('small',null,t.d));
@@ -2061,12 +2082,13 @@ function restoreTrash(t){if(!trash.includes(t)||!canRestore(t))return false;
   else if(t.kind==='item'){const pr=projects.find(p=>p.id===t.ctx.pid);pr.items.unshift(t.data);for(const x of pr.items)if((t.ctx.kids||[]).includes(x.id))x.parent=t.data.id;reAsg(t.ctx.asg||[])}
   else if(t.kind==='goal')goals.push(t.data);
   else if(t.kind==='contact')contacts.push(t.data);
+  else if(t.kind==='voice')voice.unshift(t.data);
   else if(t.kind==='folder'){const f=t.data;if(f.parent&&!folders.find(x=>x.id===f.parent))f.parent=null;folders.push(f);for(const s of folders)if((t.ctx.subs||[]).includes(s.id))s.parent=f.id;for(const p of projects)if((t.ctx.projs||[]).includes(p.id))p.folder=f.id}
   trash=trash.filter(x=>x!==t);save();return true}
 function toast(msg,undo,ulab){let T=document.getElementById('toast');if(!T){T=el('div','toast');T.id='toast';T.setAttribute('role','status');document.body.append(T)}
   T.innerHTML='';T.append(el('span',null,msg));if(undo){const b=el('button',null,ulab||'Annulla');b.onclick=()=>{T.classList.remove('on');undo()};T.append(b)}
   T.classList.add('on');clearTimeout(T._t);T._t=setTimeout(()=>T.classList.remove('on'),6000)}
-const KIND_L={contact:'Contatto',goal:'Obiettivo',book:'Agenda',project:'Progetto',folder:'Cartella',item:'Nota o attività'};
+const KIND_L={voice:'Nota vocale',contact:'Contatto',goal:'Obiettivo',book:'Agenda',project:'Progetto',folder:'Cartella',item:'Nota o attività'};
 function renderTrash(body){const top=el('div','dash-top');top.append(el('span','lbl','Gli elementi restano qui '+TRASH_DAYS+' giorni, poi vengono eliminati.'),el('span','grow'));
   if(trash.length){let arm=0;const e=el('button','b sm','Svuota cestino');e.style.color='#C62828';e.onclick=()=>{if(Date.now()-arm<2500){trash=[];save();renderLib()}else{arm=Date.now();e.textContent='Tocca ancora: elimina tutto'}};top.append(e)}
   body.append(top);
@@ -2083,7 +2105,7 @@ async function listCopies(box,btn){if(!tok||!SY.cpId){btn.textContent='Collegati
     const L=el('div','trl');for(const f of j.files||[]){const r=el('div','tr-row');const n=el('div','tr-n');n.append(el('b',null,f.name.replace(/\.json$/,'')),el('span','lbl',new Date(f.modifiedTime).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})));
       let arm=0;const rb=el('button','b sm','Ripristina tutto da qui');rb.onclick=async()=>{if(Date.now()-arm>=3000){arm=Date.now();rb.textContent='Tocca ancora: sostituisce i dati attuali';return}rb.textContent='Ripristino…';
         try{const o=await (await gfetch(API+'/files/'+f.id+'?alt=media')).json();if(!o||!Array.isArray(o.books))throw new Error('formato');
-          await createJson('Orbita prima del ripristino ('+stamp()+').json',{app:'Orbita',v:2,books,projects,folders,goals,contacts,invoices,biz,trash},SY.cpId);
+          await createJson('Orbita prima del ripristino ('+stamp()+').json',{app:'Orbita',v:2,books,projects,folders,goals,contacts,invoices,biz,voice,trash},SY.cpId);
           applyAll(o);SY.dirty=true;SY.updatedAt=Date.now();saveSY();save();toast('Dati ripristinati dalla copia');syncNow()}catch(e){rb.textContent='Questa copia non si può ripristinare'}};
       r.append(el('span','tr-k','Copia'),n,rb);L.append(r)}if(!(j.files||[]).length)L.append(el('p','empty','Nessuna copia ancora.'));box.append(L)}
   catch(e){btn.textContent='Errore nel caricare le copie · riprova'}}
@@ -2103,7 +2125,7 @@ var HI={u:[],r:[],cur:null,key:'',t:0,mute:false};
 function bookPool(){return books.concat(trash.filter(t=>t.kind==='book').map(t=>t.data))}
 function stSnap(){const asg={},tb=trash.filter(t=>t.kind==='book');for(const b of bookPool())asg[b.id]=b.pages.map(p=>p.asg?JSON.stringify(p.asg):null);
   const meta=b=>Object.assign({},b),slim=b=>Object.assign({},b,{pages:0,fp:0});
-  return{p:JSON.stringify(projects),f:JSON.stringify(folders),g:JSON.stringify([goals,contacts,invoices,biz]),t:JSON.stringify(trash.map(t=>t.kind==='book'?Object.assign({},t,{data:null,bid:t.data.id}):t)),
+  return{p:JSON.stringify(projects),f:JSON.stringify(folders),g:JSON.stringify([goals,contacts,invoices,biz,voice]),t:JSON.stringify(trash.map(t=>t.kind==='book'?Object.assign({},t,{data:null,bid:t.data.id}):t)),
     b:books.map(meta),tb:tb.map(t=>[t.tid,meta(t.data)]),bm:JSON.stringify(books.map(slim).concat(tb.map(t=>slim(t.data)))),asg,a:JSON.stringify(asg),d:JSON.stringify(dashCfg)}}
 const snapKey=s=>s.p+'|'+s.f+'|'+s.g+'|'+s.t+'|'+s.bm+'|'+s.a+'|'+s.d;
 function histRecord(){if(!HI||HI.mute)return;let s;try{s=stSnap()}catch(_){return}const k=snapKey(s);if(k===HI.key)return;const now=Date.now();
@@ -2112,7 +2134,7 @@ function histRecord(){if(!HI||HI.mute)return;let s;try{s=stSnap()}catch(_){retur
   HI.t=now;HI.cur=s;HI.key=k;HI.r=[];updHist()}
 function histReset(){if(!HI)return;HI.u=[];HI.r=[];HI.cur=null;HI.key='';histRecord()}
 function histApply(s){HI.mute=true;const pages={};for(const b of bookPool())pages[b.id]=b.pages;
-  projects=JSON.parse(s.p);folders=JSON.parse(s.f);{const G=JSON.parse(s.g||'[]');if(Array.isArray(G[0])){[goals,contacts,invoices,biz]=G}else goals=G}const tb=new Map(s.tb),cp=x=>Object.assign({},x,{pages:pages[x.id]||x.pages});
+  projects=JSON.parse(s.p);folders=JSON.parse(s.f);{const G=JSON.parse(s.g||'[]');if(Array.isArray(G[0])){[goals,contacts,invoices,biz]=G;voice=G[4]||[]}else goals=G}const tb=new Map(s.tb),cp=x=>Object.assign({},x,{pages:pages[x.id]||x.pages});
   books=s.b.map(cp);trash=JSON.parse(s.t).map(t=>{if(t.kind!=='book')return t;const d=tb.get(t.tid);const c=Object.assign({},t,{data:d?cp(d):null});delete c.bid;return c}).filter(t=>t.kind!=='book'||t.data);
   for(const b of bookPool()){const a=s.asg[b.id];if(a)b.pages.forEach((p,i)=>{if(i>=a.length)return;if(a[i])p.asg=JSON.parse(a[i]);else delete p.asg})}
   dashCfg=JSON.parse(s.d);lsSet('orbita-dash3',dashCfg);bk=bk&&books.find(b=>b.id===bk.id)||null;save();HI.mute=false;HI.cur=s;HI.key=snapKey(s);updHist();
@@ -2345,7 +2367,7 @@ function animOut(n,fn,ms){if(!n||!animOn()||!n.animate){fn&&fn();return}const ho
     menu:holo?[{transform:'none',transformOrigin:'top center',opacity:1},{opacity:.4,offset:.4},{opacity:1,offset:.55},{transform:'scaleY(.02)',transformOrigin:'top center',opacity:0,filter:'brightness(2)'}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-4px) scale(.98)'}]};
   const o={duration:D,easing:'ease-in',fill:'forwards'},anims=[];
   if(n.classList.contains('sheet-bg')){anims.push(n.animate([{opacity:1},{opacity:0}],o));const d=n.firstElementChild;if(d)anims.push(d.animate(K.dlg,o))}
-  else if(n.classList.contains('panel'))anims.push(n.animate(K.side,o));else anims.push(n.animate(K.menu,{...o,duration:holo?180:120}));
+  else if(n.classList.contains('panel'))anims.push(n.animate(window.innerWidth<=600?[{transform:'none',opacity:1},{transform:'translateY(100%)',opacity:.4}]:K.side,o));else anims.push(n.animate(K.menu,{...o,duration:holo?180:120}));
   setTimeout(()=>{n.classList.remove('closing');fn&&fn();for(const a of anims)try{a.cancel()}catch(_){}},(holo?260:180)+10)}
 function secEnter(){if(!secAnim)return;secAnim=false;if(!animOn())return;const b=document.getElementById('libBody');b.classList.remove('enter');void b.offsetWidth;b.classList.add('enter');clearTimeout(b._et);b._et=setTimeout(()=>b.classList.remove('enter'),1100);if(animMode()==='holo')decodeText(document.querySelector('.lib-h h1'))}
 function viewEnter(v,prev){if(!animOn()||v===prev)return;if(animMode()==='holo'){const n=v==='lib'?libEl:v==='cover'?coverEl:stage;n.animate([{transform:'scale(.6,.004)',filter:'brightness(2)',opacity:0},{transform:'scale(1,.004)',filter:'brightness(2)',opacity:1,offset:.3},{transform:'none',filter:'brightness(1.3)',offset:.75},{transform:'none',filter:'none',opacity:1}],{duration:540,easing:'cubic-bezier(.2,.8,.2,1)'});return}const o={duration:260,easing:'cubic-bezier(.2,.8,.2,1)'};
@@ -2367,19 +2389,20 @@ function turnPage(d){if(per!==2||!animOn()||!base.animate)return null;const x=L.
 var inFilter=lsGet('orbita-raccolta-filtro',''),inType=lsGet('orbita-raccolta-tipo','attivita'),inRecent=lsGet('orbita-raccolta-recenti',[]),inCache={k:null,n:0};
 function inboxItems(){const keep=bk,kd=[PW,PH],out=[];for(const b of books.filter(b=>!b.archived)){bk=b;pageDims();b.pages.forEach((p,i)=>{if(!p.strokes.length)return;
   for(const x of detectBlocks(i))if(!x.asg&&!x.ign)out.push({b,i,ids:x.ids,ss:p.strokes.filter(s=>x.ids.includes(s.id)),date:p.date})})}bk=keep;PW=kd[0];PH=kd[1];if(keep)pageDims();return out}
-function inboxCount(){if(inCache.k!==lastBody){inCache={k:lastBody,n:inboxItems().length}}return inCache.n}
+function inboxCount(){if(inCache.k!==lastBody){inCache={k:lastBody,n:inboxItems().length}}return inCache.n+voice.length}
 function updInboxBadge(){const b=document.querySelector('.rail-b[data-sec=in]');if(!b)return;let n=b.querySelector('.rail-n');const c=inboxCount();if(!c){if(n)n.remove();return}if(!n){n=el('span','rail-n');b.append(n)}if(n.textContent!==String(c)){n.textContent=c>99?'99+':c;if(animOn())n.animate([{transform:'scale(1.5)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.9,.3,1.4)'})}}
 function inClip(ss){const bb=sbox(ss.flatMap(s=>s.pts)),pad=12;return{w:bb.x1-bb.x0+pad*2,h:bb.y1-bb.y0+pad*2,strokes:JSON.parse(JSON.stringify(ss)).map(s=>shiftS(s,pad-bb.x0,pad-bb.y0))}}
-function inPanel(P){P.append(el('h4',null,'Raccolta'));const all=inboxItems();P.append(pItem('Tutto da smistare',all.length||null,!inFilter,()=>{inFilter='';lsSet('orbita-raccolta-filtro','');secAnim=true;renderLib()}));
+function inPanel(P){P.append(el('h4',null,'Raccolta'));const all=inboxItems();P.append(pItem('Tutto da smistare',(all.length+voice.length)||null,!inFilter,()=>{inFilter='';lsSet('orbita-raccolta-filtro','');secAnim=true;renderLib()}));
+  P.append(pItem('Note vocali',voice.length||null,inFilter==='voice',()=>{inFilter='voice';lsSet('orbita-raccolta-filtro','voice');secAnim=true;renderLib()}));
   P.append(el('span','psep','Per agenda'));for(const b of books.filter(b=>!b.archived)){const n=all.filter(x=>x.b===b).length;P.append(pItem(b.title,n||null,inFilter===b.id,()=>{inFilter=b.id;lsSet('orbita-raccolta-filtro',b.id);secAnim=true;renderLib()},b.color))}}
 function inUseProject(pid){inRecent=[pid,...inRecent.filter(x=>x!==pid)].slice(0,12);lsSet('orbita-raccolta-recenti',inRecent)}
 function inProjects(){const r=inRecent.map(id=>projects.find(p=>p.id===id)).filter(Boolean);return r.concat(projects.filter(p=>!r.includes(p)))}
-function renderInbox(body,h1){const all=inboxItems(),list=inFilter?all.filter(x=>x.b.id===inFilter):all;h1.textContent='Raccolta';
-  const top=el('div','in-top'),cnt=el('span','in-cnt');cnt.textContent=list.length;top.append(cnt,el('span','in-lbl',list.length===1?'blocco da smistare':'blocchi da smistare'),el('span','grow'));
+function renderInbox(body,h1){const all=inboxItems(),list=inFilter==='voice'?[]:inFilter?all.filter(x=>x.b.id===inFilter):all,vl=!inFilter||inFilter==='voice'?voice:[],N=list.length+vl.length;h1.textContent='Raccolta';
+  const top=el('div','in-top'),cnt=el('span','in-cnt');cnt.textContent=N;const rec=el('button','b sm vc-rec');rec.innerHTML=MIC+'Registra';rec.onclick=startVoice;top.append(cnt,el('span','in-lbl',N===1?'elemento da smistare':'elementi da smistare'),rec,el('span','grow'));
   const seg=el('div','seg in-seg');for(const[k,l]of[['attivita','Attività'],['nota','Nota']]){const b=el('button',inType===k?'on':null,l);b.onclick=()=>{inType=k;lsSet('orbita-raccolta-tipo',k);seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));body.querySelectorAll('.inc').forEach(c=>c._setType&&c._setType(k))};seg.append(b)}
   top.append(el('span','lbl','Diventano:'),seg);body.append(top);
-  if(!list.length){const e=el('div','in-empty');e.innerHTML='<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26"/><path d="M20 33l8 8 16-17"/></svg>';e.append(el('b',null,'Tutto smistato'),el('span','lbl',inFilter?'In questa agenda non ci sono blocchi da smistare.':'Quando scrivi nelle agende, i blocchi nuovi compaiono qui pronti da mandare nei progetti.'));body.append(e);return}
-  const g=el('div','inb');list.forEach((x,k)=>g.append(inCard(x,k,cnt,g)));body.append(g)}
+  if(!N){const e=el('div','in-empty');e.innerHTML='<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26"/><path d="M20 33l8 8 16-17"/></svg>';e.append(el('b',null,'Tutto smistato'),el('span','lbl',inFilter?'In questa agenda non ci sono blocchi da smistare.':'Quando scrivi nelle agende, i blocchi nuovi compaiono qui pronti da mandare nei progetti.'));body.append(e);return}
+  const g=el('div','inb');vl.forEach((v,k)=>g.append(inVoiceCard(v,k,cnt,g)));list.forEach((x,k)=>g.append(inCard(x,k+vl.length,cnt,g)));body.append(g)}
 function inCard(x,k,cnt,g){const c=el('div','inc');c.style.setProperty('--i',Math.min(k,16));let type=inType;
   const hd=el('div','inc-h'),d=el('span','pdot');d.style.background=x.b.color;hd.append(d,el('b',null,x.b.title),el('span','lbl','· pagina '+(x.i+1)+(x.date?' · '+new Date(x.date).toLocaleDateString('it-IT',{day:'numeric',month:'short'}):'')));
   const op=el('button','b sm in-op','Apri pagina');op.onclick=()=>{bk=x.b;fp=x.i;bk.fp=x.i;setView('pages')};hd.append(el('span','grow'),op);
@@ -2563,6 +2586,50 @@ function bizEdit(){const bg=el('div','sheet-bg'),sh=el('div','sheet ct-sheet');b
   const f=el('div','sh-form');sh.append(f,);f.append(el('h2',null,'Dati e tariffe'),el('p','lbl','Compaiono nei prospetti. La tariffa predefinita vale per i progetti e i clienti senza una tariffa propria.'));const g=el('div','ct-f');
   for(const[lab,k,t]of[['Tariffa oraria predefinita (€)','rate','number'],['Nome o ragione sociale','name'],['Indirizzo','address'],['Partita IVA / Codice fiscale','vat'],['Email','email','email'],['IBAN','iban']]){const w=el('label','fld');w.append(el('span','lbl',lab));const i=el('input');i.type=t||'text';i.value=biz[k]??'';if(t==='number'){i.step='0.5';i.inputMode='decimal'}i.onchange=()=>{biz[k]=t==='number'?(+i.value||0):i.value.trim();save()};w.append(i);g.append(w)}
   const a=el('div','sh-act'),ok=el('button','b pri','Fatto');ok.onclick=close;a.append(el('span','grow'),ok);f.append(g,a)}
+// Note vocali: registri, Orbita trascrive mentre parli; la nota finisce nella Raccolta, l'audio su Drive (Orbita › Note vocali)
+var vRec=null;const vBlobs={};
+async function vFolder(){if(!SY.folderId)SY.folderId=await mkFolder('Orbita',null);if(!SY.vcId){SY.vcId=await mkFolder('Note vocali',SY.folderId);saveSY()}return SY.vcId}
+const MIC='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>';
+async function startVoice(){if(vRec)return;let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast('Microfono non disponibile: consenti l’accesso al microfono');return}
+  const bg=el('div','sheet-bg vc-bg'),box=el('div','vc');bg.append(box);const cv=document.createElement('canvas');cv.className='vc-wave';const tm=el('div','vc-t','0:00'),tx=el('p','vc-tx','Parla pure, scrivo io…'),hint=el('span','lbl','');
+  const ca=el('button','b','Annulla'),ok=el('button','b pri vc-ok');ok.innerHTML='<span class="vc-dot"></span>Fine';const ac=el('div','sh-act');ac.append(ca,el('span','grow'),ok);box.append(el('span','vc-h','Nota vocale'),cv,tm,tx,hint,ac);document.body.append(bg);
+  const R={stream,chunks:[],t0:Date.now(),final:'',interim:'',on:true};vRec=R;let mr=null;try{mr=new MediaRecorder(stream);mr.ondataavailable=e=>{if(e.data.size)R.chunks.push(e.data)};mr.start(500)}catch(_){}
+  const AC=window.AudioContext||window.webkitAudioContext;let actx,an;try{actx=new AC();an=actx.createAnalyser();an.fftSize=512;actx.createMediaStreamSource(stream).connect(an)}catch(_){}
+  const draw=()=>{if(!R.on)return;requestAnimationFrame(draw);const s=Math.floor((Date.now()-R.t0)/1000);tm.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!an)return;
+    const w=cv.width=cv.clientWidth*devicePixelRatio,h=cv.height=cv.clientHeight*devicePixelRatio,c=cv.getContext('2d'),d=new Uint8Array(an.fftSize);an.getByteTimeDomainData(d);c.clearRect(0,0,w,h);
+    const col=getComputedStyle(document.documentElement).getPropertyValue('--vio').trim()||'#6A5AE0';c.strokeStyle=col;c.lineWidth=2.5*devicePixelRatio;c.shadowColor=col;c.shadowBlur=12;c.beginPath();for(let i=0;i<d.length;i++){const x=i/(d.length-1)*w,y=h/2+(d[i]-128)/128*h*.9;i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()};draw();
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let sr=null;
+  const startSR=()=>{if(!SR||!R.on)return;try{sr=new SR();sr.lang='it-IT';sr.continuous=true;sr.interimResults=true;
+    sr.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)R.final+=(R.final?' ':'')+r[0].transcript.trim();else it+=r[0].transcript}R.interim=it;tx.textContent=(R.final+' '+it).trim()||'Parla pure, scrivo io…'};
+    sr.onerror=e=>{if(e.error==='not-allowed'||e.error==='audio-capture')hint.textContent='Trascrizione non disponibile: registro solo l’audio.'};sr.onend=()=>{if(R.on)setTimeout(startSR,150)};sr.start()}catch(_){}};
+  if(SR)startSR();else hint.textContent='Questo browser non trascrive la voce: registro l’audio e potrai scrivere il testo nella Raccolta.';
+  const finish=async keep=>{R.on=false;try{sr&&sr.stop()}catch(_){}const stopped=new Promise(r=>{if(mr&&mr.state!=='inactive'){mr.onstop=r;mr.stop()}else r()});await stopped;stream.getTracks().forEach(t=>t.stop());try{actx&&actx.close()}catch(_){}
+    animOut(bg,()=>bg.remove());vRec=null;if(!keep)return;const text=(R.final+' '+R.interim).trim(),dur=Math.round((Date.now()-R.t0)/1000),v={id:'v'+Date.now().toString(36),at:Date.now(),date:today(),text,dur,audio:null};
+    const blob=R.chunks.length?new Blob(R.chunks,{type:(mr&&mr.mimeType)||'audio/webm'}):null;if(blob)vBlobs[v.id]=URL.createObjectURL(blob);voice.unshift(v);save();updInboxBadge();if(view==='lib'&&libTab==='in')renderLib();
+    toast('Nota vocale nella Raccolta',()=>{goSec('in')},'Apri');if(blob&&tok)vUpload(v,blob)};
+  ok.onclick=()=>finish(true);ca.onclick=()=>finish(false)}
+async function vUpload(v,blob){try{const fid=await vFolder(),ext=/mp4|aac/.test(blob.type)?'m4a':/ogg/.test(blob.type)?'ogg':'webm',b='orbita'+Date.now(),
+    head='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:'Nota vocale '+new Date(v.at).toLocaleString('it-IT').replace(/[/:]/g,'-')+'.'+ext,parents:[fid]})+'\r\n--'+b+'\r\nContent-Type: '+(blob.type||'audio/webm')+'\r\n\r\n';
+  const r=await (await gfetch(UP+'/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:new Blob([head,blob,'\r\n--'+b+'--'])})).json();
+  const tgt=voice.find(x=>x.id===v.id)||projects.flatMap(p=>p.items).find(i=>i.voice===v.id);if(tgt){tgt.audio=r.id;save()}}catch(_){}}
+async function vPlay(v,btn){let u=vBlobs[v.voice||v.id];if(!u&&v.audio&&tok){btn.classList.add('busy');try{const b=await (await gfetch(API+'/files/'+v.audio+'?alt=media')).blob();u=vBlobs[v.voice||v.id]=URL.createObjectURL(b)}catch(_){}btn.classList.remove('busy')}
+  if(!u){toast(v.audio?'Collegati a Google per ascoltare l’audio':'Audio non disponibile');return}if(vPlay.a&&!vPlay.a.paused){vPlay.a.pause();if(vPlay.b===btn){btn.classList.remove('on');return}vPlay.b&&vPlay.b.classList.remove('on')}
+  const a=vPlay.a=new Audio(u);vPlay.b=btn;btn.classList.add('on');a.onended=()=>btn.classList.remove('on');a.play().catch(()=>btn.classList.remove('on'))}
+const fmtDur=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function inVoiceCard(v,k,cnt,g){const c=el('div','inc vc-card');c.style.setProperty('--i',Math.min(k,16));let type=inType;
+  const hd=el('div','inc-h'),ic=el('span','vc-ic');ic.innerHTML=MIC;hd.append(ic,el('b',null,'Nota vocale'),el('span','lbl','· '+new Date(v.at).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+fmtDur(v.dur||0)));
+  const pl=el('button','b sm vc-pl');pl.innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Ascolta';pl.onclick=()=>vPlay(v,pl);hd.append(el('span','grow'),pl);
+  const ta=el('textarea','vc-ta');ta.value=v.text||'';ta.placeholder='Nessun testo trascritto: scrivilo qui.';ta.onchange=()=>{v.text=ta.value;save()};
+  const ty=el('div','inc-t');const setType=t=>{type=t;ty.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))};c._setType=setType;for(const[t,l]of[['attivita','Attività'],['nota','Nota']]){const b=el('button',null,l);b.dataset.t=t;b.onclick=()=>setType(t);ty.append(b)}setType(type);
+  const send=(pr,chip)=>{v.text=ta.value;const it=newItem(pr,type,(v.text||'Nota vocale').trim());it.voice=v.id;if(v.audio)it.audio=v.audio;pr.items.unshift(it);voice=voice.filter(x=>x!==v);save();inUseProject(pr.id);
+    inLeave(c,cnt,g,'send',chip);toast((type==='attivita'?'Attività':'Nota')+' mandata in '+pr.name,()=>{histUndo();secAnim=true;renderLib()})};
+  const ps=el('div','inc-p'),projs=inProjects();for(const pr of projs.slice(0,5)){const b=el('button','chip in-chip');const d=el('span','pdot');d.style.background=pr.color;b.append(d,el('span',null,pr.name));b.onclick=()=>send(pr,b);ps.append(b)}
+  const more=el('button','chip in-chip in-more',projs.length>5?'Altro…':'+ Nuovo');more.onclick=e=>showMenu(e.currentTarget,m=>{for(const pr of projs.slice(5))m.append(mItem(pr.name,()=>{hideMenu();send(pr,null)},{dot:pr.color}));
+    const nw=el('div','in-new'),inp=el('input');inp.placeholder='Nuovo progetto…';const okb=el('button','b sm pri','Crea');const mk=()=>{const n=inp.value.trim();if(!n)return;const pr=newProject(n);projects.push(pr);save();hideMenu();send(pr,null)};okb.onclick=mk;inp.onkeydown=e=>{if(e.key==='Enter')mk()};nw.append(inp,okb);m.append(el('div','msep'),nw);setTimeout(()=>inp.focus(),50)});ps.append(more);
+  const ft=el('div','inc-f'),ig=el('button','b sm in-ig','Elimina');ig.onclick=()=>{toTrash('voice',v,'Nota vocale '+new Date(v.at).toLocaleDateString('it-IT'));voice=voice.filter(x=>x!==v);save();inLeave(c,cnt,g,'ign')};ft.append(ty,el('span','grow'),ig);
+  c.append(hd,ta,ps,ft);return c}
+// pulsante microfono sempre a portata di mano
+{const f=el('button','vfab');f.innerHTML=MIC;f.setAttribute('aria-label','Registra una nota vocale');f.title='Nota vocale';f.onclick=startVoice;document.body.append(f)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();else if(SY.dirty&&tok)syncNow()});
 window.addEventListener('online',syncNow);window.addEventListener('offline',()=>setSync('off'));
 setInterval(()=>{if(document.visibilityState==='visible'&&tok)syncNow()},60000);
@@ -2576,7 +2643,7 @@ document.addEventListener('click',()=>{document.getElementById('acctMenu').hidde
 document.getElementById('logout').onclick=async()=>{if(SY.dirty&&tok){try{await syncNow()}catch(_){}}
   try{if(tok&&window.google&&google.accounts)google.accounts.oauth2.revoke(tok,()=>{})}catch(_){}
   tok=null;lsSet(TKEY,null);lsSet(LKEY,0);document.getElementById('acctMenu').hidden=true;setSync('local');bk=null;setView('login')};
-load();if(purgeTrash())try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,trash,open:bk&&bk.id,view}))}catch(_){}lastBody=dataStr();updUndo();updAccount();
+load();if(purgeTrash())try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,voice,trash,open:bk&&bk.id,view}))}catch(_){}lastBody=dataStr();updUndo();updAccount();
 new ResizeObserver(resize).observe(stage);resize();setView(logged()?(view==='login'?'lib':view):'login');
 setSync(tok?'pending':(logged()&&gisState!=='fail'?'reauth':'local'));if(tok)syncNow();
 histReset();
