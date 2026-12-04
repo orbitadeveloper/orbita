@@ -14,6 +14,8 @@ let holdEraser=false,idleT=null,lastPen=0,undoStack=[],redoStack=[],sel=[],selPg
 const stage=document.getElementById('stage'),base=document.getElementById('base'),live=document.getElementById('live');
 const bctx=base.getContext('2d'),lctx=live.getContext('2d');
 const statEl=document.getElementById('stat'),selBar=document.getElementById('selBar');
+// messaggi brevi nell'agenda: compaiono solo quando c'è qualcosa da dire e spariscono da soli
+new MutationObserver(()=>{if(!statEl.textContent.trim()){statEl.classList.remove('on');return}statEl.classList.add('on');clearTimeout(statEl._t);statEl._t=setTimeout(()=>statEl.classList.remove('on'),3500)}).observe(statEl,{childList:true,characterData:true,subtree:true});
 const libEl=document.getElementById('lib'),coverEl=document.getElementById('cover'),navEl=document.getElementById('nav');
 let W=0,H=0,DPR=1;
 

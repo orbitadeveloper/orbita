@@ -28,7 +28,7 @@ function dayAdd(n){const d=new Date();d.setDate(d.getDate()+n);return isoD(d)}
 function weekStart(){const d=new Date();const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return isoD(d)}
 function logMin(it,from,to){let m=0;for(const l of (it.log||[]))if(l.d>=from&&l.d<=to)m+=l.m;if(it.run){const d=today();if(d>=from&&d<=to)m+=(Date.now()-it.run)/60000}return m}
 function allTasks(){return projects.flatMap(p=>p.items.filter(i=>i.type==='attivita').map(i=>({i,p})))}
-function unsorted(){const keep=bk,kd=[PW,PH];let tot=0,first=null;for(const b of books.filter(b=>!b.archived)){bk=b;pageDims();b.pages.forEach((p,i)=>{if(!p.strokes.length)return;const n=detectBlocks(i).filter(x=>!x.asg).length;if(n){tot+=n;if(!first)first={b,i}}})}bk=keep;PW=kd[0];PH=kd[1];return{tot,first}}
+function unsorted(){const keep=bk,kd=[PW,PH];let tot=0,first=null;for(const b of books.filter(b=>!b.archived)){bk=b;pageDims();b.pages.forEach((p,i)=>{if(!p.strokes.length)return;const n=detectBlocks(i).filter(x=>!x.asg&&!x.ign).length;if(n){tot+=n;if(!first)first={b,i}}})}bk=keep;PW=kd[0];PH=kd[1];return{tot,first}}
 function hrs(m){return m>=60?(Math.round(m/6)/10).toString().replace('.',',')+' h':Math.round(m)+' m'}
 // riquadri
 let dashDay=null,dashRange='w',dashFolder='';

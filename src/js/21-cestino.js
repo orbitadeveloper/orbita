@@ -2,7 +2,7 @@
 const TRASH_DAYS=30;
 function toTrash(kind,data,title,ctx){const t={tid:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,title:title||'',at:Date.now(),data,ctx:ctx||{}};trash.unshift(t);toast((kind==='book'?'Agenda':kind==='project'?'Progetto':kind==='folder'?'Cartella':'Elemento')+' spostato nel cestino',()=>{restoreTrash(t);renderLib()});return t}
 function purgeTrash(){const lim=Date.now()-TRASH_DAYS*864e5,n=trash.length;trash=trash.filter(t=>t.at>=lim);return n!==trash.length}
-function asgOf(fn){const r=[];for(const b of books)b.pages.forEach((p,i)=>{if(p.asg)for(const a of p.asg)if(fn(a))r.push({b:b.id,pg:i,a})});return r}
+function asgFind(fn){const r=[];for(const b of books)b.pages.forEach((p,i)=>{if(p.asg)for(const a of p.asg)if(fn(a))r.push({b:b.id,pg:i,a})});return r}
 function reAsg(list){for(const x of list){const b=books.find(y=>y.id===x.b);if(!b||!b.pages[x.pg])continue;const p=b.pages[x.pg];p.asg=p.asg||[];const s=JSON.stringify(x.a);if(!p.asg.some(a=>JSON.stringify(a)===s))p.asg.push(x.a)}}
 const trTitle=it=>(String(it.text||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,90))||(it.type==='nota'?'Nota senza testo':'Attività senza nome');
 function trashWhere(t){if(t.kind==='item'){const pr=projects.find(p=>p.id===t.ctx.pid);return pr?'da '+pr.name:'progetto non più presente'}

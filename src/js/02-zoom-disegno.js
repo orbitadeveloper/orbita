@@ -86,8 +86,7 @@ function recognize(s){const p=s.pts;if(p.length<8)return null;
 function hit(e,pg){const r=stage.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   const sl=pg!==undefined?slotOf(pg):slots().find(s=>x>=s.x&&x<=s.x+L.w&&y>=s.y&&y<=s.y+L.h);if(!sl)return null;
   return{pg:sl.pg,q:[(x-sl.x)/L.k,(y-sl.y)/L.k,e.pointerType==='pen'?(e.pressure||.5):.5]}}
-function showStat(e){if(e.pointerType==='pen')statEl.innerHTML='Penna · pressione <b>'+(e.pressure||0).toFixed(2)+'</b>';
-  else statEl.innerHTML=st.penOnly?'Dito: scorri per sfogliare · due dita per lo zoom · doppio tocco per ingrandire':'Input: '+e.pointerType}
+function showStat(){}
 const eraseR=()=>8+SIZES[st.size].w*3;
 function densify(p,step){const o=[p[0]];for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.floor(d/step);
   for(let j=1;j<=n;j++){const u=j/(n+1);o.push([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u])}o.push(b)}return o}

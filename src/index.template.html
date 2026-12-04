@@ -46,6 +46,7 @@
   <div id="asgList" class="asg-l"></div>
   <div class="asg-new"><input id="asgName" placeholder="Nuovo progetto" maxlength="50"><button class="b pri" id="asgAdd">Crea</button></div>
   <button class="b" id="asgUn" hidden style="color:#C62828">Togli dal progetto</button>
+  <button class="b" id="asgIgn">Non è una nota: ignora</button>
 </div>
 <div class="pop mpop" id="mPop" role="menu"></div>
 <div class="sheet-bg" id="stDlg" hidden><div class="sheet st-sheet" role="dialog" aria-label="Stati del progetto"><div class="sh-form">
@@ -151,7 +152,7 @@
   <button class="b" id="selMove">Sposta in progetto</button>
 </div>
 
-<div class="stat" id="stat">Tieni premuta la barra per spostarla · scorri col dito per sfogliare</div>
+<div class="stat" id="stat" role="status" aria-live="polite"></div>
 
 <script>/*@JS@*/</script>
 </body>

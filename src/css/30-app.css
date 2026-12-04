@@ -276,7 +276,7 @@ body.dragging,body.dragging *{-webkit-user-select:none!important;user-select:non
 body:not([data-view]) .rail,body[data-view=login] .rail{display:none}
 .bar:not(.placed):not([class*=dock-]){left:calc(50% + 36px);max-width:calc(100vw - 88px)}
 .bar.dock-left{left:72px!important}.bar.dock-top,.bar.dock-bottom{left:72px!important;width:calc(100vw - 72px)!important}
-.over{left:72px!important}.stat{left:84px!important}
+.over{left:72px!important}
 body[data-view=pages] .rail,body[data-view=cover] .rail{z-index:6}.rail-set{margin-top:0}.rail-b svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .rail-b:hover{background:var(--panel)}.rail-b.on{background:var(--vio2);color:var(--vio-d)}
 .panel{position:fixed;left:72px;top:0;bottom:0;width:240px;background:var(--panel);border-right:1px solid var(--line);padding:16px 10px;overflow:auto;z-index:4;display:flex;flex-direction:column;gap:2px}
@@ -513,3 +513,4 @@ html.anim-holo:not(.no-anim) .ex-main.enter .ex-it{animation:hItem .38s ease-out
 html.anim-holo:not(.no-anim) .row-in{animation:hRow .8s ease-out}
 html.anim-holo:not(.no-anim) .toast.on{animation:hMenu .3s ease-out}
 .closing{pointer-events:none}
+.stat{left:calc(50% + 36px)!important;right:auto!important;top:auto!important;bottom:76px!important;transform:translate(-50%,8px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:7}.stat.on{opacity:1;transform:translate(-50%,0)}

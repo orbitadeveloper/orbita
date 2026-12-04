@@ -25,7 +25,7 @@ function people(pr){if(!pr.people||!pr.people.length)pr.people=[profile&&profile
 function onDouble(node,fn){let t=0;node.addEventListener('pointerup',e=>{const n=Date.now();if(n-t<380){t=0;e.preventDefault();fn()}else t=n})}
 function setType(pr,it,type){it.type=type;if(type==='attivita'){delete it.parent;stItem(pr,it)}else{for(const x of pr.items)if(x.parent===it.id)x.parent=null;if(it.run){it.spent=spentNow(it);it.run=null}}
   for(const b of books)for(const p of b.pages)for(const a of (p.asg||[]))if(a.item===it.id)a.type=type;save();renderLib()}
-function delItem(pr,it){toTrash('item',it,trTitle(it),{pid:pr.id,kids:pr.items.filter(x=>x.parent===it.id).map(x=>x.id),asg:asgOf(a=>a.item===it.id)});pr.items=pr.items.filter(x=>x!==it);for(const x of pr.items)if(x.parent===it.id)x.parent=null;
+function delItem(pr,it){toTrash('item',it,trTitle(it),{pid:pr.id,kids:pr.items.filter(x=>x.parent===it.id).map(x=>x.id),asg:asgFind(a=>a.item===it.id)});pr.items=pr.items.filter(x=>x!==it);for(const x of pr.items)if(x.parent===it.id)x.parent=null;
   for(const b of books)for(const p of b.pages)if(p.asg)p.asg=p.asg.filter(a=>a.item!==it.id);save();renderLib()}
 function newItem(pr,type,text,status){const it=freshItem({id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),type,book:null,pg:null,clip:null,text,date:today()});
   if(type==='attivita')it.status=status||sts(pr)[0].id;pr.items.unshift(it);save();return it}
@@ -151,6 +151,6 @@ function projMenu(a,pr){let arm=0;showMenu(a,m=>{m.append(mItem('Rinomina',()=>{
       const ok=()=>{pr.name=i.value.trim()||pr.name;save();renderLib()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')i.blur();if(e.key==='Escape'){i.onblur=null;renderLib()}}}));
   const cs=el('div','mcol');for(const c of COVERS){const b=el('button','sw'+(c===pr.color?' on':''));b.style.background=c;b.setAttribute('aria-label','Colore progetto');b.onclick=()=>{pr.color=c;hideMenu();save();renderLib()};cs.append(b)}
   m.append(el('span','lbl mlab','Colore'),cs,el('div','msep'));
-  m.append(mItem('Elimina progetto',b=>{if(Date.now()-arm<2500){hideMenu();toTrash('project',pr,pr.name,{asg:asgOf(a=>a.pid===pr.id)});for(const bb of books)for(const p of bb.pages)if(p.asg)p.asg=p.asg.filter(x=>x.pid!==pr.id);projects.splice(projects.indexOf(pr),1);save();goSec('p')}else{arm=Date.now();b.lastChild.textContent='Tocca ancora: i blocchi tornano da smistare'}},{color:'#C62828'}))})}
+  m.append(mItem('Elimina progetto',b=>{if(Date.now()-arm<2500){hideMenu();toTrash('project',pr,pr.name,{asg:asgFind(a=>a.pid===pr.id)});for(const bb of books)for(const p of bb.pages)if(p.asg)p.asg=p.asg.filter(x=>x.pid!==pr.id);projects.splice(projects.indexOf(pr),1);save();goSec('p')}else{arm=Date.now();b.lastChild.textContent='Tocca ancora: i blocchi tornano da smistare'}},{color:'#C62828'}))})}
 window.addEventListener('resize',()=>{if(view==='lib')renderPanel()});
 

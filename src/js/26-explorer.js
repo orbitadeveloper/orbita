@@ -21,20 +21,25 @@ const fsize=b=>{b=+b;if(!b&&b!==0||isNaN(b))return'';const u=['B','KB','MB','GB'
 const fdate=d=>d?new Date(d).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
 async function exList(q,order){const out=[];let pt='';do{const o={q,fields:EXF,pageSize:500,orderBy:order||'folder,name_natural',spaces:'drive'};if(pt)o.pageToken=pt;const j=await (await gfetch(API+'/files?'+qs(o))).json();out.push(...(j.files||[]));pt=j.nextPageToken}while(pt&&out.length<2000);return out}
 async function exProgRoot(){if(!SY.folderId)SY.folderId=await mkFolder('Orbita',null);if(!SY.prId){SY.prId=await mkFolder('Progetti',SY.folderId);saveSY()}return SY.prId}
-async function projFolder(pr){if(pr.dfid){try{const m=await (await gfetch(API+'/files/'+pr.dfid+'?fields=id,trashed')).json();if(!m.trashed)return pr.dfid}catch(_){}}
+async function projFolder(pr,check){if(pr.dfid&&!check)return pr.dfid;if(pr.dfid){try{const m=await (await gfetch(API+'/files/'+pr.dfid+'?fields=id,trashed')).json();if(!m.trashed)return pr.dfid}catch(_){}}
   const root=await exProgRoot();pr.dfid=await mkFolder(pr.name,root);save();return pr.dfid}
 function exGo(loc,push){if(push!==false&&EXS.loc){EXS.hist.push(EXS.loc);EXS.fwd=[]}EXS.loc=loc;EXS.sel=new Set();EXS.q='';if(libTab!=='x'){libTab='x';lsSet('orbita-sezione','x')}exLoad()}
 function exOpenProject(pr){libTab='x';exGo({root:'progetti',pr:pr.id,name:pr.name});}
-const EXC=new Map(),exKey=L=>L?(L.id||(L.root+(L.pr?':'+L.pr:''))):'';
+const exKey=L=>L?(L.id||(L.root+(L.pr?':'+L.pr:''))):'';
+// cartelle già viste: in memoria e salvate sul tablet, così alla prima apertura l'elenco compare subito e si aggiorna in sottofondo
+const EXC=new Map(Object.entries(lsGet('orbita-excache',{})).map(([k,v])=>[k,v.items]));let exPersT=0;
+const EXC_SET=EXC.set.bind(EXC);EXC.set=(k,v)=>{EXC_SET(k,v);clearTimeout(exPersT);exPersT=setTimeout(exPersist,1500);return EXC};
+function exPersist(){const o={},keys=[...EXC.keys()].slice(-30);for(const k of keys)o[k]={items:EXC.get(k).slice(0,200).map(f=>{const c=Object.assign({},f);delete c.thumbnailLink;delete c.iconLink;return c})};try{localStorage.setItem('orbita-excache',JSON.stringify(o))}catch(_){try{localStorage.removeItem('orbita-excache')}catch(__){}}}
+function exWarm(){if(!tok||EXS.warmed)return;EXS.warmed=true;(async()=>{try{const id=await exProgRoot();if(!EXC.has('progetti'))EXC.set('progetti',await exList("'"+id+"' in parents and trashed=false"));if(!EXC.has('root'))EXC.set('root',await exList("'root' in parents and trashed=false"))}catch(_){EXS.warmed=false}})()}
 let exSlowT=0;
 function exBusy(on){EXS.busy=on;clearTimeout(exSlowT);EXS.slow=false;if(on)exSlowT=setTimeout(()=>{EXS.slow=true;exPaintBusy()},6000);exPaintBusy()}
 function exPaintBusy(){const m=document.querySelector('.ex-main'),r=document.querySelector('.ex-rf'),st=document.querySelector('.ex-st');if(m)m.classList.toggle('busy',!!EXS.busy);if(r)r.classList.toggle('spin',!!EXS.busy);
   const n=document.querySelector('.ex-wait');if(n)n.textContent=EXS.slow?'Drive risponde lentamente, attendi ancora un momento…':'Carico i file da Drive…';if(st&&EXS.busy&&EXS.items.length)st.dataset.busy='Aggiorno…';else if(st)delete st.dataset.busy}
 async function exPrefetch(items){for(const f of items.filter(f=>f.mimeType===FOLDER).slice(0,8)){if(EXC.has(f.id))continue;try{EXC.set(f.id,await exList("'"+f.id+"' in parents and trashed=false"))}catch(_){return}}}
-async function exLoad(){const L=EXS.loc;if(!L){renderLib();return}const k0=exKey(L),c0=EXC.get(k0)||(L.id&&EXC.get(L.id));EXS.err=null;EXS.items=c0||[];EXS.load=!c0;EXS.anim=EXS.lastKey!==k0;EXS.lastKey=k0;exBusy(true);renderLib();const my=L;
+async function exLoad(){const L=EXS.loc;if(!L){renderLib();return}const k0=exKey(L),prD=L.pr&&(projects.find(p=>p.id===L.pr)||{}).dfid,c0=EXC.get(k0)||(L.id&&EXC.get(L.id))||(prD&&EXC.get(prD));EXS.err=null;EXS.items=c0||[];EXS.load=!c0;EXS.anim=EXS.lastKey!==k0;EXS.lastKey=k0;exBusy(true);renderLib();const my=L;
   try{if(!tok)throw new Error('token');let items=[],path=[];
-    if(L.id){items=await exList("'"+L.id+"' in parents and trashed=false");path=L.path||[]}
-    else if(L.root==='progetti'&&L.pr){const pr=projects.find(p=>p.id===L.pr);if(!pr)throw new Error('progetto');const id=await projFolder(pr);EXS.loc=Object.assign({},L,{id,path:[{root:'progetti',name:ROOTS.progetti}]});exLoad();return}
+    if(L.id){try{items=await exList("'"+L.id+"' in parents and trashed=false")}catch(e){const pr=L.pr&&projects.find(p=>p.id===L.pr);if(pr&&String(e.message).includes('404')){pr.dfid=null;save();EXS.loc={root:'progetti',pr:pr.id,name:pr.name};exLoad();return}throw e}path=L.path||[]}
+    else if(L.root==='progetti'&&L.pr){const pr=projects.find(p=>p.id===L.pr);if(!pr)throw new Error('progetto');const id=await projFolder(pr);if(EXC.has(id)){EXS.items=EXC.get(id)}EXS.loc=Object.assign({},L,{id,path:[{root:'progetti',name:ROOTS.progetti}]});exLoad();return}
     else if(L.root==='progetti'){const id=await exProgRoot();for(const pr of projects)if(!pr.dfid)try{await projFolder(pr)}catch(_){}items=await exList("'"+id+"' in parents and trashed=false");EXS.loc.fid=id}
     else if(L.root==='root')items=await exList("'root' in parents and trashed=false");
     else if(L.root==='recent')items=(await exList("trashed=false and mimeType!='"+FOLDER+"'",'modifiedTime desc')).slice(0,100);
