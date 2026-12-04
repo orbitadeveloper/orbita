@@ -3,13 +3,15 @@ const LP_MS=400,LP_SLOP=8;
 function dragScroller(){const L=document.getElementById('lib');return L&&!L.hidden?L:null}
 function gesture(e,o){if(e.button>0)return;e.stopPropagation();
   const touch=e.pointerType==='touch',x0=e.clientX,y0=e.clientY,sc=dragScroller();let on=false,timer=0,last=e,raf=0,done=false;
+  let ring=null;if(touch){ring=el('div','lp-ring');ring.style.left=x0+'px';ring.style.top=y0+'px';document.body.append(ring)}
+  const dropRing=pop=>{if(!ring)return;const r=ring;ring=null;if(pop){r.classList.add('pop');setTimeout(()=>r.remove(),320)}else r.remove()};
   const noCtx=ev=>ev.preventDefault(),blockTouch=ev=>{if(on&&ev.cancelable)ev.preventDefault()};
   const scrollLoop=()=>{raf=requestAnimationFrame(scrollLoop);if(!sc)return;const r=sc.getBoundingClientRect(),E=70,y=last.clientY;let v=0;
     if(y<r.top+E)v=-Math.ceil((r.top+E-y)/E*16);else if(y>r.bottom-E)v=Math.ceil((y-(r.bottom-E))/E*16);if(v){const b=sc.scrollTop;sc.scrollTop+=v;if(sc.scrollTop!==b&&o.move)o.move(last)}};
-  const begin=()=>{if(done)return;on=true;if(touch)try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
+  const begin=()=>{if(done)return;on=true;dropRing(true);if(touch)try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
     document.body.classList.add('dragging');if(o.lift)o.lift.classList.add('lifted');o.start(last);if(o.move)o.move(last);scrollLoop()};
   const mv=ev=>{last=ev;if(!on){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)>(touch?LP_SLOP:4)){if(touch){stop(true);return}begin()}return}if(ev.cancelable)ev.preventDefault();o.move(ev)};
-  const stop=(cancel,ev)=>{if(done)return;done=true;clearTimeout(timer);cancelAnimationFrame(raf);removeEventListener('pointermove',mv);removeEventListener('pointerup',upH);removeEventListener('pointercancel',cnH);
+  const stop=(cancel,ev)=>{if(done)return;done=true;dropRing(false);clearTimeout(timer);cancelAnimationFrame(raf);removeEventListener('pointermove',mv);removeEventListener('pointerup',upH);removeEventListener('pointercancel',cnH);
     document.removeEventListener('touchmove',blockTouch,{passive:false});document.removeEventListener('contextmenu',noCtx,true);
     document.body.classList.remove('dragging');if(o.lift)o.lift.classList.remove('lifted');if(on){on=false;o.end(ev||last,cancel)}};
   const upH=ev=>stop(false,ev),cnH=ev=>stop(true,ev);

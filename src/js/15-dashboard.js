@@ -1,24 +1,26 @@
 // dashboard a riquadri con grafici
 const NS='http://www.w3.org/2000/svg';
 function svgEl(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e}
-function legend(data,fmt){const L=el('div','lg');for(const d of data){const r=el('div','lg-r'),sw=el('span','lg-s');sw.style.background=d.color;r.append(sw,el('span','lg-t',d.label),el('b',null,fmt?fmt(d.value):String(d.value)));L.append(r)}return L}
+const DARK_TH=['hud','oro','plancia'];
+function chartCol(c){if(!c||!DARK_TH.includes(document.documentElement.dataset.theme)||!/^#[0-9a-f]{6}$/i.test(c))return c;const n=parseInt(c.slice(1),16),l=(.2126*(n>>16&255)+.7152*(n>>8&255)+.0722*(n&255))/255;return l<.25?'color-mix(in srgb,'+c+' 35%,#E8EEF6)':c}
+function legend(data,fmt){const L=el('div','lg');for(const d of data){const r=el('div','lg-r'),sw=el('span','lg-s');sw.style.background=chartCol(d.color);r.append(sw,el('span','lg-t',d.label),el('b',null,fmt?fmt(d.value):String(d.value)));L.append(r)}return L}
 function donut(data,center,fmt){const tot=data.reduce((t,d)=>t+d.value,0),box=el('div','donut'),S=150,R=60,W=22,C=2*Math.PI*R;
   const s=svgEl('svg',{viewBox:'0 0 '+S+' '+S,width:S,height:S,role:'img','aria-label':data.map(d=>d.label+' '+d.value).join(', ')});
   s.append(svgEl('circle',{cx:S/2,cy:S/2,r:R,fill:'none',style:'stroke:var(--soft)','stroke-width':W}));let off=0;
-  if(tot)for(const d of data){if(!d.value)continue;const len=d.value/tot*C,c=svgEl('circle',{cx:S/2,cy:S/2,r:R,fill:'none',style:'stroke:'+d.color,'stroke-width':W,'stroke-dasharray':Math.max(0,len-1.5)+' '+(C-len+1.5),'stroke-dashoffset':-off,transform:'rotate(-90 '+S/2+' '+S/2+')'});const ti=svgEl('title',{});ti.textContent=d.label+': '+(fmt?fmt(d.value):d.value);c.append(ti);s.append(c);off+=len}
+  if(tot)for(const d of data){if(!d.value)continue;const len=d.value/tot*C,c=svgEl('circle',{cx:S/2,cy:S/2,r:R,fill:'none',style:'stroke:'+chartCol(d.color),'stroke-width':W,'stroke-dasharray':Math.max(0,len-1.5)+' '+(C-len+1.5),'stroke-dashoffset':-off,transform:'rotate(-90 '+S/2+' '+S/2+')'});const ti=svgEl('title',{});ti.textContent=d.label+': '+(fmt?fmt(d.value):d.value);c.append(ti);s.append(c);off+=len}
   const t1=svgEl('text',{x:S/2,y:S/2+2,'text-anchor':'middle','font-size':22,'font-weight':700,style:'fill:var(--ink);font-family:var(--fn)'});t1.textContent=center!=null?center:String(tot);s.append(t1);
   const t2=svgEl('text',{x:S/2,y:S/2+20,'text-anchor':'middle','font-size':10,style:'fill:var(--mute);font-family:var(--fb)'});t2.textContent='totale';s.append(t2);
   box.append(s,legend(data,fmt));return box}
 function bars(data,opt){opt=opt||{};const box=el('div','bars'+(opt.h?' hz':''));const max=Math.max(1,...data.map(d=>(d.value||0)+(d.value2||0)));
   for(const d of data){const c=el('button','bar-c'+(d.on?' on':''));c.setAttribute('aria-label',d.label+': '+(opt.fmt?opt.fmt(d.value):d.value));if(d.onclick)c.onclick=d.onclick;else c.disabled=true;
-    const track=el('div','bar-t'),f=el('div','bar-f');const pct=((d.value||0)/max*100);if(opt.h)f.style.width=pct+'%';else f.style.height=pct+'%';f.style.background=d.color||'var(--chart)';track.append(f);
+    const track=el('div','bar-t'),f=el('div','bar-f');const pct=((d.value||0)/max*100);if(opt.h)f.style.width=pct+'%';else f.style.height=pct+'%';f.style.background=chartCol(d.color)||'var(--chart)';track.append(f);
     if(d.value2){const f2=el('div','bar-f2');const p2=d.value2/max*100;if(opt.h)f2.style.width=p2+'%';else f2.style.height=p2+'%';f2.style.background=d.color2||'#D93A2B';track.append(f2)}
     const v=el('span','bar-v',opt.fmt?opt.fmt(d.value+(d.value2||0)):String(d.value+(d.value2||0)));
     if(opt.h)c.append(el('span','bar-l',d.label),track,v);else c.append(v,track,el('span','bar-l',d.label));box.append(c)}
   return box}
 function pairBars(data,fmt){const box=el('div','pbars'),max=Math.max(1,...data.flatMap(d=>[d.a,d.b]));
   for(const d of data){const r=el('div','pb-r');r.append(el('span','bar-l',d.label));const g=el('div','pb-g');
-    for(const[k,col,lab]of[['a','var(--line2)','Previsto'],['b',d.color,'Speso']]){const t=el('div','pb-t'),f=el('div','pb-f');f.style.width=(d[k]/max*100)+'%';f.style.background=k==='b'&&d.b>d.a&&d.a?'#D93A2B':col;t.append(f,el('span','pb-v',lab+' '+fmt(d[k])));g.append(t)}
+    for(const[k,col,lab]of[['a','var(--line2)','Previsto'],['b',chartCol(d.color),'Speso']]){const t=el('div','pb-t'),f=el('div','pb-f');f.style.width=(d[k]/max*100)+'%';f.style.background=k==='b'&&d.b>d.a&&d.a?'#D93A2B':col;t.append(f,el('span','pb-v',lab+' '+fmt(d[k])));g.append(t)}
     r.append(g);box.append(r)}return box}
 // dati
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
