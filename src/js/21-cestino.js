@@ -1,0 +1,40 @@
+// cestino: ciò che elimini resta qui 30 giorni
+const TRASH_DAYS=30;
+function toTrash(kind,data,title,ctx){const t={tid:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,title:title||'',at:Date.now(),data,ctx:ctx||{}};trash.unshift(t);toast((kind==='book'?'Agenda':kind==='project'?'Progetto':kind==='folder'?'Cartella':'Elemento')+' spostato nel cestino',()=>{restoreTrash(t);renderLib()});return t}
+function purgeTrash(){const lim=Date.now()-TRASH_DAYS*864e5,n=trash.length;trash=trash.filter(t=>t.at>=lim);return n!==trash.length}
+function asgOf(fn){const r=[];for(const b of books)b.pages.forEach((p,i)=>{if(p.asg)for(const a of p.asg)if(fn(a))r.push({b:b.id,pg:i,a})});return r}
+function reAsg(list){for(const x of list){const b=books.find(y=>y.id===x.b);if(!b||!b.pages[x.pg])continue;const p=b.pages[x.pg];p.asg=p.asg||[];const s=JSON.stringify(x.a);if(!p.asg.some(a=>JSON.stringify(a)===s))p.asg.push(x.a)}}
+const trTitle=it=>(String(it.text||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,90))||(it.type==='nota'?'Nota senza testo':'Attività senza nome');
+function trashWhere(t){if(t.kind==='item'){const pr=projects.find(p=>p.id===t.ctx.pid);return pr?'da '+pr.name:'progetto non più presente'}
+  if(t.kind==='project'){const f=folders.find(x=>x.id===t.data.folder);return f?'da '+f.name:''}if(t.kind==='folder')return'';return t.data&&t.data.pages?written(t.data).length+' pagine scritte':''}
+function canRestore(t){return t.kind!=='item'||!!projects.find(p=>p.id===t.ctx.pid)}
+function restoreTrash(t){if(!trash.includes(t)||!canRestore(t))return false;
+  if(t.kind==='book')books.push(t.data);
+  else if(t.kind==='project'){if(t.data.folder&&!folders.find(f=>f.id===t.data.folder))t.data.folder=null;projects.push(t.data);reAsg(t.ctx.asg||[])}
+  else if(t.kind==='item'){const pr=projects.find(p=>p.id===t.ctx.pid);pr.items.unshift(t.data);for(const x of pr.items)if((t.ctx.kids||[]).includes(x.id))x.parent=t.data.id;reAsg(t.ctx.asg||[])}
+  else if(t.kind==='folder'){const f=t.data;if(f.parent&&!folders.find(x=>x.id===f.parent))f.parent=null;folders.push(f);for(const s of folders)if((t.ctx.subs||[]).includes(s.id))s.parent=f.id;for(const p of projects)if((t.ctx.projs||[]).includes(p.id))p.folder=f.id}
+  trash=trash.filter(x=>x!==t);save();return true}
+function toast(msg,undo){let T=document.getElementById('toast');if(!T){T=el('div','toast');T.id='toast';T.setAttribute('role','status');document.body.append(T)}
+  T.innerHTML='';T.append(el('span',null,msg));if(undo){const b=el('button',null,'Annulla');b.onclick=()=>{T.classList.remove('on');undo()};T.append(b)}
+  T.classList.add('on');clearTimeout(T._t);T._t=setTimeout(()=>T.classList.remove('on'),6000)}
+const KIND_L={book:'Agenda',project:'Progetto',folder:'Cartella',item:'Nota o attività'};
+function renderTrash(body){const top=el('div','dash-top');top.append(el('span','lbl','Gli elementi restano qui '+TRASH_DAYS+' giorni, poi vengono eliminati.'),el('span','grow'));
+  if(trash.length){let arm=0;const e=el('button','b sm','Svuota cestino');e.style.color='#C62828';e.onclick=()=>{if(Date.now()-arm<2500){trash=[];save();renderLib()}else{arm=Date.now();e.textContent='Tocca ancora: elimina tutto'}};top.append(e)}
+  body.append(top);
+  if(!trash.length)body.append(el('p','empty','Il cestino è vuoto.'));
+  else{const L=el('div','trl');for(const t of trash){const r=el('div','tr-row'),k=el('span','tr-k',t.kind==='item'?(t.data.type==='nota'?'Nota':'Attività'):KIND_L[t.kind]);
+    const n=el('div','tr-n');n.append(el('b',null,t.title||'(senza nome)'),el('span','lbl',[new Date(t.at).toLocaleDateString('it-IT',{day:'numeric',month:'short'}),trashWhere(t)].filter(Boolean).join(' · ')));
+    const rb=el('button','b sm','Ripristina');rb.disabled=!canRestore(t);if(rb.disabled)rb.title='Il progetto di origine non c’è più: ripristina prima il progetto';rb.onclick=()=>{restoreTrash(t);renderLib()};
+    let arm=0;const db=el('button','b sm','Elimina');db.style.color='#C62828';db.onclick=()=>{if(Date.now()-arm<2500){trash=trash.filter(x=>x!==t);save();renderLib()}else{arm=Date.now();db.textContent='Tocca ancora'}};
+    r.append(k,n,rb,db);L.append(r)}body.append(L)}
+  const cs=el('div','cp-box');cs.append(el('h3','year','Copie di sicurezza su Drive'),el('p','lbl','Ogni giorno Orbita salva una copia completa nella cartella Orbita › Copie del tuo Drive (ultime 14).'));
+  const lb=el('button','b sm','Mostra le copie');lb.onclick=()=>listCopies(cs,lb);cs.append(lb);body.append(cs)}
+async function listCopies(box,btn){if(!tok||!SY.cpId){btn.textContent='Collegati a Google per vedere le copie';return}btn.textContent='Carico…';
+  try{const j=await (await gfetch(API+'/files?'+qs({q:"'"+SY.cpId+"' in parents and trashed=false",fields:'files(id,name,modifiedTime)',orderBy:'modifiedTime desc',pageSize:60}))).json();btn.remove();
+    const L=el('div','trl');for(const f of j.files||[]){const r=el('div','tr-row');const n=el('div','tr-n');n.append(el('b',null,f.name.replace(/\.json$/,'')),el('span','lbl',new Date(f.modifiedTime).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})));
+      let arm=0;const rb=el('button','b sm','Ripristina tutto da qui');rb.onclick=async()=>{if(Date.now()-arm>=3000){arm=Date.now();rb.textContent='Tocca ancora: sostituisce i dati attuali';return}rb.textContent='Ripristino…';
+        try{const o=await (await gfetch(API+'/files/'+f.id+'?alt=media')).json();if(!o||!Array.isArray(o.books))throw new Error('formato');
+          await createJson('Orbita prima del ripristino ('+stamp()+').json',{app:'Orbita',v:2,books,projects,folders,trash},SY.cpId);
+          applyAll(o);SY.dirty=true;SY.updatedAt=Date.now();saveSY();save();toast('Dati ripristinati dalla copia');syncNow()}catch(e){rb.textContent='Questa copia non si può ripristinare'}};
+      r.append(el('span','tr-k','Copia'),n,rb);L.append(r)}if(!(j.files||[]).length)L.append(el('p','empty','Nessuna copia ancora.'));box.append(L)}
+  catch(e){btn.textContent='Errore nel caricare le copie · riprova'}}

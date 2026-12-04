@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Orbita · prova scrittura</title>
+<script id="th0">try{var t=JSON.parse(localStorage.getItem('orbita-tema'));if(t&&t!=='orbita')document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>/*@CSS@*/</style>
+</head>
+<body>
+
+<div class="bar" id="bar">
+  <span class="grip" aria-hidden="true"><svg width="10" height="18" viewBox="0 0 10 18" fill="currentColor"><circle cx="2" cy="3" r="1.6"/><circle cx="8" cy="3" r="1.6"/><circle cx="2" cy="9" r="1.6"/><circle cx="8" cy="9" r="1.6"/><circle cx="2" cy="15" r="1.6"/><circle cx="8" cy="15" r="1.6"/></svg></span>
+  <div class="logo" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 34 34"><ellipse cx="17" cy="17" rx="13" ry="6" fill="none" stroke="#0E1016" stroke-width="2.4" transform="rotate(-25 17 17)"/><circle cx="17" cy="17" r="4" fill="#0E1016"/><circle cx="28" cy="11" r="2.6" fill="#C6F36B"/></svg></div>
+  <button class="b on" data-tool="pen" aria-label="Penna"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg></button>
+  <button class="b full" data-tool="hl" aria-label="Evidenziatore"><svg viewBox="0 0 24 24"><path d="M9 15l-4 5h6l2-2M9 15l8-11 3 3-8 11z"/></svg></button>
+  <button class="b full" data-tool="eraser" aria-label="Gomma"><svg viewBox="0 0 24 24"><path d="M7 20h12M5 15l9-9 5 5-8 8H8z"/></svg></button>
+  <button class="b full" data-tool="sort" aria-label="Smista in progetti"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5" stroke-dasharray="3 2"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M14 17h4"/></svg><span class="lbl">Smista</span></button>
+  <button class="b full" data-tool="lasso" aria-label="Selezione a lazo"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="10" rx="8" ry="6" stroke-dasharray="3 3"/><path d="M8 15l-2 6"/></svg></button>
+  <button class="b" data-tool="shape" id="shapeBtn" aria-label="Forme"><svg viewBox="0 0 24 24"><rect x="3" y="12" width="9" height="9" rx="1"/><circle cx="16" cy="8" r="5"/></svg><span id="shapeName" class="lbl">Rett.</span></button>
+  <span class="sep"></span>
+  <div id="colors" style="display:flex;gap:8px;flex:none"></div>
+  <span class="sep full"></span>
+  <div id="sizes" class="full" style="display:flex;gap:2px;flex:none"></div>
+  <span class="sep"></span>
+  <button class="b" id="undo" aria-label="Annulla"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
+  <button class="b" id="redo" aria-label="Ripeti"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg></button>
+  <span class="sep full"></span>
+  <button class="b txt full" id="paper"><span id="paperName">Righe</span></button>
+  <button class="b on txt full" id="penOnly"><span id="penOnlyTxt">Solo penna</span></button>
+  <button class="b txt" id="clear"><span id="clearTxt">Pulisci</span></button>
+  <button class="b more" id="more" aria-label="Mostra tutti gli strumenti"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+  <button class="b full" id="orient" aria-label="Barra orizzontale o verticale"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="6" rx="2"/><path d="M12 3v3M12 18v3M9 5l3-2 3 2M9 19l3 2 3-2"/></svg></button>
+</div>
+
+<div class="dockhint" id="dockHint"></div>
+<div class="pop asg" id="asgPop" role="dialog" aria-label="Sposta in progetto">
+  <div class="asg-h"><b>Sposta in progetto</b><button class="b" id="asgClose" aria-label="Chiudi">✕</button></div>
+  <div class="seg"><button data-ty="nota" class="on">Nota</button><button data-ty="attivita">Attività</button></div>
+  <div id="asgList" class="asg-l"></div>
+  <div class="asg-new"><input id="asgName" placeholder="Nuovo progetto" maxlength="50"><button class="b pri" id="asgAdd">Crea</button></div>
+  <button class="b" id="asgUn" hidden style="color:#C62828">Togli dal progetto</button>
+</div>
+<div class="pop mpop" id="mPop" role="menu"></div>
+<div class="sheet-bg" id="stDlg" hidden><div class="sheet st-sheet" role="dialog" aria-label="Stati del progetto"><div class="sh-form">
+  <h2>Stati del progetto</h2><p class="lbl">Valgono solo per questo progetto. Tocca il pallino per cambiare colore. Gli stati "chiusa" contano come attività completate.</p>
+  <div id="stList" class="st-list"></div><button class="b sm" id="stAdd" style="align-self:flex-start">+ Aggiungi stato</button>
+  <button class="b pri" id="stDone" style="align-self:flex-end;min-width:120px">Fatto</button></div></div></div>
+<div class="pop" id="shapePop">
+  <button class="b" data-shape="line">Linea</button>
+  <button class="b" data-shape="arrow">Freccia</button>
+  <button class="b" data-shape="rect">Rettangolo</button>
+  <button class="b" data-shape="ellipse">Ellisse</button>
+</div>
+
+<div id="stage"><canvas id="base"></canvas><canvas id="live"></canvas></div>
+
+<div class="login" id="login" hidden>
+  <div class="lg-art">
+    <svg class="lg-orb" viewBox="0 0 620 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><ellipse cx="330" cy="420" rx="300" ry="120" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2" transform="rotate(-25 330 420)"/><ellipse cx="330" cy="420" rx="200" ry="78" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" transform="rotate(-25 330 420)"/><circle cx="330" cy="420" r="58" fill="#14161D"/><circle cx="520" cy="300" r="16" fill="#C6F36B"/><circle cx="170" cy="520" r="8" fill="#fff" fill-opacity=".8"/></svg>
+    <div class="lg-brand"><span class="lg-logo"><svg width="30" height="30" viewBox="0 0 34 34"><ellipse cx="17" cy="17" rx="13" ry="6" fill="none" stroke="#6A5AE0" stroke-width="2.4" transform="rotate(-25 17 17)"/><circle cx="17" cy="17" r="4" fill="#6A5AE0"/><circle cx="28" cy="11" r="2.6" fill="#9BC93A"/></svg></span>Orbita</div>
+    <div class="lg-claim"><b>Scrivi a mano.<br>Tutto il resto trova il suo posto.</b><span>Agende, progetti, attività e file in un solo spazio, salvati nel tuo Google Drive.</span></div>
+  </div>
+  <div class="lg-side"><div class="lg-card">
+    <h2>Accedi a Orbita</h2>
+    <p>Usa il tuo account Google. Non serve creare una password.</p>
+    <button class="lg-btn" id="lgGo"><span class="lg-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>Accedi con Google</button>
+    <ul class="lg-pts"><li>Le agende e i progetti restano nella cartella <b>Orbita</b> del tuo Drive.</li><li>Funziona anche senza rete e si sincronizza quando torni online.</li><li>I dati sono tuoi: Orbita non usa server propri.</li></ul>
+    <p class="lg-note" id="lgNote">Caricamento di Google…</p>
+  </div></div>
+</div>
+
+<div class="lib" id="lib" hidden>
+  <nav class="rail" aria-label="Menu principale">
+    <div class="rail-logo" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 34 34"><ellipse cx="17" cy="17" rx="13" ry="6" fill="none" stroke="#fff" stroke-width="2.4" transform="rotate(-25 17 17)"/><circle cx="17" cy="17" r="4" fill="#fff"/><circle cx="28" cy="11" r="2.6" fill="#C6F36B"/></svg></div>
+    <button class="rail-b" data-sec="a"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 012 2v16H6a2 2 0 01-2-2V5a2 2 0 012-2zM8 3v18M11 8h5"/></svg><span>Agenda</span></button>
+    <button class="rail-b" data-sec="p"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l2 2 3-3M7 15h10"/></svg><span>Progetti</span></button>
+    <button class="rail-b" data-sec="x"><svg viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v11H3z"/></svg><span>Explorer</span></button>
+    <button class="rail-b rail-set" data-sec="s"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span>Impostazioni</span></button>
+  </nav>
+  <aside class="panel" id="panel"></aside>
+  <main class="lib-main" id="libMain">
+  <div class="lib-h"><h1>Le tue agende</h1><button class="b more2 hmore" id="hMore" hidden aria-label="Opzioni progetto">⋯</button>
+    <div class="acct"><button class="sync" id="syncLib" aria-label="Stato del salvataggio"></button><button class="acct-b" id="acctBtn" aria-label="Account"><span class="av" id="acctAv">T</span><span id="acctName">Il tuo account</span></button><div class="acct-m" id="acctMenu" hidden><span class="lbl" id="acctEmail"></span><button class="b" id="logout" style="color:#C62828;justify-content:flex-start">Esci</button></div></div>
+  </div>
+  <p id="libHint">Tocca per aprire · tieni premuto per modificare, duplicare, archiviare o eliminare.</p>
+  <div id="libBody"></div>
+  </main>
+</div>
+
+<div class="cover" id="cover" hidden>
+  <div class="cv" id="cvBook"><canvas id="cvCanvas"></canvas><span class="cv-t" id="cvT"></span><span class="cv-m" id="cvMeta"></span></div>
+  <div class="cvctl"><button class="b" id="cvEdit">Modifica copertina</button><button class="b pri" id="cvOpen">Apri agenda ›</button></div>
+</div>
+
+<div class="sheet-bg" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Proprietà dell'agenda">
+    <div class="sh-left">
+      <div class="sh-cover" id="shCoverBox"><canvas id="shCanvas"></canvas><span class="cv-t" id="shT"></span></div>
+      <div class="sh-ink"><span class="lbl">Disegna con la penna</span><div id="shInk" style="display:flex;gap:8px"></div>
+        <button class="b" id="shUndo" aria-label="Annulla ultimo tratto"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
+        <button class="b txt" id="shClear">Cancella disegno</button></div>
+    </div>
+    <div class="sh-form">
+      <h2>Proprietà</h2>
+      <label class="fld"><span class="lbl">Nome</span><input id="shTitle" maxlength="40"></label>
+      <label class="chk"><input type="checkbox" id="shShowT"> Mostra il nome sulla copertina</label>
+      <div class="fld"><span class="lbl">Colore copertina</span><div id="shColors" style="display:flex;gap:10px;flex-wrap:wrap"></div></div>
+      <div class="fld"><span class="lbl">Formato pagine</span><div class="sizes" id="shSizes" style="justify-content:flex-start"></div></div>
+      <div class="sh-act"><button class="b" id="shDup">Duplica</button><button class="b" id="shArch">Archivia</button><button class="b" id="shDel" style="color:#C62828">Elimina</button></div>
+      <button class="b pri" id="shDone" style="align-self:flex-end;min-width:120px">Fatto</button>
+    </div>
+  </div>
+</div>
+
+<button class="fab" id="fab" aria-label="Attiva o disattiva la gomma"><svg viewBox="0 0 24 24"><path d="M7 20h12M5 15l9-9 5 5-8 8H8z"/></svg><span>Gomma</span></button>
+
+<aside class="side" id="side" hidden>
+  <div class="side-h"><span>Pagine</span><button class="b" id="sideHide" aria-label="Nascondi le miniature"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+  <div class="side-l" id="sideList"></div>
+</aside>
+
+<button class="side-open" id="sideOpen" hidden aria-label="Mostra le miniature delle pagine"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span>Pagine</span></button>
+
+<div class="over" id="over" hidden>
+  <div class="over-h"><h2 id="overTitle"></h2><button class="b pri" id="overClose">Chiudi</button></div>
+  <div class="over-g" id="overGrid"></div>
+</div>
+
+<div class="nav" id="nav" hidden>
+  <button class="b" id="toLib">‹ Agende</button>
+  <span class="sep"></span>
+  <button class="b" id="sideTgl" aria-label="Mostra o nascondi le miniature"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+  <button class="b" id="prev" aria-label="Pagina precedente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="b" id="navLbl" aria-label="Mostra tutte le pagine"></button>
+  <button class="b" id="next" aria-label="Pagina successiva"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button class="sync" id="syncNav" aria-label="Stato del salvataggio"></button>
+</div>
+
+<div class="sel" id="selBar">
+  <button class="b" id="selDel" style="color:#C62828">Elimina</button>
+  <button class="b" id="selDup">Duplica</button>
+  <button class="b" id="selMove">Sposta in progetto</button>
+</div>
+
+<div class="stat" id="stat">Tieni premuta la barra per spostarla · scorri col dito per sfogliare</div>
+
+<script>/*@JS@*/</script>
+</body>
+</html>

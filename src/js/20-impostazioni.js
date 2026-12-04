@@ -1,0 +1,16 @@
+// impostazioni: tema
+const THEMES=[
+ {id:'orbita',n:'Orbita',d:'Chiaro, viola. Il tema originale.',c:['#ECEDF3','#FFFFFF','#6A5AE0','#14161D','#E4E6EE']},
+ {id:'hud',n:'HUD ciano',d:'Blu notte, vetro trasparente, luce ciano.',c:['#040A14','rgba(9,28,50,.9)','#00D4FF','#E2F6FF','rgba(0,200,255,.3)']},
+ {id:'oro',n:'Ciano e oro',d:'Grafite, azzurro e oro.',c:['#0A0E13','#121821','#E8B04B','#F1F4F8','#232B36'],k:'#6FE7F0'},
+ {id:'chiaro',n:'Tecnico chiaro',d:'Stile tecnico su fondo chiaro.',c:['#EBF1F5','#FFFFFF','#0088B8','#0B1B26','#D3E0E8']},
+ {id:'plancia',n:'Plancia',d:'Scuro, blocchi colorati numerati.',c:['#0F1218','#1A1F2A','#B9A6F2','#EEF2F7','#2A3140'],k:'#7FD1B9'}];
+function applyTheme(id){if(!THEMES.find(t=>t.id===id))id='orbita';if(id==='orbita')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=id;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=THEMES.find(t=>t.id===id).c[0]}
+applyTheme(lsGet('orbita-tema','orbita'));
+function themePrev(t){const p=el('div','thp');p.style.background=t.c[0];p.style.border='1px solid '+t.c[4];const r=el('i');r.style.background=t.c[1];r.style.border='1px solid '+t.c[4];
+  const col=el('div'),h=el('b');h.style.background=t.c[3];h.style.width='55%';h.style.opacity='.85';const box=el('span');box.style.background=t.c[1];box.style.border='1px solid '+t.c[4];
+  [40,70,30,90,55].forEach((v,i)=>{const e=el('em');e.style.height=v+'%';e.style.background=i===3?t.c[2]:(t.k||t.c[2]);if(i!==3)e.style.opacity='.75';box.append(e)});col.append(h,box);p.append(r,col);return p}
+function renderSettings(body){const cur=lsGet('orbita-tema','orbita');body.append(el('h3','year first','Tema'),el('p',null,'Le pagine delle agende restano sempre bianche, per leggere bene l’inchiostro.'));
+  const g=el('div','thg');for(const t of THEMES){const c=el('button','thc'+(t.id===cur?' on':''));c.append(themePrev(t),el('strong',null,t.n),el('small',null,t.d));
+    c.onclick=()=>{lsSet('orbita-tema',t.id);applyTheme(t.id);renderLib()};g.append(c)}body.append(g)}
