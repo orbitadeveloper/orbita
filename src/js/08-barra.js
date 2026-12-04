@@ -1,6 +1,6 @@
 // barra flottante: tieni premuto per spostarla
 const bar=document.getElementById('bar'),BKEY='orbita-barra-pos';let bScroll=null,bHold=null,bMove=null,eatClick=false;
-function placeBar(x,y){const r=bar.getBoundingClientRect();x=Math.max(4,Math.min(window.innerWidth-r.width-4,x));y=Math.max(4,Math.min(window.innerHeight-r.height-4,y));
+function placeBar(x,y){const r=bar.getBoundingClientRect();x=Math.max(RW()+4,Math.min(window.innerWidth-r.width-4,x));y=Math.max(4,Math.min(window.innerHeight-r.height-4,y));
   bar.classList.add('placed');bar.style.left=x+'px';bar.style.top=y+'px';return[x,y]}
 try{const p=JSON.parse(localStorage.getItem(BKEY)||'null');if(p)requestAnimationFrame(()=>placeBar(p[0],p[1]))}catch(e){}
 bar.addEventListener('pointerdown',e=>{const r=bar.getBoundingClientRect(),sx=e.clientX,sy=e.clientY;
@@ -41,8 +41,9 @@ function morph(change){
 const DKEY='orbita-barra-dock',hint=document.getElementById('dockHint');let dock=null;
 function edgeAt(x,y){const m=48,w=window.innerWidth,h=window.innerHeight;if(y<m)return'top';if(y>h-m)return'bottom';if(x<m)return'left';if(x>w-m)return'right';return null}
 function showHint(ed){if(!ed){hint.style.display='none';return}const v=ed==='left'||ed==='right',w=window.innerWidth,h=window.innerHeight;
-  Object.assign(hint.style,{display:'block',left:(ed==='right'?w-96:0)+'px',top:(ed==='bottom'?h-64:0)+'px',width:(v?96:w)+'px',height:(v?h:64)+'px'})}
-function applyInset(){const t=dock==='top'?64:0,b=dock==='bottom'?64:0,l0=dock==='left'?96:0,r=dock==='right'?96:0,l=l0+(showSide&&view==='pages'?150:0);stage.style.inset=t+'px '+r+'px '+b+'px '+l+'px';navEl.style.bottom=(b+14)+'px';navEl.style.marginLeft=((l-r)/2)+'px';coverEl.style.inset=t+'px '+r+'px '+(b+76)+'px '+l0+'px';sideEl.style.left=l0+'px';document.getElementById('sideOpen').style.left=l0+'px';sideEl.style.top=t+'px';sideEl.style.bottom=b+'px'}
+  Object.assign(hint.style,{display:'block',left:(ed==='right'?w-96:RW())+'px',top:(ed==='bottom'?h-64:0)+'px',width:(v?96:w-RW())+'px',height:(v?h:64)+'px'})}
+const RW=()=>view==='login'?0:72;
+function applyInset(){const t=dock==='top'?64:0,b=dock==='bottom'?64:0,l0=RW()+(dock==='left'?96:0),r=dock==='right'?96:0,l=l0+(showSide&&view==='pages'?150:0);stage.style.inset=t+'px '+r+'px '+b+'px '+l+'px';navEl.style.bottom=(b+14)+'px';navEl.style.marginLeft=((l-r)/2)+'px';coverEl.style.inset=t+'px '+r+'px '+(b+76)+'px '+l0+'px';sideEl.style.left=l0+'px';document.getElementById('sideOpen').style.left=l0+'px';sideEl.style.top=t+'px';sideEl.style.bottom=b+'px'}
 function setDock(ed,anim){if(anim){morph(()=>setDock(ed));return}dock=ed;bar.classList.remove('dock-top','dock-bottom','dock-left','dock-right');
   if(ed){bar.classList.add('dock-'+ed);bar.classList.toggle('vert',ed==='left'||ed==='right');bar.classList.remove('placed');bar.style.left='';bar.style.top=''}
   applyInset();try{localStorage.setItem(DKEY,ed||'')}catch(_){}}

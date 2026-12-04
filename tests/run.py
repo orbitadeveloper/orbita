@@ -37,6 +37,9 @@ def t_sezioni(b):
         for sec in ['a','r','t','p','s','x']:E(pg,"goSec('%s')"%sec);pg.wait_for_timeout(60)
         E(pg,"goSec('p:'+projects[0].id)");pg.wait_for_timeout(80)
     E(pg,"bk=books[0];setView('pages')");pg.wait_for_timeout(200)
+    check('menu a sinistra visibile anche nell’agenda',pg.locator('.rail').is_visible())
+    pg.click('.rail-b[data-sec=p]');pg.wait_for_timeout(200)
+    check('menu dall’agenda porta ai progetti',E(pg,"[view,libTab].join()")=='lib,p')
     check('sezioni e temi si aprono senza errori',not pg.errs,pg.errs[:2]);c.close()
 
 def t_drive(b):
