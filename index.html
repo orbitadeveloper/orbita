@@ -336,6 +336,13 @@ html,body{color-scheme:only light;margin:0;height:100%;overflow:hidden;backgroun
 .tab.on{background:var(--vio2);color:#4A37C9}
 .year{font:700 15px 'Space Grotesk',sans-serif;margin:16px 0 8px;color:var(--ink)}.year.first{margin-top:4px}
 .empty{color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;pointer-events:none;background:#1F2130;color:#fff;border-radius:10px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:12px;font:500 13px Inter,sans-serif;z-index:90;transition:.2s;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.toast button{border:0;background:rgba(255,255,255,.14);color:#C9C2FF;font:600 13px Inter,sans-serif;border-radius:7px;padding:6px 10px;cursor:pointer}
+.trl{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden;margin:6px 0 14px}
+.tr-row{display:flex;align-items:center;gap:10px;padding:7px 10px;border-top:1px solid var(--line)}.tr-row:first-child{border-top:0}
+.tr-k{flex:none;width:92px;font:600 11px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+.tr-n{flex:1;min-width:0;display:flex;flex-direction:column}.tr-n b{font:500 13px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tr-n .lbl{font-size:11px}
+.cp-box{margin-top:22px}
 .sheet-bg{position:fixed;inset:0;z-index:9;background:rgba(20,22,29,.45);display:flex;align-items:center;justify-content:center;padding:20px}
 .sheet{background:#fff;border-radius:22px;box-shadow:0 30px 70px rgba(0,0,0,.3);padding:24px;display:flex;gap:28px;max-width:860px;width:100%;max-height:calc(100vh - 40px);overflow:auto;color:var(--ink)}
 .sh-left{display:flex;flex-direction:column;gap:12px;align-items:center;flex:none}
@@ -547,7 +554,7 @@ const PSIZES={A6:[105,148],A5:[148,210],B5:[176,250],A4:[210,297],Letter:[216,27
 let PW=592,PH=840;
 function pageDims(){const d=PSIZES[(bk&&bk.size)||'A5']||PSIZES.A5;PW=d[0]*4;PH=d[1]*4}
 const st={tool:'pen',color:COLORS[0],size:1,shape:'rect',penOnly:true};
-let folders=[],projects=[],books=[],bk=null,view='lib',fp=0,per=2,L={k:1,x:0,y:0,w:PW,h:PH};
+let folders=[],projects=[],books=[],trash=[],bk=null,view='lib',fp=0,per=2,L={k:1,x:0,y:0,w:PW,h:PH};
 let holdEraser=false,idleT=null,lastPen=0,undoStack=[],redoStack=[],sel=[],selPg=-1,cur=null,drag=null,swipe=null,holdT=null,snapped=null,uid=1,wheelT=0;
 
 const stage=document.getElementById('stage'),base=document.getElementById('base'),live=document.getElementById('live');
@@ -561,11 +568,11 @@ const fmtDate=(iso,o)=>{const[y,m,d]=iso.split('-').map(Number);return new Date(
 function newBook(){const n=books.length;return{id:'b'+Date.now().toString(36)+n,title:'Agenda '+(n+1),color:COVERS[n%COVERS.length],paper:0,pages:[],fp:0,created:today()}}
 function page(i){while(bk.pages.length<=i)bk.pages.push({strokes:[],date:null});return bk.pages[i]}
 function written(b){return b.pages.filter(p=>p.strokes.length)}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.books&&d.books.length){books=d.books;projects=d.projects||[];folders=d.folders||[];bk=books.find(b=>b.id===d.open)||null;view=bk?(d.view==='pages'?'pages':'cover'):'lib'}}catch(e){}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.books&&d.books.length){books=d.books;projects=d.projects||[];folders=d.folders||[];trash=d.trash||[];bk=books.find(b=>b.id===d.open)||null;view=bk?(d.view==='pages'?'pages':'cover'):'lib'}}catch(e){}
   if(!books.length)books=[newBook()];
   for(const b of books)for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
   if(bk)fp=bk.fp||0}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,open:bk&&bk.id,view}))}catch(e){}schedThumbs();markData()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,trash,open:bk&&bk.id,view}))}catch(e){}schedThumbs();markData()}
 function snap(){undoStack.push(JSON.stringify(bk.pages));if(undoStack.length>60)undoStack.shift();redoStack=[];updUndo()}
 function updUndo(){document.getElementById('undo').disabled=!undoStack.length;document.getElementById('redo').disabled=!redoStack.length}
 
@@ -907,7 +914,7 @@ sheetEl.addEventListener('click',e=>{if(e.target===sheetEl)closeSheet()});
 document.getElementById('shDup').onclick=()=>{const c=JSON.parse(JSON.stringify(shB));c.id='b'+Date.now().toString(36);c.title=shB.title+' (copia)';c.archived=false;c.created=today();
   books.splice(books.indexOf(shB)+1,0,c);for(const p of c.pages)for(const s of p.strokes)s.id=uid++;save();libTab='a';closeSheet();openSheet(c)};
 document.getElementById('shArch').onclick=()=>{shB.archived=!shB.archived;shB.archivedAt=shB.archived?today():null;const a=shB.archived;libTab=a?'r':'a';if(view!=='lib'&&a){bk=null;closeSheet();setView('lib')}else closeSheet()};
-document.getElementById('shDel').onclick=e=>{if(Date.now()-shDelArm<2500){const b=shB;books.splice(books.indexOf(b),1);if(!books.length)books.push(newBook());
+document.getElementById('shDel').onclick=e=>{if(Date.now()-shDelArm<2500){const b=shB;toTrash('book',b,b.title);books.splice(books.indexOf(b),1);if(!books.length)books.push(newBook());save();
     if(bk===b){bk=null;closeSheet();setView('lib')}else closeSheet()}
   else{shDelArm=Date.now();e.currentTarget.textContent='Tocca ancora per eliminare';const el=e.currentTarget;setTimeout(()=>{if(el.isConnected)el.textContent='Elimina'},2500)}};
 // miniature a sinistra e panoramica di tutte le pagine
@@ -1039,9 +1046,9 @@ window.addEventListener('resize',()=>{if(bar.classList.contains('placed')){const
 // menu laterale: Agenda, Progetti, Explorer
 var panelOpen=lsGet('orbita-pannello',window.innerWidth>=900);
 libTab=lsGet('orbita-sezione','a');
-const secOf=t=>t==='a'||t==='r'?'a':t==='x'?'x':'p';
+var trashSec=lsGet('orbita-cestino-sez','a');const secOf=t=>t==='t'?trashSec:t==='a'||t==='r'?'a':t==='x'?'x':'p';
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
-function goSec(t){libTab=t;lsSet('orbita-sezione',t);if(window.innerWidth<700)panelOpen=false;renderLib()}
+function goSec(t){if(t==='t'&&libTab!=='t'){trashSec=secOf(libTab);lsSet('orbita-cestino-sez',trashSec)}libTab=t;lsSet('orbita-sezione',t);if(window.innerWidth<700)panelOpen=false;renderLib()}
 document.querySelectorAll('.rail-b').forEach(b=>b.onclick=()=>{const s=b.dataset.sec;
   if(secOf(libTab)===s){panelOpen=!panelOpen}else{panelOpen=true;libTab=s==='a'?'a':s==='p'?'p':'x';lsSet('orbita-sezione',libTab)}
   lsSet('orbita-pannello',panelOpen);renderLib()});
@@ -1051,13 +1058,13 @@ function renderPanel(){const P=document.getElementById('panel'),sec=secOf(libTab
   document.querySelectorAll('.rail-b').forEach(b=>b.classList.toggle('on',b.dataset.sec===sec));
   document.getElementById('libMain').style.marginLeft=(72+(panelOpen&&window.innerWidth>=700?240:0))+'px';
   if(!panelOpen)return;
-  if(sec==='a'){P.append(el('h4',null,'Agenda'),pItem('Agende',books.filter(b=>!b.archived).length,libTab==='a',()=>goSec('a')),pItem('Archivio',books.filter(b=>b.archived).length,libTab==='r',()=>goSec('r')));
+  if(sec==='a'){P.append(el('h4',null,'Agenda'),pItem('Agende',books.filter(b=>!b.archived).length,libTab==='a',()=>goSec('a')),pItem('Archivio',books.filter(b=>b.archived).length,libTab==='r',()=>goSec('r')),pItem('Cestino',trash.length||null,libTab==='t',()=>goSec('t')));
     const n=el('button','pi add','+ Nuova agenda');n.onclick=()=>{const b=newBook();books.push(b);save();goSec('a');openSheet(b,true)};P.append(n);return}
   if(sec==='p'){P.append(el('h4',null,'Progetti'),pItem('Dashboard',null,libTab==='p',()=>goSec('p')));
     if(projects.length||folders.length)P.append(el('span','psep','Cartelle e progetti'));panelTree(P);
     const f=el('div','pnew2'),inp=el('input');inp.placeholder='+ Nuovo progetto';inp.maxLength=50;
     inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim()){const pr=newProject(inp.value.trim());projects.push(pr);save();goSec('p:'+pr.id)}};
-    const fb=el('button','pi add','+ Nuova cartella');fb.onclick=()=>{const n=newFolder('Nuova cartella',null);goSec('p');setTimeout(()=>{const x=document.querySelector('[data-fname="'+n.id+'"]');if(x)inlineName(x,n.name,v=>{n.name=v;save()})},60)};f.append(inp);P.append(f,fb);return}
+    P.append(pItem('Cestino',trash.length||null,libTab==='t',()=>goSec('t')));const fb=el('button','pi add','+ Nuova cartella');fb.onclick=()=>{const n=newFolder('Nuova cartella',null);goSec('p');setTimeout(()=>{const x=document.querySelector('[data-fname="'+n.id+'"]');if(x)inlineName(x,n.name,v=>{n.name=v;save()})},60)};f.append(inp);P.append(f,fb);return}
   P.append(el('h4',null,'Explorer'),el('p','lbl','In arrivo: le cartelle dei progetti e il tuo Drive, con viste come su Windows.'))}
 // trascrizione della scrittura a mano in testo
 var natRec=null,natTried=false,trQueue=[],trBusy=false;
@@ -1096,7 +1103,7 @@ function folderProjects(fid){return projects.filter(p=>prFolder(p)===fid)}
 function folderPath(fid){const out=[];let f=fById(fid),g=0;while(f&&g++<50){out.unshift(f);f=fById(f.parent)}return out}
 function isDesc(fid,anc){let f=fById(fid),g=0;while(f&&g++<50){if(f.id===anc)return true;f=fById(f.parent)}return false}
 function countIn(fid){return folderProjects(fid).length+subFolders(fid).reduce((t,f)=>t+countIn(f.id),0)}
-function delFolder(f){for(const s of folders)if(s.parent===f.id)s.parent=f.parent;for(const p of projects)if(p.folder===f.id)p.folder=f.parent;folders.splice(folders.indexOf(f),1);save()}
+function delFolder(f){toTrash('folder',f,f.name,{subs:folders.filter(s=>s.parent===f.id).map(s=>s.id),projs:projects.filter(p=>p.folder===f.id).map(p=>p.id)});for(const s of folders)if(s.parent===f.id)s.parent=f.parent;for(const p of projects)if(p.folder===f.id)p.folder=f.parent;folders.splice(folders.indexOf(f),1);save()}
 function folderOptions(m,cur,onPick,excl){m.append(mItem('Nessuna cartella',()=>onPick(null),{on:!cur}));
   const walk=(pid,d)=>{for(const f of subFolders(pid)){if(excl&&(f.id===excl||isDesc(f.id,excl)))continue;const b=mItem(f.name,()=>onPick(f.id),{on:cur===f.id,node:fi()});b.style.paddingLeft=(10+d*16)+'px';m.append(b);walk(f.id,d+1)}};walk(null,0)}
 function fi(){const s=el('span','fic');s.innerHTML=FICON;return s}
@@ -1431,7 +1438,7 @@ function people(pr){if(!pr.people||!pr.people.length)pr.people=[profile&&profile
 function onDouble(node,fn){let t=0;node.addEventListener('pointerup',e=>{const n=Date.now();if(n-t<380){t=0;e.preventDefault();fn()}else t=n})}
 function setType(pr,it,type){it.type=type;if(type==='attivita'){delete it.parent;stItem(pr,it)}else{for(const x of pr.items)if(x.parent===it.id)x.parent=null;if(it.run){it.spent=spentNow(it);it.run=null}}
   for(const b of books)for(const p of b.pages)for(const a of (p.asg||[]))if(a.item===it.id)a.type=type;save();renderLib()}
-function delItem(pr,it){pr.items=pr.items.filter(x=>x!==it);for(const x of pr.items)if(x.parent===it.id)x.parent=null;
+function delItem(pr,it){toTrash('item',it,trTitle(it),{pid:pr.id,kids:pr.items.filter(x=>x.parent===it.id).map(x=>x.id),asg:asgOf(a=>a.item===it.id)});pr.items=pr.items.filter(x=>x!==it);for(const x of pr.items)if(x.parent===it.id)x.parent=null;
   for(const b of books)for(const p of b.pages)if(p.asg)p.asg=p.asg.filter(a=>a.item!==it.id);save();renderLib()}
 function newItem(pr,type,text,status){const it={id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),type,book:null,pg:null,clip:null,text,date:today()};
   if(type==='attivita')it.status=status||sts(pr)[0].id;pr.items.unshift(it);save();return it}
@@ -1547,6 +1554,7 @@ function renderLib0(){const body=document.getElementById('libBody'),act=books.fi
   if(libTab==='r'){h1.textContent='Archivio';
     if(!arc.length){body.append(el('p','empty','Nessuna agenda archiviata. Per archiviarne una, tienila premuta e scegli Archivia.'));return}
     const years=[...new Set(arc.map(bookYear))].sort().reverse();for(const y of years){body.append(el('h3','year',y),grid(arc.filter(b=>bookYear(b)===y),false))}return}
+  if(libTab==='t'){h1.textContent='Cestino';renderTrash(body);return}
   if(libTab==='x'){h1.textContent='Explorer';body.append(el('p','empty','In arrivo. Qui vedrai le cartelle dei progetti e il tuo Google Drive, con le viste come su Windows.'));return}
   if(libTab==='p'){h1.textContent='Dashboard';renderDashboard(body);return}
   const pr=projects.find(p=>'p:'+p.id===libTab);h1.textContent='';const dt=el('span','pdot big');dt.style.background=pr.color;h1.append(el('span','h1k','Progetto'),el('span','h1t',pr.name),dt);
@@ -1555,7 +1563,7 @@ function projMenu(a,pr){let arm=0;showMenu(a,m=>{m.append(mItem('Rinomina',()=>{
       const ok=()=>{pr.name=i.value.trim()||pr.name;save();renderLib()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')i.blur();if(e.key==='Escape'){i.onblur=null;renderLib()}}}));
   const cs=el('div','mcol');for(const c of COVERS){const b=el('button','sw'+(c===pr.color?' on':''));b.style.background=c;b.setAttribute('aria-label','Colore progetto');b.onclick=()=>{pr.color=c;hideMenu();save();renderLib()};cs.append(b)}
   m.append(el('span','lbl mlab','Colore'),cs,el('div','msep'));
-  m.append(mItem('Elimina progetto',b=>{if(Date.now()-arm<2500){hideMenu();for(const bb of books)for(const p of bb.pages)if(p.asg)p.asg=p.asg.filter(x=>x.pid!==pr.id);projects.splice(projects.indexOf(pr),1);save();goSec('p')}else{arm=Date.now();b.lastChild.textContent='Tocca ancora: i blocchi tornano da smistare'}},{color:'#C62828'}))})}
+  m.append(mItem('Elimina progetto',b=>{if(Date.now()-arm<2500){hideMenu();toTrash('project',pr,pr.name,{asg:asgOf(a=>a.pid===pr.id)});for(const bb of books)for(const p of bb.pages)if(p.asg)p.asg=p.asg.filter(x=>x.pid!==pr.id);projects.splice(projects.indexOf(pr),1);save();goSec('p')}else{arm=Date.now();b.lastChild.textContent='Tocca ancora: i blocchi tornano da smistare'}},{color:'#C62828'}))})}
 window.addEventListener('resize',()=>{if(view==='lib')renderPanel()});
 
 // accesso Google e salvataggio su Drive
@@ -1571,8 +1579,6 @@ Object.assign(SY,lsGet(SKEY,{}));profile=lsGet(PKEY,null);
 (function(){const t=lsGet(TKEY,null);if(t&&t.exp>Date.now()){tok=t.tok;tokExp=t.exp}})();
 const logged=()=>lsGet(LKEY,0)===1;
 function saveSY(){lsSet(SKEY,SY)}
-function markData(){const body=JSON.stringify({books,projects,folders});if(lastBody===null){lastBody=body;return}if(body===lastBody)return;
-  lastBody=body;SY.dirty=true;SY.updatedAt=Date.now();saveSY();setSync(tok?'pending':(logged()&&gisState==='ok'?'reauth':'local'));clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
 function setSync(stt,extra){const map={ok:['✓','Salvato su Drive'+(extra?' · '+extra:'')],busy:['↻','Salvataggio…'],pending:['•','Modifiche da salvare'],
     off:['○','Offline · salvato sul tablet'],err:['!','Errore di salvataggio · riprovo'],reauth:['⟳','Riconnetti Google'],local:['○','Solo sul tablet']};
   const[i,t]=map[stt]||map.local;for(const id of ['syncLib','syncNav']){const el=document.getElementById(id);if(!el)continue;el.dataset.s=stt;el.innerHTML='<b>'+i+'</b><span></span>';el.querySelector('span').textContent=t}}
@@ -1590,47 +1596,131 @@ async function onToken(r){if(!r||r.error||!r.access_token){setSync(logged()?'rea
   tok=r.access_token;tokExp=Date.now()+((r.expires_in||3600)-60)*1000;lsSet(TKEY,{tok,exp:tokExp});
   try{const u=await (await gfetch('https://www.googleapis.com/oauth2/v3/userinfo')).json();
     const p={name:u.given_name||u.name||u.email,email:u.email};
-    if(SY.owner&&SY.owner!==p.email){books=[newBook()];projects=[];folders=[];bk=null;lastBody=JSON.stringify({books,projects,folders});Object.assign(SY,{folderId:null,fileId:null,remoteMod:null,dirty:false,updatedAt:0})}
+    if(SY.owner&&SY.owner!==p.email){books=[newBook()];projects=[];folders=[];trash=[];bk=null;lastBody=dataStr();Object.assign(SY,{folderId:null,agId:null,cpId:null,ids:{},mods:{},sent:{},v2:false,copyDay:null,fileId:null,remoteMod:null,dirty:false,updatedAt:0})}
     SY.owner=p.email;saveSY();profile=p;lsSet(PKEY,p)}catch(_){}
   lsSet(LKEY,1);updAccount();if(view==='login'){bk=null;setView('lib')}syncNow()}
 async function gfetch(url,opt){opt=opt||{};if(!tok||Date.now()>tokExp){tok=null;setSync('reauth');throw new Error('token')}
   opt.headers=Object.assign({Authorization:'Bearer '+tok},opt.headers||{});const r=await fetch(url,opt);
   if(r.status===401){tok=null;lsSet(TKEY,null);setSync('reauth');throw new Error('401')}if(!r.ok)throw new Error('HTTP '+r.status);return r}
 const qs=o=>Object.entries(o).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
+// salvataggio su Drive: cartella Orbita con indice, Agende (un file per agenda) e Copie
+var IDX_NAME='Orbita indice.json';
+const stamp=()=>new Date().toLocaleString('it-IT').replace(/[/:]/g,'-');
+function hsh(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+':'+s.length}
+function dataStr(){return JSON.stringify({books,projects,folders,trash})}
+function markData(){const body=dataStr();if(lastBody===null){lastBody=body;return}if(body===lastBody)return;
+  lastBody=body;SY.dirty=true;SY.updatedAt=Date.now();saveSY();setSync(tok?'pending':(logged()&&gisState==='ok'?'reauth':'local'));clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
+function units(){const u={index:{app:'Orbita',v:2,owner:SY.owner,order:books.map(b=>b.id),projects,folders,trash:trash.map(t=>t.kind==='book'?Object.assign({},t,{data:null,bid:t.data.id}):t)}};
+  for(const b of books)u['b:'+b.id]=b;for(const t of trash)if(t.kind==='book')u['b:'+t.data.id]=Object.assign({},t.data,{_trash:t.tid});return u}
+const stripU=o=>{const c=Object.assign({},o);delete c.updatedAt;return c};
+async function mkFolder(name,parent){let f=await findOne("name='"+name+"' and mimeType='application/vnd.google-apps.folder' and '"+(parent||'root')+"' in parents and trashed=false");
+  if(!f)f=await (await gfetch(API+'/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:[parent||'root']})})).json();return f.id}
 async function findOne(q){const j=await (await gfetch(API+'/files?'+qs({q,fields:'files(id,modifiedTime)',spaces:'drive',pageSize:1}))).json();return j.files&&j.files[0]||null}
-async function createJson(name,obj,parent){const meta={name,mimeType:'application/json',parents:[parent]},b='orbita'+Date.now();
-  const body='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(obj)+'\r\n--'+b+'--';
+function mpBody(meta,obj){const b='orbita'+Date.now()+Math.random().toString(36).slice(2);return{b,body:'--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(obj)+'\r\n--'+b+'--'}}
+async function createJson(name,obj,parent){const{b,body}=mpBody({name,mimeType:'application/json',parents:[parent]},obj);
   return (await gfetch(UP+'/files?uploadType=multipart&fields=id,modifiedTime',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json()}
-async function ensureFile(){
-  if(!SY.folderId){let f=await findOne("name='Orbita' and mimeType='application/vnd.google-apps.folder' and 'root' in parents and trashed=false");
-    if(!f)f=await (await gfetch(API+'/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Orbita',mimeType:'application/vnd.google-apps.folder'})})).json();
-    SY.folderId=f.id;saveSY()}
-  if(!SY.fileId){const f=await findOne("name='"+DATA_NAME+"' and '"+SY.folderId+"' in parents and trashed=false");
-    if(f){SY.fileId=f.id;saveSY();return false}
-    const c=await createJson(DATA_NAME,payload(),SY.folderId);SY.fileId=c.id;SY.remoteMod=c.modifiedTime;SY.dirty=false;saveSY();return true}
-  return false}
-function payload(){return{app:'Orbita',v:1,updatedAt:SY.updatedAt||Date.now(),owner:SY.owner,books,projects,folders}}
-async function upload(){const r=await (await gfetch(UP+'/files/'+SY.fileId+'?uploadType=media&fields=id,modifiedTime',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload())})).json();
-  SY.remoteMod=r.modifiedTime;SY.dirty=false;saveSY()}
-function applyRemote(rem){if(!rem||!Array.isArray(rem.books))return;books=rem.books.length?rem.books:[newBook()];projects=rem.projects||[];folders=rem.folders||[];
-  const open=bk&&books.find(b=>b.id===bk.id);bk=open||null;lastBody=JSON.stringify({books,projects,folders});SY.updatedAt=rem.updatedAt||Date.now();
-  try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,open:bk&&bk.id,view}))}catch(_){}
-  for(const b of books)for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
+async function putJson(id,meta,obj,parent){if(!id){meta.parents=[parent];meta.mimeType='application/json'}const{b,body}=mpBody(meta,obj);
+  return (await gfetch(UP+'/files'+(id?'/'+id:'')+'?uploadType=multipart&fields=id,modifiedTime',{method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json()}
+const getJson=async id=>(await gfetch(API+'/files/'+id+'?alt=media')).json();
+const trashFile=id=>gfetch(API+'/files/'+id+'?fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});
+async function ensureFolders(){if(!SY.folderId)SY.folderId=await mkFolder('Orbita',null);if(!SY.agId)SY.agId=await mkFolder('Agende',SY.folderId);if(!SY.cpId)SY.cpId=await mkFolder('Copie',SY.folderId);
+  SY.ids=SY.ids||{};SY.mods=SY.mods||{};SY.sent=SY.sent||{};saveSY()}
+async function listRemote(){const r={};let pt='';
+  do{const o={q:"('"+SY.folderId+"' in parents or '"+SY.agId+"' in parents) and trashed=false",fields:'nextPageToken,files(id,name,modifiedTime,appProperties)',spaces:'drive',pageSize:1000};if(pt)o.pageToken=pt;
+    const j=await (await gfetch(API+'/files?'+qs(o))).json();for(const f of j.files||[]){const k=f.appProperties&&f.appProperties.orbita;if(k&&!r[k])r[k]={id:f.id,mod:f.modifiedTime}}pt=j.nextPageToken}while(pt);return r}
+// dal vecchio file unico "Orbita dati.json" al nuovo formato; il vecchio file resta in Copie
+async function migrate(){const rem=await listRemote();
+  if(!rem.index){const old=await findOne("name='"+DATA_NAME+"' and '"+SY.folderId+"' in parents and trashed=false");
+    if(old){const o=await getJson(old.id);if(!SY.dirty&&o&&Array.isArray(o.books))applyAll(o);
+      await gfetch(API+'/files/'+old.id+'?'+qs({fields:'id',addParents:SY.cpId,removeParents:SY.folderId}),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Orbita dati (vecchio formato, copia di sicurezza).json'})});
+      SY.dirty=true}}
+  SY.v2=true;SY.fileId=null;SY.remoteMod=null;saveSY()}
+function applyAll(o){books=Array.isArray(o.books)&&o.books.length?o.books:[newBook()];projects=o.projects||[];folders=o.folders||[];trash=o.trash||[];afterRemote()}
+function afterRemote(){if(!books.length)books=[newBook()];bk=bk&&books.find(b=>b.id===bk.id)||null;lastBody=dataStr();
+  try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,trash,open:bk&&bk.id,view}))}catch(_){}
+  for(const b of books.concat(trash.filter(t=>t.kind==='book').map(t=>t.data)))for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
   if((view==='pages'||view==='cover')&&!bk)setView('lib');else if(view==='lib')renderLib();else if(view==='pages'){layout();redraw();updNav();renderSide()}else if(view==='cover')renderCover()}
+function mergeRemote(dl,applied,gone,isDirty,keepLocalNew){const pool={};for(const b of books)pool[b.id]=b;for(const t of trash)if(t.kind==='book')pool[t.data.id]=t.data;
+  for(const k of applied)if(k!=='index'){const c=Object.assign({},dl[k]);delete c._trash;pool[c.id]=c}
+  for(const k of gone)if(!isDirty(k))delete pool[k.slice(2)];
+  if(applied.includes('index')){const ix=dl.index;projects=ix.projects||[];folders=ix.folders||[];
+    trash=(ix.trash||[]).map(t=>{if(t.kind!=='book')return t;const c=Object.assign({},t,{data:pool[t.bid]||null});delete c.bid;return c}).filter(t=>t.kind!=='book'||t.data);
+    const inT=new Set(trash.filter(t=>t.kind==='book').map(t=>t.data.id)),nb=(ix.order||[]).map(id=>pool[id]).filter(Boolean);
+    if(keepLocalNew)for(const b of books)if(pool[b.id]&&!nb.includes(pool[b.id])&&!inT.has(b.id)&&!SY.mods['b:'+b.id])nb.push(pool[b.id]);books=nb}
+  else{books=books.map(b=>pool[b.id]).filter(Boolean);trash=trash.filter(t=>t.kind!=='book'||pool[t.data.id]);for(const t of trash)if(t.kind==='book')t.data=pool[t.data.id]}
+  afterRemote()}
+async function pushUnit(k,obj){const ix=k==='index',name=ix?IDX_NAME:((obj.title||'Agenda').replace(/[\\/]/g,'-')+(obj._trash?' (nel cestino)':'')+'.json');
+  const meta={name};if(!SY.ids[k])meta.appProperties={orbita:k};
+  const r=await putJson(SY.ids[k],meta,ix?Object.assign({},obj,{updatedAt:SY.updatedAt||Date.now()}):obj,ix?SY.folderId:SY.agId);
+  SY.ids[k]=r.id;SY.mods[k]=r.modifiedTime;SY.sent[k]=hsh(JSON.stringify(obj));saveSY()}
+async function syncUnits(){const rem=await listRemote(),prev=Object.assign({},SY.mods),first=!Object.keys(prev).length;let loc=units();
+  const isDirty=k=>!!loc[k]&&hsh(JSON.stringify(loc[k]))!==SY.sent[k];const dl={},conf=new Set();
+  for(const[k,r]of Object.entries(rem)){SY.ids[k]=r.id;if(prev[k]!==r.mod)dl[k]=await getJson(r.id)}
+  const firstConf=first&&SY.dirty&&Object.keys(dl).length>0;
+  if(firstConf){await createJson('Orbita su Drive prima dell’unione ('+stamp()+').json',dl,SY.cpId);for(const k in dl)conf.add(k)}
+  else for(const k in dl)if(prev[k]&&isDirty(k)){await createJson((k==='index'?'Indice':(dl[k].title||'Agenda'))+' (conflitto '+stamp()+').json',dl[k],SY.cpId);conf.add(k)}
+  const gone=Object.keys(prev).filter(k=>!rem[k]&&k!=='index'),applied=Object.keys(dl).filter(k=>!conf.has(k));
+  if(applied.length||gone.length)mergeRemote(dl,applied,gone,isDirty,!(first&&!SY.dirty));
+  for(const k of applied){SY.mods[k]=rem[k].mod;SY.sent[k]=hsh(JSON.stringify(k==='index'?stripU(dl[k]):dl[k]))}
+  for(const k of gone){delete SY.mods[k];delete SY.ids[k];delete SY.sent[k]}
+  loc=units();const keys=Object.keys(loc).filter(k=>k!=='index').concat('index');
+  for(const k of keys)if(conf.has(k)||!SY.ids[k]||isDirty(k))await pushUnit(k,loc[k]);
+  for(const k of Object.keys(rem))if(!loc[k]&&k!=='index'&&(firstConf||prev[k]===rem[k].mod)){await trashFile(rem[k].id);delete SY.mods[k];delete SY.ids[k];delete SY.sent[k]}
+  SY.dirty=false;saveSY()}
+async function dailyCopy(){const d=today();if(SY.copyDay===d)return;
+  await createJson('Orbita copia '+d+'.json',{app:'Orbita',v:2,copy:d,books,projects,folders,trash},SY.cpId);SY.copyDay=d;saveSY();
+  const j=await (await gfetch(API+'/files?'+qs({q:"'"+SY.cpId+"' in parents and trashed=false and name contains 'Orbita copia '",fields:'files(id,name)',orderBy:'name desc',pageSize:100}))).json();
+  for(const f of (j.files||[]).slice(14))await trashFile(f.id)}
 async function syncNow(){clearTimeout(syncT);if(syncing)return;if(!tok){setSync(logged()&&gisState==='ok'?'reauth':(SY.dirty?'pending':'local'));return}
   if(!navigator.onLine){setSync('off');return}
   if(cur||drag){syncT=setTimeout(syncNow,1500);return}
   syncing=true;setSync('busy');
-  try{const created=await ensureFile();
-    if(!created){const meta=await (await gfetch(API+'/files/'+SY.fileId+'?fields=modifiedTime')).json();
-      if(meta.modifiedTime!==SY.remoteMod){const rem=await (await gfetch(API+'/files/'+SY.fileId+'?alt=media')).json();
-        if(SY.remoteMod&&SY.dirty){const st2=new Date().toLocaleString('it-IT').replace(/[/:]/g,'-');await createJson('Orbita dati (copia '+st2+').json',rem,SY.folderId);await upload()}
-        else if(!SY.remoteMod&&SY.dirty&&(rem.updatedAt||0)<SY.updatedAt){await upload()}
-        else{applyRemote(rem);SY.remoteMod=meta.modifiedTime;SY.dirty=false;saveSY()}}
-      else if(SY.dirty)await upload()}
+  try{await ensureFolders();if(!SY.v2)await migrate();await syncUnits();await dailyCopy();
     setSync('ok',new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}))}
-  catch(e){if(String(e.message).match(/token|401/))setSync('reauth');else setSync(navigator.onLine?'err':'off');if(!String(e.message).match(/token|401/))syncT=setTimeout(syncNow,20000)}
+  catch(e){const m=String(e.message);
+    if(m==='HTTP 404'){Object.assign(SY,{folderId:null,agId:null,cpId:null,ids:{},mods:{},sent:{},dirty:true});saveSY()}
+    if(m.match(/token|401/))setSync('reauth');else{setSync(navigator.onLine?'err':'off');syncT=setTimeout(syncNow,m==='HTTP 404'?2000:20000)}}
   finally{syncing=false}}
+// cestino: ciò che elimini resta qui 30 giorni
+const TRASH_DAYS=30;
+function toTrash(kind,data,title,ctx){const t={tid:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,title:title||'',at:Date.now(),data,ctx:ctx||{}};trash.unshift(t);toast((kind==='book'?'Agenda':kind==='project'?'Progetto':kind==='folder'?'Cartella':'Elemento')+' spostato nel cestino',()=>{restoreTrash(t);renderLib()});return t}
+function purgeTrash(){const lim=Date.now()-TRASH_DAYS*864e5,n=trash.length;trash=trash.filter(t=>t.at>=lim);return n!==trash.length}
+function asgOf(fn){const r=[];for(const b of books)b.pages.forEach((p,i)=>{if(p.asg)for(const a of p.asg)if(fn(a))r.push({b:b.id,pg:i,a})});return r}
+function reAsg(list){for(const x of list){const b=books.find(y=>y.id===x.b);if(!b||!b.pages[x.pg])continue;const p=b.pages[x.pg];p.asg=p.asg||[];const s=JSON.stringify(x.a);if(!p.asg.some(a=>JSON.stringify(a)===s))p.asg.push(x.a)}}
+const trTitle=it=>(String(it.text||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,90))||(it.type==='nota'?'Nota senza testo':'Attività senza nome');
+function trashWhere(t){if(t.kind==='item'){const pr=projects.find(p=>p.id===t.ctx.pid);return pr?'da '+pr.name:'progetto non più presente'}
+  if(t.kind==='project'){const f=folders.find(x=>x.id===t.data.folder);return f?'da '+f.name:''}if(t.kind==='folder')return'';return t.data&&t.data.pages?written(t.data).length+' pagine scritte':''}
+function canRestore(t){return t.kind!=='item'||!!projects.find(p=>p.id===t.ctx.pid)}
+function restoreTrash(t){if(!trash.includes(t)||!canRestore(t))return false;
+  if(t.kind==='book')books.push(t.data);
+  else if(t.kind==='project'){if(t.data.folder&&!folders.find(f=>f.id===t.data.folder))t.data.folder=null;projects.push(t.data);reAsg(t.ctx.asg||[])}
+  else if(t.kind==='item'){const pr=projects.find(p=>p.id===t.ctx.pid);pr.items.unshift(t.data);for(const x of pr.items)if((t.ctx.kids||[]).includes(x.id))x.parent=t.data.id;reAsg(t.ctx.asg||[])}
+  else if(t.kind==='folder'){const f=t.data;if(f.parent&&!folders.find(x=>x.id===f.parent))f.parent=null;folders.push(f);for(const s of folders)if((t.ctx.subs||[]).includes(s.id))s.parent=f.id;for(const p of projects)if((t.ctx.projs||[]).includes(p.id))p.folder=f.id}
+  trash=trash.filter(x=>x!==t);save();return true}
+function toast(msg,undo){let T=document.getElementById('toast');if(!T){T=el('div','toast');T.id='toast';T.setAttribute('role','status');document.body.append(T)}
+  T.innerHTML='';T.append(el('span',null,msg));if(undo){const b=el('button',null,'Annulla');b.onclick=()=>{T.classList.remove('on');undo()};T.append(b)}
+  T.classList.add('on');clearTimeout(T._t);T._t=setTimeout(()=>T.classList.remove('on'),6000)}
+const KIND_L={book:'Agenda',project:'Progetto',folder:'Cartella',item:'Nota o attività'};
+function renderTrash(body){const top=el('div','dash-top');top.append(el('span','lbl','Gli elementi restano qui '+TRASH_DAYS+' giorni, poi vengono eliminati.'),el('span','grow'));
+  if(trash.length){let arm=0;const e=el('button','b sm','Svuota cestino');e.style.color='#C62828';e.onclick=()=>{if(Date.now()-arm<2500){trash=[];save();renderLib()}else{arm=Date.now();e.textContent='Tocca ancora: elimina tutto'}};top.append(e)}
+  body.append(top);
+  if(!trash.length)body.append(el('p','empty','Il cestino è vuoto.'));
+  else{const L=el('div','trl');for(const t of trash){const r=el('div','tr-row'),k=el('span','tr-k',t.kind==='item'?(t.data.type==='nota'?'Nota':'Attività'):KIND_L[t.kind]);
+    const n=el('div','tr-n');n.append(el('b',null,t.title||'(senza nome)'),el('span','lbl',[new Date(t.at).toLocaleDateString('it-IT',{day:'numeric',month:'short'}),trashWhere(t)].filter(Boolean).join(' · ')));
+    const rb=el('button','b sm','Ripristina');rb.disabled=!canRestore(t);if(rb.disabled)rb.title='Il progetto di origine non c’è più: ripristina prima il progetto';rb.onclick=()=>{restoreTrash(t);renderLib()};
+    let arm=0;const db=el('button','b sm','Elimina');db.style.color='#C62828';db.onclick=()=>{if(Date.now()-arm<2500){trash=trash.filter(x=>x!==t);save();renderLib()}else{arm=Date.now();db.textContent='Tocca ancora'}};
+    r.append(k,n,rb,db);L.append(r)}body.append(L)}
+  const cs=el('div','cp-box');cs.append(el('h3','year','Copie di sicurezza su Drive'),el('p','lbl','Ogni giorno Orbita salva una copia completa nella cartella Orbita › Copie del tuo Drive (ultime 14).'));
+  const lb=el('button','b sm','Mostra le copie');lb.onclick=()=>listCopies(cs,lb);cs.append(lb);body.append(cs)}
+async function listCopies(box,btn){if(!tok||!SY.cpId){btn.textContent='Collegati a Google per vedere le copie';return}btn.textContent='Carico…';
+  try{const j=await (await gfetch(API+'/files?'+qs({q:"'"+SY.cpId+"' in parents and trashed=false",fields:'files(id,name,modifiedTime)',orderBy:'modifiedTime desc',pageSize:60}))).json();btn.remove();
+    const L=el('div','trl');for(const f of j.files||[]){const r=el('div','tr-row');const n=el('div','tr-n');n.append(el('b',null,f.name.replace(/\.json$/,'')),el('span','lbl',new Date(f.modifiedTime).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})));
+      let arm=0;const rb=el('button','b sm','Ripristina tutto da qui');rb.onclick=async()=>{if(Date.now()-arm>=3000){arm=Date.now();rb.textContent='Tocca ancora: sostituisce i dati attuali';return}rb.textContent='Ripristino…';
+        try{const o=await (await gfetch(API+'/files/'+f.id+'?alt=media')).json();if(!o||!Array.isArray(o.books))throw new Error('formato');
+          await createJson('Orbita prima del ripristino ('+stamp()+').json',{app:'Orbita',v:2,books,projects,folders,trash},SY.cpId);
+          applyAll(o);SY.dirty=true;SY.updatedAt=Date.now();saveSY();save();toast('Dati ripristinati dalla copia');syncNow()}catch(e){rb.textContent='Questa copia non si può ripristinare'}};
+      r.append(el('span','tr-k','Copia'),n,rb);L.append(r)}if(!(j.files||[]).length)L.append(el('p','empty','Nessuna copia ancora.'));box.append(L)}
+  catch(e){btn.textContent='Errore nel caricare le copie · riprova'}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();else if(SY.dirty&&tok)syncNow()});
 window.addEventListener('online',syncNow);window.addEventListener('offline',()=>setSync('off'));
 setInterval(()=>{if(document.visibilityState==='visible'&&tok)syncNow()},60000);
@@ -1644,7 +1734,7 @@ document.addEventListener('click',()=>{document.getElementById('acctMenu').hidde
 document.getElementById('logout').onclick=async()=>{if(SY.dirty&&tok){try{await syncNow()}catch(_){}}
   try{if(tok&&window.google&&google.accounts)google.accounts.oauth2.revoke(tok,()=>{})}catch(_){}
   tok=null;lsSet(TKEY,null);lsSet(LKEY,0);document.getElementById('acctMenu').hidden=true;setSync('local');bk=null;setView('login')};
-load();lastBody=JSON.stringify({books,projects,folders});updUndo();updAccount();
+load();if(purgeTrash())try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,trash,open:bk&&bk.id,view}))}catch(_){}lastBody=dataStr();updUndo();updAccount();
 new ResizeObserver(resize).observe(stage);resize();setView(logged()?(view==='login'?'lib':view):'login');
 setSync(tok?'pending':(logged()&&gisState!=='fail'?'reauth':'local'));if(tok)syncNow();
 
