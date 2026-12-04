@@ -260,9 +260,20 @@ def t_voce(b):
     check('voce: pulsante microfono presente',pg.locator('.vfab').count()==1)
     check('voce: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_elenchi(b):
+    c,pg=page(b);E(pg,SEED);E(pg,"const pr=projects[0],T=pr.items.filter(i=>i.type==='attivita');T[0].urgent=true;T[1].due='2020-01-01';T[0].log=[{d:today(),m:45}];save();goSec('p')");pg.wait_for_timeout(500)
+    pg.locator('.kpi-go',has_text='Urgenti').click();pg.wait_for_timeout(400)
+    check('elenchi: urgenti apre la tabella con 1 attività',E(pg,"libTab")=='dl:urgent' and pg.locator('.tt-row:not(.tt-head)').count()==1)
+    pg.locator('.dr-top button',has_text='Scadute').click();pg.wait_for_timeout(300);check('elenchi: scadute',pg.locator('.tt-row:not(.tt-head)').count()==1)
+    pg.locator('.dr-top button',has_text='Attività aperte').click();pg.wait_for_timeout(300);check('elenchi: aperte',pg.locator('.tt-row:not(.tt-head)').count()==2)
+    pg.locator('.tt-row:not(.tt-head) .tname').first.click();pg.wait_for_timeout(300);check('elenchi: l’attività si apre con tutte le opzioni',pg.locator('.tsheet').count()==1);E(pg,"closeTask()")
+    pg.locator('.dr-top button',has_text='Progetti').click();pg.wait_for_timeout(300);check('elenchi: progetti',pg.locator('.dr-p').count()==1)
+    pg.locator('.dr-top button',has_text='Ore').click();pg.wait_for_timeout(300);check('elenchi: ore della settimana',pg.locator('.tm-p').count()==1)
+    check('elenchi: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    for t in (t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce):
+    for t in (t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi):
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))
     b.close()

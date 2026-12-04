@@ -82,17 +82,17 @@ function taskRow(pr,it){const r=el('div','tt-row'),s=stItem(pr,it);r.dataset.row
       const ad=el('input','tin add');ad.placeholder='+';ad.setAttribute('aria-label','Aggiungi tempo a mano, es. 30m');ad.onchange=()=>{const v=parseMin(ad.value);it.spent=Math.max(0,(it.spent||0)+v);(it.log=it.log||[]).push({d:today(),m:v});upd()};d.append(b,sp,ad)}
     else if(c.k==='who'){const b=el('button','who');if(it.who)b.append(avatar(it.who));else{b.innerHTML=USERPLUS;b.setAttribute('aria-label','Assegna')}b.onclick=e=>whoMenu(e.currentTarget,pr,it,upd);d.append(b)}}
   for(const c of r.children)c.dataset.dtask=it.id;return r}
-function taskTable(pr,box){const tasks=pr.items.filter(i=>i.type==='attivita');
+function taskTable(pr,box,flt){const tasks=pr.items.filter(i=>i.type==='attivita'&&(!flt||flt(i)));
   const bar=el('div','tt-bar'),bAdd=el('button','b pri','+ Aggiungi attività');
   bAdd.onclick=()=>{const it=newItem(pr,'attivita','',sts(pr)[0].id);collapsed[pr.id+sts(pr)[0].id]=false;renderLib();setTimeout(()=>{const n=document.querySelector('.tt-row .tname');if(n)editText(n,it,false)},40)};
   const bCol=el('button','b sm','Colonne');bCol.onclick=e=>colMenu(e.currentTarget);const bSt=el('button','b sm','Gestisci stati');bSt.onclick=()=>openStDlg(pr);
-  bar.append(bAdd,el('span','grow'),bCol,bSt);box.append(bar);
+  bar.append(bAdd,el('span','grow'),bCol,bSt);if(!flt)box.append(bar);
   const wrap=el('div','tt-wrap'),tbl=el('div','tt');tbl.style.setProperty('--cols',gridTpl());tbl.style.minWidth=gridMin()+'px';
   const hd=el('div','tt-row tt-head');hd.append(el('div','tt-c c-menu'));for(const c of visCols()){const h=el('div','tt-c',c.l),rz=el('span','rz');rz.setAttribute('aria-hidden','true');rz.onpointerdown=e=>startResize(e,c);h.append(rz);hd.append(h)}tbl.append(hd);
   for(const s of sts(pr)){const list=tasks.filter(t=>stItem(pr,t).id===s.id).sort((a,b)=>(b.urgent?1:0)-(a.urgent?1:0)||(a.due||'9').localeCompare(b.due||'9')),key=pr.id+s.id;
-    const g=el('div','tt-group'),chev=el('button','chev',collapsed[key]?'▸':'▾');chev.setAttribute('aria-label',collapsed[key]?'Espandi':'Comprimi');chev.onclick=()=>{collapsed[key]=!collapsed[key];renderLib()};
+    if(flt&&!list.length)continue;const g=el('div','tt-group'),chev=el('button','chev',collapsed[key]?'▸':'▾');chev.setAttribute('aria-label',collapsed[key]?'Espandi':'Comprimi');chev.onclick=()=>{collapsed[key]=!collapsed[key];renderLib()};
     const pill=el('span','spill',s.name);pill.style.background=s.color;g.append(chev,pill,el('span','lbl',String(list.length)));tbl.append(g);
-    if(collapsed[key])continue;for(const it of list)tbl.append(taskRow(pr,it));
+    if(collapsed[key])continue;for(const it of list)tbl.append(taskRow(pr,it));if(flt)continue;
     const add=el('div','tt-add'),inp=el('input');inp.placeholder='+ Aggiungi attività';inp.dataset.s=s.id;
     inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim()){newItem(pr,'attivita',inp.value.trim(),s.id);renderLib();setTimeout(()=>{const x=document.querySelector('.tt-add input[data-s="'+s.id+'"]');if(x)x.focus()},30)}};add.append(inp);tbl.append(add)}
   wrap.append(tbl);box.append(wrap)}
@@ -144,6 +144,7 @@ function renderLib0(){const body=document.getElementById('libBody'),act=books.fi
   if(libTab==='in'){renderInbox(body,h1);return}
   if(libTab==='g'){renderGoals(body,h1);return}
   if(libTab==='tm'){renderTime(body,h1);return}
+  if(libTab.startsWith('dl:')){renderDrill(body,h1,libTab.slice(3));return}
   if(libTab==='ct'){renderContacts(body,h1);return}
   if(libTab.startsWith('g:')){const g=goals.find(x=>'g:'+x.id===libTab);if(g){renderGoal(body,h1,g);return}libTab='g';renderGoals(body,h1);return}
   if(libTab==='s'){h1.textContent='Impostazioni';renderSettings(body);return}
