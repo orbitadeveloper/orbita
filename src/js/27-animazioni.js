@@ -1,13 +1,17 @@
 // animazioni: apertura e chiusura di finestre e menu, cambio sezione, comparsa di elementi, sfoglio pagine
 var freshIds=new Set(),secAnim=false;
 const animOn=()=>!document.documentElement.classList.contains('no-anim')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
-function applyAnimPref(){document.documentElement.classList.toggle('no-anim',lsGet('orbita-anim',true)===false)}
+const animMode=()=>{const v=lsGet('orbita-anim','holo');return v===false?'off':v==='classic'?'classic':'holo'};
+function applyAnimPref(){const m=animMode(),h=document.documentElement;h.classList.toggle('no-anim',m==='off');h.classList.toggle('anim-holo',m==='holo')}
+// titolo che si "decodifica" come su un display olografico
+function decodeText(n){if(!n||n.childNodes.length!==1||n.firstChild.nodeType!==3)return;const fin=n.textContent,G='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&<>/=+';if(!fin.trim())return;const t0=performance.now(),D=420;cancelAnimationFrame(n._dr);
+  const step=t=>{const p=Math.min(1,(t-t0)/D),k=Math.floor(fin.length*p);let s=fin.slice(0,k);for(let i=k;i<fin.length;i++)s+=fin[i]===' '?' ':G[(Math.random()*G.length)|0];n.textContent=s;if(p<1)n._dr=requestAnimationFrame(step);else n.textContent=fin};n._dr=requestAnimationFrame(step)}
 applyAnimPref();
 function freshItem(it){freshIds.add(it.id);return it}
 function markFresh(n,id){if(freshIds.has(id)){freshIds.delete(id);if(animOn())n.classList.add('row-in')}}
-function animOut(n,fn,ms){if(!n||!animOn()){fn&&fn();return}n.classList.add('closing');setTimeout(()=>{n.classList.remove('closing');fn&&fn()},ms||170)}
-function secEnter(){if(!secAnim)return;secAnim=false;if(!animOn())return;const b=document.getElementById('libBody');b.classList.remove('enter');void b.offsetWidth;b.classList.add('enter');clearTimeout(b._et);b._et=setTimeout(()=>b.classList.remove('enter'),900)}
-function viewEnter(v,prev){if(!animOn()||v===prev)return;const o={duration:260,easing:'cubic-bezier(.2,.8,.2,1)'};
+function animOut(n,fn,ms){if(!n||!animOn()){fn&&fn();return}n.classList.add('closing');setTimeout(()=>{n.classList.remove('closing');fn&&fn()},(ms||170)+(animMode()==='holo'?90:0))}
+function secEnter(){if(!secAnim)return;secAnim=false;if(!animOn())return;const b=document.getElementById('libBody');b.classList.remove('enter');void b.offsetWidth;b.classList.add('enter');clearTimeout(b._et);b._et=setTimeout(()=>b.classList.remove('enter'),1100);if(animMode()==='holo')decodeText(document.querySelector('.lib-h h1'))}
+function viewEnter(v,prev){if(!animOn()||v===prev)return;if(animMode()==='holo'){const n=v==='lib'?libEl:v==='cover'?coverEl:stage;n.animate([{clipPath:'inset(50% 0 50% 0)',filter:'brightness(2)',opacity:0},{clipPath:'inset(49.6% 0 49.6% 0)',filter:'brightness(2)',opacity:1,offset:.3},{clipPath:'inset(0 0 0 0)',filter:'brightness(1.3)',offset:.75},{clipPath:'inset(0 0 0 0)',filter:'none',opacity:1}],{duration:540,easing:'cubic-bezier(.2,.8,.2,1)'});return}const o={duration:260,easing:'cubic-bezier(.2,.8,.2,1)'};
   if(v==='lib')libEl.animate([{opacity:0,transform:'scale(.985)'},{opacity:1,transform:'none'}],o);
   else if(v==='cover')coverEl.animate([{opacity:0,transform:'scale(.94) translateY(10px)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.9,.25,1.1)'});
   else if(v==='pages'&&prev!=='cover')stage.animate([{opacity:0,transform:'scale(.98)'},{opacity:1,transform:'none'}],o)}

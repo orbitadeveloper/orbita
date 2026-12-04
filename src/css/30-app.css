@@ -492,3 +492,31 @@ html:not(.no-anim) .toast.on{transition:transform .28s cubic-bezier(.2,.9,.25,1.
 .pt-f,.pt-b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 0 24px rgba(0,0,0,.12)}.pt-b{transform:rotateY(180deg)}
 .pt-sh{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0) 60%);opacity:0}.pt-b .pt-sh{background:linear-gradient(270deg,rgba(0,0,0,.35),rgba(0,0,0,0) 60%)}
 .pt-p canvas,.pt-f canvas,.pt-b canvas{position:absolute;inset:0;width:100%;height:100%}
+/* animazioni olografiche (stile HUD) */
+@keyframes hIn{0%{opacity:0;clip-path:inset(50% 0 50% 0);filter:brightness(2.4)}30%{opacity:1;clip-path:inset(49.6% 0 49.6% 0);filter:brightness(2.4)}38%{opacity:.5}46%{opacity:1}75%{clip-path:inset(0 0 0 0);filter:brightness(1.35)}100%{clip-path:inset(0 0 0 0);filter:none}}
+@keyframes hOut{0%{clip-path:inset(0 0 0 0);filter:none}45%{clip-path:inset(49.6% 0 49.6% 0);filter:brightness(2.6);opacity:1}100%{clip-path:inset(49.6% 50% 49.6% 50%);filter:brightness(3);opacity:0}}
+@keyframes hScan{0%{top:0;opacity:0}12%{opacity:1}88%{opacity:1}100%{top:100%;opacity:0}}
+@keyframes hBg{from{opacity:0;backdrop-filter:blur(0)}to{opacity:1}}
+@keyframes hMenu{0%{opacity:0;clip-path:inset(0 0 100% 0);filter:brightness(2)}40%{opacity:1}50%{opacity:.35}60%{opacity:1}100%{clip-path:inset(0 0 0 0);filter:none}}
+@keyframes hMenuOut{0%{clip-path:inset(0 0 0 0);opacity:1}40%{opacity:.4}55%{opacity:1}100%{clip-path:inset(0 0 100% 0);opacity:0;filter:brightness(2)}}
+@keyframes hPanel{0%{opacity:0;clip-path:inset(0 100% 0 0);filter:brightness(2)}60%{clip-path:inset(0 0 0 0)}70%{opacity:.5}80%{opacity:1}100%{filter:none}}
+@keyframes hPanelOut{0%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(0 100% 0 0);opacity:.3;filter:brightness(2)}}
+@keyframes hItem{0%{opacity:0;transform:scale(.97);filter:brightness(2.6) blur(2px)}35%{opacity:.75}48%{opacity:.15}62%{opacity:1;filter:brightness(1.6) blur(0)}100%{opacity:1;transform:none;filter:none}}
+@keyframes hRow{0%{opacity:0;transform:translateX(-12px);box-shadow:inset 3px 0 0 var(--vio);filter:brightness(2)}40%{opacity:1}55%{opacity:.4}70%{opacity:1;transform:none;background:var(--vio2)}100%{box-shadow:inset 0 0 0 transparent}}
+html.anim-holo:not(.no-anim) .sheet-bg:not([hidden]){animation:hBg .25s ease-out}
+html.anim-holo:not(.no-anim) .sheet-bg:not([hidden])>:is(.sheet,.tsheet,.srch){position:relative;animation:hIn .5s cubic-bezier(.2,.8,.2,1)}
+html.anim-holo:not(.no-anim) .sheet-bg:not([hidden])>:is(.sheet,.tsheet,.srch)::after{content:'';position:absolute;left:0;right:0;height:2px;background:var(--vio);box-shadow:0 0 14px 2px var(--vio);pointer-events:none;z-index:5;animation:hScan .6s .18s ease-in-out both}
+html.anim-holo:not(.no-anim) .sheet-bg.closing{animation:bgOut .26s ease-in forwards}
+html.anim-holo:not(.no-anim) .sheet-bg.closing>*{animation:hOut .26s ease-in forwards}
+html.anim-holo:not(.no-anim) .pop.show{animation:hMenu .26s ease-out}
+html.anim-holo:not(.no-anim) .pop.closing{animation:hMenuOut .18s ease-in forwards}
+html.anim-holo:not(.no-anim) .panel:not([hidden]){animation:hPanel .34s cubic-bezier(.2,.8,.2,1)}
+html.anim-holo:not(.no-anim) .panel.closing{animation:hPanelOut .24s ease-in forwards}
+html.anim-holo:not(.no-anim) #libBody{position:relative}
+html.anim-holo:not(.no-anim) #libBody.enter::before{content:'';position:absolute;left:-20px;right:-20px;height:2px;background:linear-gradient(90deg,transparent,var(--vio) 20%,var(--vio) 80%,transparent);box-shadow:0 0 16px 2px var(--vio);z-index:3;pointer-events:none;animation:hScan .75s ease-in-out both}
+html.anim-holo:not(.no-anim) #libBody.enter>*{animation:hItem .5s ease-out both}
+html.anim-holo:not(.no-anim) #libBody.enter>:nth-child(2){animation-delay:.06s}html.anim-holo:not(.no-anim) #libBody.enter>:nth-child(3){animation-delay:.12s}html.anim-holo:not(.no-anim) #libBody.enter>:nth-child(n+4){animation-delay:.18s}
+html.anim-holo:not(.no-anim) #libBody.enter .dash2 .wd{animation:hItem .55s ease-out both;animation-delay:calc(var(--i,0)*60ms + 100ms)}
+html.anim-holo:not(.no-anim) .ex-main.enter .ex-it{animation:hItem .38s ease-out both;animation-delay:calc(var(--i,0)*22ms)}
+html.anim-holo:not(.no-anim) .row-in{animation:hRow .8s ease-out}
+html.anim-holo:not(.no-anim) .toast.on{animation:hMenu .3s ease-out}
