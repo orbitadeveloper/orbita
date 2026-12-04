@@ -13,12 +13,13 @@ function restoreTrash(t){if(!trash.includes(t)||!canRestore(t))return false;
   else if(t.kind==='project'){if(t.data.folder&&!folders.find(f=>f.id===t.data.folder))t.data.folder=null;projects.push(t.data);reAsg(t.ctx.asg||[])}
   else if(t.kind==='item'){const pr=projects.find(p=>p.id===t.ctx.pid);pr.items.unshift(t.data);for(const x of pr.items)if((t.ctx.kids||[]).includes(x.id))x.parent=t.data.id;reAsg(t.ctx.asg||[])}
   else if(t.kind==='goal')goals.push(t.data);
+  else if(t.kind==='contact')contacts.push(t.data);
   else if(t.kind==='folder'){const f=t.data;if(f.parent&&!folders.find(x=>x.id===f.parent))f.parent=null;folders.push(f);for(const s of folders)if((t.ctx.subs||[]).includes(s.id))s.parent=f.id;for(const p of projects)if((t.ctx.projs||[]).includes(p.id))p.folder=f.id}
   trash=trash.filter(x=>x!==t);save();return true}
 function toast(msg,undo,ulab){let T=document.getElementById('toast');if(!T){T=el('div','toast');T.id='toast';T.setAttribute('role','status');document.body.append(T)}
   T.innerHTML='';T.append(el('span',null,msg));if(undo){const b=el('button',null,ulab||'Annulla');b.onclick=()=>{T.classList.remove('on');undo()};T.append(b)}
   T.classList.add('on');clearTimeout(T._t);T._t=setTimeout(()=>T.classList.remove('on'),6000)}
-const KIND_L={goal:'Obiettivo',book:'Agenda',project:'Progetto',folder:'Cartella',item:'Nota o attività'};
+const KIND_L={contact:'Contatto',goal:'Obiettivo',book:'Agenda',project:'Progetto',folder:'Cartella',item:'Nota o attività'};
 function renderTrash(body){const top=el('div','dash-top');top.append(el('span','lbl','Gli elementi restano qui '+TRASH_DAYS+' giorni, poi vengono eliminati.'),el('span','grow'));
   if(trash.length){let arm=0;const e=el('button','b sm','Svuota cestino');e.style.color='#C62828';e.onclick=()=>{if(Date.now()-arm<2500){trash=[];save();renderLib()}else{arm=Date.now();e.textContent='Tocca ancora: elimina tutto'}};top.append(e)}
   body.append(top);
@@ -35,7 +36,7 @@ async function listCopies(box,btn){if(!tok||!SY.cpId){btn.textContent='Collegati
     const L=el('div','trl');for(const f of j.files||[]){const r=el('div','tr-row');const n=el('div','tr-n');n.append(el('b',null,f.name.replace(/\.json$/,'')),el('span','lbl',new Date(f.modifiedTime).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})));
       let arm=0;const rb=el('button','b sm','Ripristina tutto da qui');rb.onclick=async()=>{if(Date.now()-arm>=3000){arm=Date.now();rb.textContent='Tocca ancora: sostituisce i dati attuali';return}rb.textContent='Ripristino…';
         try{const o=await (await gfetch(API+'/files/'+f.id+'?alt=media')).json();if(!o||!Array.isArray(o.books))throw new Error('formato');
-          await createJson('Orbita prima del ripristino ('+stamp()+').json',{app:'Orbita',v:2,books,projects,folders,trash},SY.cpId);
+          await createJson('Orbita prima del ripristino ('+stamp()+').json',{app:'Orbita',v:2,books,projects,folders,goals,contacts,invoices,biz,trash},SY.cpId);
           applyAll(o);SY.dirty=true;SY.updatedAt=Date.now();saveSY();save();toast('Dati ripristinati dalla copia');syncNow()}catch(e){rb.textContent='Questa copia non si può ripristinare'}};
       r.append(el('span','tr-k','Copia'),n,rb);L.append(r)}if(!(j.files||[]).length)L.append(el('p','empty','Nessuna copia ancora.'));box.append(L)}
   catch(e){btn.textContent='Errore nel caricare le copie · riprova'}}

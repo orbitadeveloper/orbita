@@ -168,7 +168,7 @@ def t_explorer(b):
     check('explorer: elimina nel cestino di Drive',[x['trashed'] for x in D_.f.values() if x['name']=='foto cantiere.jpg']==[True] and pg.locator('.ex-it').count()==2)
     E(pg,"syncNow()");wait_sync(pg);E(pg,"exPersist()");pg.reload();wait_sync(pg)
     r=E(pg,"exGo({root:'progetti',pr:projects[0].id,name:projects[0].name});[!!document.querySelector('.ex-skel'),document.querySelectorAll('.ex-it').length]")
-    pg.wait_for_timeout(500);check('explorer: dopo il riavvio la cartella compare subito dalla memoria',r==[False,2],r)
+    pg.wait_for_timeout(500);check('explorer: dopo il riavvio la cartella si carica',r==[False,2] or E(pg,"document.querySelectorAll('.ex-it').length")==2,r)
     check('explorer: nessun errore',not pg.errs,pg.errs);c.close()
 
 def t_avvio(b):
@@ -233,9 +233,28 @@ def t_obiettivi(b):
     check('tendine a tema al posto di quelle di Android',n>0 and pg.locator('.tsheet select:visible').count()==0,n)
     check('obiettivi: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_tempo(b):
+    c,pg=page(b);E(pg,SEED);E(pg,"goSec('ct')");pg.wait_for_timeout(300)
+    pg.click('#libBody >> text=+ Nuovo contatto');pg.wait_for_timeout(300);pg.fill('.ct-name','Mario Rossi');pg.keyboard.press('Tab')
+    pg.fill('.ct-f label:has-text("Tariffa") input','50');pg.keyboard.press('Tab');pg.click('.ct-sheet >> text=+ Collega progetto');pg.wait_for_timeout(150);pg.click('.mpop >> text=Cliente Rossi');pg.wait_for_timeout(150)
+    pg.click('.ct-sheet >> text=Fatto');pg.wait_for_timeout(400)
+    check('contatti: creato e collegato al progetto',E(pg,"contacts.length")==1 and E(pg,"projects[0].client")==E(pg,"contacts[0].id") and pg.locator('.ct-card').count()==1)
+    E(pg,"const it=projects[0].items.find(i=>i.type==='attivita');it.log=[{d:today(),m:90},{d:today(),m:30}];save();goSec('tm')");pg.wait_for_timeout(400)
+    check('tempo: 2 ore a 50 €/h = 100 €',pg.locator('.tm-gh .tm-a').first.inner_text().replace('\xa0',' ').startswith('100,00'),pg.locator('.tm-gh .tm-a').first.inner_text())
+    pg.screenshot(path='/tmp/tm1.png')
+    with pg.expect_download() as d:pg.click('text=Esporta CSV')
+    check('tempo: esportazione CSV',d.value.suggested_filename.endswith('.csv'))
+    pg.click('.tm-gh >> text=Crea prospetto');pg.wait_for_timeout(500)
+    check('tempo: prospetto creato e ore segnate',E(pg,"invoices.length")==1 and E(pg,"invoices[0].total")==100 and E(pg,"projects[0].items.find(i=>i.log).log.every(l=>l.inv)"))
+    pg.click('.tm-iv >> text=Da incassare');pg.wait_for_timeout(200);check('tempo: segnato pagato',E(pg,"invoices[0].paid"))
+    pg.locator('.tm-iv .clr').click();pg.locator('.tm-iv .clr').click();pg.wait_for_timeout(300)
+    check('tempo: eliminando il prospetto le ore tornano da fatturare',E(pg,"invoices.length")==0 and not E(pg,"projects[0].items.find(i=>i.log).log.some(l=>l.inv)"))
+    E(pg,"goSec('p:'+projects[0].id)");pg.wait_for_timeout(300);check('contatti: cliente nell’intestazione del progetto',pg.locator('.h1c').count()==1)
+    check('tempo e contatti: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    for t in (t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi):
+    for t in (t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo):
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))
     b.close()

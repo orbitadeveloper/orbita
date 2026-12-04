@@ -77,7 +77,7 @@ function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsE
   const post=()=>{const v=ta.value.trim();if(!v)return;const n=newItem(pr,'nota',v);n.parent=it.id;n.ts=Date.now();save();refresh();setTimeout(()=>{const l=tsEl&&tsEl.querySelector('.ts-notes');if(l)l.scrollTop=l.scrollHeight},30)};
   let men=null;const closeM=()=>{if(men){hideMenu();men=null}};
   const mention=()=>{const v=ta.value.slice(0,ta.selectionStart),m=v.match(/(^|\s)@([^\s@]*(?: [^\s@]*)?)$/);if(!m){closeM();return}
-    const q=m[2].toLowerCase(),list=people(pr).filter(n=>n.toLowerCase().split(/\s+/).some(w=>w.startsWith(q.split(' ')[0]))&&n.toLowerCase().startsWith(q.split(' ')[0])||n.toLowerCase().includes(q));
+    const q=m[2].toLowerCase(),list=[...new Set([...people(pr),...contacts.map(c=>c.name)])].filter(n=>n.toLowerCase().split(/\s+/).some(w=>w.startsWith(q.split(' ')[0]))&&n.toLowerCase().startsWith(q.split(' ')[0])||n.toLowerCase().includes(q));
     if(!list.length){closeM();return}men={start:ta.selectionStart-m[2].length-1,list,i:0};
     const pick=n=>{const a=ta.value.slice(0,men.start),b=ta.value.slice(ta.selectionStart);ta.value=a+'@'+n+' '+b;const c=(a+'@'+n+' ').length;closeM();ta.focus();ta.setSelectionRange(c,c)};
     men.pick=pick;showMenu(ta,mm=>{mm.append(el('span','lbl mlab','Menziona'));list.forEach((n,k)=>{const b=mItem(n,()=>pick(n),{node:avatar(n),on:k===men.i});b.dataset.k=k;b.onmousedown=e=>e.preventDefault();mm.append(b)})})};

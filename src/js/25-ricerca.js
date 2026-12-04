@@ -1,6 +1,6 @@
 // ricerca globale: progetti, cartelle, attività, note (anche il testo trascritto), descrizioni, liste di controllo, agende
 function normMap(s){s=String(s||'');let n='';const map=[];for(let i=0;i<s.length;i++){const c=s[i].normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();for(const ch of c){n+=ch;map.push(i)}}map.push(s.length);return{n,map}}
-const SK={goal:'Obiettivo',task:'Attività',note:'Nota',project:'Progetto',folder:'Cartella',book:'Agenda'};
+const SK={contact:'Contatto',goal:'Obiettivo',task:'Attività',note:'Nota',project:'Progetto',folder:'Cartella',book:'Agenda'};
 function srchIndex(){const R=[];const fpath=id=>{const out=[];let f=folders.find(x=>x.id===id);while(f){out.unshift(f.name);f=folders.find(x=>x.id===f.parent)}return out.join(' › ')};
   for(const f of folders)R.push({k:'folder',t:f.name,s:fpath(f.parent),go:()=>{let x=f;while(x){x.open=true;x=folders.find(y=>y.id===x.parent)}save();goSec('p')}});
   for(const pr of projects){R.push({k:'project',t:pr.name,s:fpath(pr.folder),dot:pr.color,go:()=>goSec('p:'+pr.id)});
@@ -9,6 +9,7 @@ function srchIndex(){const R=[];const fpath=id=>{const out=[];let f=folders.find
       const st=it.type==='attivita'&&sts(pr).find(s=>s.id===it.status);
       R.push({k:it.type==='nota'?'note':'task',t:itemTitle(it),s:body,where:pr.name+(par?' › '+itemTitle(par):''),dot:pr.color,st,date:it.due||it.date,done:st&&st.closed,
         go:()=>{if(it.type==='attivita'){goSec('p:'+pr.id);openTask(pr,it)}else if(par){goSec('p:'+pr.id);openTask(pr,par)}else{goSec('p:'+pr.id);setTimeout(()=>{const n=document.querySelector('[data-iid="'+it.id+'"]');if(n){n.scrollIntoView({block:'center',behavior:'smooth'});n.classList.add('hit');setTimeout(()=>n.classList.remove('hit'),2200)}},60)}}})}}
+  for(const c of contacts)R.push({k:'contact',t:c.name,s:[c.company,c.email,c.phone,c.notes].filter(Boolean).join(' · '),dot:c.color,go:()=>{goSec('ct');ctEdit(c)}});
   for(const g of goals)R.push({k:'goal',t:g.name,s:[g.why,...g.steps.map(s=>s.text),g.metric&&g.metric.label].filter(Boolean).join(' · '),dot:g.color,go:()=>goSec('g:'+g.id)});
   for(const b of books)R.push({k:'book',t:b.title,s:(b.archived?'Archivio · ':'')+written(b).length+' pagine scritte',dot:b.color,go:()=>openBook(b)});
   for(const r of R){r.nt=normMap(r.t);r.ns=normMap(r.s)}return R}

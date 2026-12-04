@@ -143,14 +143,16 @@ function renderLib0(){const body=document.getElementById('libBody'),act=books.fi
     const years=[...new Set(arc.map(bookYear))].sort().reverse();for(const y of years){body.append(el('h3','year',y),grid(arc.filter(b=>bookYear(b)===y),false))}return}
   if(libTab==='in'){renderInbox(body,h1);return}
   if(libTab==='g'){renderGoals(body,h1);return}
+  if(libTab==='tm'){renderTime(body,h1);return}
+  if(libTab==='ct'){renderContacts(body,h1);return}
   if(libTab.startsWith('g:')){const g=goals.find(x=>'g:'+x.id===libTab);if(g){renderGoal(body,h1,g);return}libTab='g';renderGoals(body,h1);return}
   if(libTab==='s'){h1.textContent='Impostazioni';renderSettings(body);return}
   if(libTab==='t'){h1.textContent='Cestino';renderTrash(body);return}
   if(libTab==='x'){renderExplorer(body,h1);return}
   if(libTab==='p'){h1.textContent='Dashboard';renderDashboard(body);return}
-  const pr=projects.find(p=>'p:'+p.id===libTab);h1.textContent='';const dt=el('span','pdot big');dt.style.background=pr.color;h1.append(el('span','h1k','Progetto'),el('span','h1t',pr.name),dt);const fb=el('button','b sm h1f','File su Drive');fb.onclick=()=>exOpenProject(pr);h1.append(fb);
+  const pr=projects.find(p=>'p:'+p.id===libTab);h1.textContent='';const dt=el('span','pdot big');dt.style.background=pr.color;h1.append(el('span','h1k','Progetto'),el('span','h1t',pr.name),dt);{const c=contacts.find(x=>x.id===pr.client);if(c){const cb=el('button','b sm h1f h1c');cb.append(ctAvatar(c,18),el('span',null,c.name));cb.onclick=()=>ctEdit(c);h1.append(cb)}}const fb=el('button','b sm h1f','File su Drive');fb.onclick=()=>exOpenProject(pr);h1.append(fb);
   hMore.hidden=false;hMore.onclick=e=>projMenu(e.currentTarget,pr);renderProject(body,pr)}
-function projMenu(a,pr){let arm=0;showMenu(a,m=>{m.append(mItem('Rinomina',()=>{hideMenu();const t=document.querySelector('.lib-h .h1t'),i=el('input','pname');i.value=pr.name;i.maxLength=50;t.replaceWith(i);i.focus();i.select();
+function projMenu(a,pr){let arm=0;showMenu(a,m=>{{const c=contacts.find(x=>x.id===pr.client);m.append(mItem('Cliente: '+(c?c.name:'nessuno')+'…',()=>clientMenu(a,pr,renderLib),c?{dot:c.color}:undefined))}m.append(mItem('Rinomina',()=>{hideMenu();const t=document.querySelector('.lib-h .h1t'),i=el('input','pname');i.value=pr.name;i.maxLength=50;t.replaceWith(i);i.focus();i.select();
       const ok=()=>{pr.name=i.value.trim()||pr.name;save();renderLib()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')i.blur();if(e.key==='Escape'){i.onblur=null;renderLib()}}}));
   const cs=el('div','mcol');for(const c of COVERS){const b=el('button','sw'+(c===pr.color?' on':''));b.style.background=c;b.setAttribute('aria-label','Colore progetto');b.onclick=()=>{pr.color=c;hideMenu();save();renderLib()};cs.append(b)}
   m.append(el('span','lbl mlab','Colore'),cs,el('div','msep'));

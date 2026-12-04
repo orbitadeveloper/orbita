@@ -2,10 +2,10 @@
 var IDX_NAME='Orbita indice.json';
 const stamp=()=>new Date().toLocaleString('it-IT').replace(/[/:]/g,'-');
 function hsh(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+':'+s.length}
-function dataStr(){return JSON.stringify({books,projects,folders,goals,trash})}
+function dataStr(){return JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,trash})}
 function markData(){const body=dataStr();if(lastBody===null){lastBody=body;return}if(body===lastBody)return;
   lastBody=body;SY.dirty=true;SY.updatedAt=Date.now();saveSY();setSync(tok?'pending':(logged()&&gisState==='ok'?'reauth':'local'));clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
-function units(){const u={index:{app:'Orbita',v:2,owner:SY.owner,order:books.map(b=>b.id),projects,folders,goals,trash:trash.map(t=>t.kind==='book'?Object.assign({},t,{data:null,bid:t.data.id}):t)}};
+function units(){const u={index:{app:'Orbita',v:2,owner:SY.owner,order:books.map(b=>b.id),projects,folders,goals,contacts,invoices,biz,trash:trash.map(t=>t.kind==='book'?Object.assign({},t,{data:null,bid:t.data.id}):t)}};
   for(const b of books)u['b:'+b.id]=b;for(const t of trash)if(t.kind==='book')u['b:'+t.data.id]=Object.assign({},t.data,{_trash:t.tid});return u}
 const stripU=o=>{const c=Object.assign({},o);delete c.updatedAt;return c};
 async function mkFolder(name,parent){let f=await findOne("name='"+name.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"' and mimeType='application/vnd.google-apps.folder' and '"+(parent||'root')+"' in parents and trashed=false");
@@ -30,15 +30,15 @@ async function migrate(){const rem=await listRemote();
       await gfetch(API+'/files/'+old.id+'?'+qs({fields:'id',addParents:SY.cpId,removeParents:SY.folderId}),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Orbita dati (vecchio formato, copia di sicurezza).json'})});
       SY.dirty=true}}
   SY.v2=true;SY.fileId=null;SY.remoteMod=null;saveSY()}
-function applyAll(o){books=Array.isArray(o.books)&&o.books.length?o.books:[newBook()];projects=o.projects||[];folders=o.folders||[];goals=o.goals||[];trash=o.trash||[];afterRemote()}
+function applyAll(o){books=Array.isArray(o.books)&&o.books.length?o.books:[newBook()];projects=o.projects||[];folders=o.folders||[];goals=o.goals||[];contacts=o.contacts||[];invoices=o.invoices||[];biz=o.biz||{};trash=o.trash||[];afterRemote()}
 function afterRemote(){setTimeout(histReset,0);if(!books.length)books=[newBook()];bk=bk&&books.find(b=>b.id===bk.id)||null;lastBody=dataStr();
-  try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,trash,open:bk&&bk.id,view}))}catch(_){}
+  try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,trash,open:bk&&bk.id,view}))}catch(_){}
   for(const b of books.concat(trash.filter(t=>t.kind==='book').map(t=>t.data)))for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
   if((view==='pages'||view==='cover')&&!bk)setView('lib');else if(view==='lib')renderLib();else if(view==='pages'){layout();redraw();updNav();renderSide()}else if(view==='cover')renderCover()}
 function mergeRemote(dl,applied,gone,isDirty,keepLocalNew){const pool={};for(const b of books)pool[b.id]=b;for(const t of trash)if(t.kind==='book')pool[t.data.id]=t.data;
   for(const k of applied)if(k!=='index'){const c=Object.assign({},dl[k]);delete c._trash;pool[c.id]=c}
   for(const k of gone)if(!isDirty(k))delete pool[k.slice(2)];
-  if(applied.includes('index')){const ix=dl.index;projects=ix.projects||[];folders=ix.folders||[];goals=ix.goals||[];
+  if(applied.includes('index')){const ix=dl.index;projects=ix.projects||[];folders=ix.folders||[];goals=ix.goals||[];contacts=ix.contacts||[];invoices=ix.invoices||[];biz=ix.biz||{};
     trash=(ix.trash||[]).map(t=>{if(t.kind!=='book')return t;const c=Object.assign({},t,{data:pool[t.bid]||null});delete c.bid;return c}).filter(t=>t.kind!=='book'||t.data);
     const inT=new Set(trash.filter(t=>t.kind==='book').map(t=>t.data.id)),nb=(ix.order||[]).map(id=>pool[id]).filter(Boolean);
     if(keepLocalNew)for(const b of books)if(pool[b.id]&&!nb.includes(pool[b.id])&&!inT.has(b.id)&&!SY.mods['b:'+b.id])nb.push(pool[b.id]);books=nb}
@@ -63,7 +63,7 @@ async function syncUnits(){const rem=await listRemote(),prev=Object.assign({},SY
   for(const k of Object.keys(rem))if(!loc[k]&&k!=='index'&&(firstConf||prev[k]===rem[k].mod)){await trashFile(rem[k].id);delete SY.mods[k];delete SY.ids[k];delete SY.sent[k]}
   SY.dirty=false;saveSY()}
 async function dailyCopy(){const d=today();if(SY.copyDay===d)return;
-  await createJson('Orbita copia '+d+'.json',{app:'Orbita',v:2,copy:d,books,projects,folders,goals,trash},SY.cpId);SY.copyDay=d;saveSY();
+  await createJson('Orbita copia '+d+'.json',{app:'Orbita',v:2,copy:d,books,projects,folders,goals,contacts,invoices,biz,trash},SY.cpId);SY.copyDay=d;saveSY();
   const j=await (await gfetch(API+'/files?'+qs({q:"'"+SY.cpId+"' in parents and trashed=false and name contains 'Orbita copia '",fields:'files(id,name)',orderBy:'name desc',pageSize:100}))).json();
   for(const f of (j.files||[]).slice(14))await trashFile(f.id)}
 async function syncNow(){clearTimeout(syncT);if(syncing)return;if(!tok){setSync(logged()&&gisState==='ok'?'reauth':(SY.dirty?'pending':'local'));return}
