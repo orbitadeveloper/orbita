@@ -26,7 +26,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&
   if(!books.length)books=[newBook()];
   for(const b of books)for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
   if(bk)fp=bk.fp||0}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,trash,open:bk&&bk.id,view}))}catch(e){}schedThumbs();markData()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,trash,open:bk&&bk.id,view}))}catch(e){}schedThumbs();markData();histRecord()}
 function snap(){undoStack.push(JSON.stringify(bk.pages));if(undoStack.length>60)undoStack.shift();redoStack=[];updUndo()}
 function updUndo(){document.getElementById('undo').disabled=!undoStack.length;document.getElementById('redo').disabled=!redoStack.length}
 

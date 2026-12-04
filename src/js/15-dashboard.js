@@ -75,7 +75,7 @@ const WIDGETS=[
 const ROWH=34,DGAP=12,DEFH={kpi:4,today:7,week:9,status:8,hours:10,overview:9,tree:10,timer:4,sort:5,prio:8,who:7,plan:8,notes:8};
 const DASH_DEF={order:['kpi','today','week','status','hours','overview','tree','timer','sort','prio','who','plan','notes'],hide:['timer','sort','prio','who','plan','notes'],pos:{}};
 var dashCfg=lsGet('orbita-dash3',JSON.parse(JSON.stringify(DASH_DEF))),dashEdit=false;if(!dashCfg.pos)dashCfg.pos={};
-const saveDash=()=>lsSet('orbita-dash3',dashCfg);
+const saveDash=()=>{lsSet('orbita-dash3',dashCfg);histRecord()};
 function dashOrder(){const o=dashCfg.order.filter(id=>WIDGETS.find(w=>w.id===id));for(const w of WIDGETS)if(!o.includes(w.id))o.push(w.id);return o}
 const visIds=()=>dashOrder().filter(id=>!dashCfg.hide.includes(id));
 const coll=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;

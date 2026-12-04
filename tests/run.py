@@ -89,9 +89,33 @@ def t_trascina(b):
     check('scorrimento automatico vicino al bordo',st>0,st)
     check('trascinamenti: nessun errore',not pg.errs,pg.errs);c.close()
 
+def t_annulla(b):
+    c,pg=page(b);E(pg,SEED);E(pg,"goSec('p:'+projects[0].id)");pg.wait_for_timeout(200)
+    n0=E(pg,"projects[0].items.length")
+    E(pg,"newItem(projects[0],'attivita','Nuova');renderLib()");pg.wait_for_timeout(800)
+    E(pg,"projects[0].name='Rossi SRL';save();renderLib()");pg.wait_for_timeout(800)
+    E(pg,"delItem(projects[0],projects[0].items[0])");pg.wait_for_timeout(300)
+    E(pg,"document.activeElement&&document.activeElement.blur()");pg.keyboard.press('Control+z');pg.wait_for_timeout(200)
+    check('annulla: eliminazione annullata',E(pg,"projects[0].items.length")==n0+1 and E(pg,"trash.length")==0)
+    pg.click('#libUndo');pg.wait_for_timeout(200)
+    check('annulla: nome progetto',E(pg,"projects[0].name")=='Cliente Rossi')
+    pg.click('#libUndo');pg.wait_for_timeout(200)
+    check('annulla: attività aggiunta tolta',E(pg,"projects[0].items.length")==n0)
+    pg.keyboard.press('Control+y');pg.wait_for_timeout(200);pg.click('#libRedo');pg.wait_for_timeout(200)
+    check('ripeti: due passi',E(pg,"projects[0].items.length")==n0+1 and E(pg,"projects[0].name")=='Rossi SRL')
+    E(pg,"goSec('p');dashEdit=true;renderLib()");pg.wait_for_timeout(300);y0=E(pg,"dashCfg.pos.week.y")
+    h=pg.locator('.wd[data-wid=week] .wd-dh').bounding_box();k=pg.locator('.wd[data-wid=kpi]').bounding_box()
+    pg.mouse.move(*mid(h));pg.mouse.down();pg.mouse.move(k['x']+k['width']*.6,k['y']+10,steps=8);pg.mouse.up();pg.wait_for_timeout(900)
+    moved=E(pg,"dashCfg.pos.week.y");pg.click('#libUndo');pg.wait_for_timeout(200)
+    check('annulla: spostamento riquadro',moved<y0 and E(pg,"dashCfg.pos.week.y")==y0,(y0,moved,E(pg,"dashCfg.pos.week.y")))
+    E(pg,"openTask(projects[0],projects[0].items[0])");pg.wait_for_timeout(200);E(pg,"projects[0].items[0].urgent=true;save()");pg.wait_for_timeout(800)
+    pg.locator('.tsheet').click(position={'x':5,'y':5});pg.keyboard.press('Control+z');pg.wait_for_timeout(200)
+    check('annulla con scheda aperta: scheda riaperta e valore ripristinato',pg.locator('.tsheet').count()==1 and not E(pg,"projects[0].items[0].urgent"))
+    check('annulla: nessun errore',not pg.errs,pg.errs);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    for t in (t_sezioni,t_drive,t_trascina):
+    for t in (t_sezioni,t_drive,t_trascina,t_annulla):
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))
     b.close()

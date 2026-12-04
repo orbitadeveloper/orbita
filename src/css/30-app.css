@@ -160,6 +160,7 @@ html,body{color-scheme:only light;margin:0;height:100%;overflow:hidden;backgroun
 .dh{cursor:grab;color:var(--line2);touch-action:none;padding:6px 4px;font-size:14px;user-select:none}
 .ptree-root{padding:10px 14px;font-size:12px;color:var(--mute);border-top:1px dashed var(--line)}
 .dropon{background:var(--vio2)!important;outline:2px solid var(--vio);outline-offset:-2px}
+.hb{width:32px;padding:0}.hb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.hb:disabled{opacity:.35;cursor:default}
 .lp-ring{position:fixed;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:3px solid var(--vio);box-shadow:0 0 14px var(--vio2);pointer-events:none;z-index:30;animation:lpgrow .4s ease-in forwards}
 .lp-ring.pop{animation:lppop .3s ease-out forwards}
 @keyframes lpgrow{from{transform:scale(1.9);opacity:0}to{transform:scale(1);opacity:1}}

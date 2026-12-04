@@ -14,8 +14,8 @@ function restoreTrash(t){if(!trash.includes(t)||!canRestore(t))return false;
   else if(t.kind==='item'){const pr=projects.find(p=>p.id===t.ctx.pid);pr.items.unshift(t.data);for(const x of pr.items)if((t.ctx.kids||[]).includes(x.id))x.parent=t.data.id;reAsg(t.ctx.asg||[])}
   else if(t.kind==='folder'){const f=t.data;if(f.parent&&!folders.find(x=>x.id===f.parent))f.parent=null;folders.push(f);for(const s of folders)if((t.ctx.subs||[]).includes(s.id))s.parent=f.id;for(const p of projects)if((t.ctx.projs||[]).includes(p.id))p.folder=f.id}
   trash=trash.filter(x=>x!==t);save();return true}
-function toast(msg,undo){let T=document.getElementById('toast');if(!T){T=el('div','toast');T.id='toast';T.setAttribute('role','status');document.body.append(T)}
-  T.innerHTML='';T.append(el('span',null,msg));if(undo){const b=el('button',null,'Annulla');b.onclick=()=>{T.classList.remove('on');undo()};T.append(b)}
+function toast(msg,undo,ulab){let T=document.getElementById('toast');if(!T){T=el('div','toast');T.id='toast';T.setAttribute('role','status');document.body.append(T)}
+  T.innerHTML='';T.append(el('span',null,msg));if(undo){const b=el('button',null,ulab||'Annulla');b.onclick=()=>{T.classList.remove('on');undo()};T.append(b)}
   T.classList.add('on');clearTimeout(T._t);T._t=setTimeout(()=>T.classList.remove('on'),6000)}
 const KIND_L={book:'Agenda',project:'Progetto',folder:'Cartella',item:'Nota o attività'};
 function renderTrash(body){const top=el('div','dash-top');top.append(el('span','lbl','Gli elementi restano qui '+TRASH_DAYS+' giorni, poi vengono eliminati.'),el('span','grow'));

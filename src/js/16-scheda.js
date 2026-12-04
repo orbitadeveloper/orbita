@@ -8,7 +8,7 @@ function origin(it){if(!it.book)return'inserita a mano';const b=books.find(x=>x.
 function whenOf(it){const d=fmtDate(it.date,{day:'numeric',month:'short',year:'numeric'});return it.ts?d+', '+new Date(it.ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):d}
 let tsEl=null;
 function closeTask(){if(tsEl){tsEl.remove();tsEl=null;hideMenu();renderLib()}}
-function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsEl=bg;bg.onclick=e=>{if(e.target===bg)closeTask()};
+function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsEl=bg;bg._ids=[pr.id,it.id];bg.onclick=e=>{if(e.target===bg)closeTask()};
   const sh=el('div','tsheet');sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Scheda attività');bg.append(sh);
   // intestazione
   const top=el('div','ts-top'),cr=crumbs(pr);cr.querySelectorAll('button').forEach(b=>{const f=b.onclick;b.onclick=()=>{closeTask();f&&f()}});

@@ -233,6 +233,7 @@ html,body{color-scheme:only light;margin:0;height:100%;overflow:hidden;backgroun
 .dh{cursor:grab;color:var(--line2);touch-action:none;padding:6px 4px;font-size:14px;user-select:none}
 .ptree-root{padding:10px 14px;font-size:12px;color:var(--mute);border-top:1px dashed var(--line)}
 .dropon{background:var(--vio2)!important;outline:2px solid var(--vio);outline-offset:-2px}
+.hb{width:32px;padding:0}.hb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.hb:disabled{opacity:.35;cursor:default}
 .lp-ring{position:fixed;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:3px solid var(--vio);box-shadow:0 0 14px var(--vio2);pointer-events:none;z-index:30;animation:lpgrow .4s ease-in forwards}
 .lp-ring.pop{animation:lppop .3s ease-out forwards}
 @keyframes lpgrow{from{transform:scale(1.9);opacity:0}to{transform:scale(1);opacity:1}}
@@ -545,7 +546,7 @@ body:not([data-view=pages]) .bar,body:not([data-view=pages]) .stat,body:not([dat
   <aside class="panel" id="panel"></aside>
   <main class="lib-main" id="libMain">
   <div class="lib-h"><h1>Le tue agende</h1><button class="b more2 hmore" id="hMore" hidden aria-label="Opzioni progetto">⋯</button>
-    <div class="acct"><button class="sync" id="syncLib" aria-label="Stato del salvataggio"></button><button class="acct-b" id="acctBtn" aria-label="Account"><span class="av" id="acctAv">T</span><span id="acctName">Il tuo account</span></button><div class="acct-m" id="acctMenu" hidden><span class="lbl" id="acctEmail"></span><button class="b" id="logout" style="color:#C62828;justify-content:flex-start">Esci</button></div></div>
+    <div class="acct"><button class="b hb" id="libUndo" aria-label="Annulla" title="Annulla (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button><button class="b hb" id="libRedo" aria-label="Ripeti" title="Ripeti (Ctrl+Y)" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg></button><button class="sync" id="syncLib" aria-label="Stato del salvataggio"></button><button class="acct-b" id="acctBtn" aria-label="Account"><span class="av" id="acctAv">T</span><span id="acctName">Il tuo account</span></button><div class="acct-m" id="acctMenu" hidden><span class="lbl" id="acctEmail"></span><button class="b" id="logout" style="color:#C62828;justify-content:flex-start">Esci</button></div></div>
   </div>
   <p id="libHint">Tocca per aprire · tieni premuto per modificare, duplicare, archiviare o eliminare.</p>
   <div id="libBody"></div>
@@ -640,7 +641,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&
   if(!books.length)books=[newBook()];
   for(const b of books)for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
   if(bk)fp=bk.fp||0}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,trash,open:bk&&bk.id,view}))}catch(e){}schedThumbs();markData()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,trash,open:bk&&bk.id,view}))}catch(e){}schedThumbs();markData();histRecord()}
 function snap(){undoStack.push(JSON.stringify(bk.pages));if(undoStack.length>60)undoStack.shift();redoStack=[];updUndo()}
 function updUndo(){document.getElementById('undo').disabled=!undoStack.length;document.getElementById('redo').disabled=!redoStack.length}
 
@@ -1380,7 +1381,7 @@ const WIDGETS=[
 const ROWH=34,DGAP=12,DEFH={kpi:4,today:7,week:9,status:8,hours:10,overview:9,tree:10,timer:4,sort:5,prio:8,who:7,plan:8,notes:8};
 const DASH_DEF={order:['kpi','today','week','status','hours','overview','tree','timer','sort','prio','who','plan','notes'],hide:['timer','sort','prio','who','plan','notes'],pos:{}};
 var dashCfg=lsGet('orbita-dash3',JSON.parse(JSON.stringify(DASH_DEF))),dashEdit=false;if(!dashCfg.pos)dashCfg.pos={};
-const saveDash=()=>lsSet('orbita-dash3',dashCfg);
+const saveDash=()=>{lsSet('orbita-dash3',dashCfg);histRecord()};
 function dashOrder(){const o=dashCfg.order.filter(id=>WIDGETS.find(w=>w.id===id));for(const w of WIDGETS)if(!o.includes(w.id))o.push(w.id);return o}
 const visIds=()=>dashOrder().filter(id=>!dashCfg.hide.includes(id));
 const coll=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
@@ -1424,7 +1425,7 @@ function origin(it){if(!it.book)return'inserita a mano';const b=books.find(x=>x.
 function whenOf(it){const d=fmtDate(it.date,{day:'numeric',month:'short',year:'numeric'});return it.ts?d+', '+new Date(it.ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):d}
 let tsEl=null;
 function closeTask(){if(tsEl){tsEl.remove();tsEl=null;hideMenu();renderLib()}}
-function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsEl=bg;bg.onclick=e=>{if(e.target===bg)closeTask()};
+function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsEl=bg;bg._ids=[pr.id,it.id];bg.onclick=e=>{if(e.target===bg)closeTask()};
   const sh=el('div','tsheet');sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Scheda attività');bg.append(sh);
   // intestazione
   const top=el('div','ts-top'),cr=crumbs(pr);cr.querySelectorAll('button').forEach(b=>{const f=b.onclick;b.onclick=()=>{closeTask();f&&f()}});
@@ -1731,7 +1732,7 @@ async function migrate(){const rem=await listRemote();
       SY.dirty=true}}
   SY.v2=true;SY.fileId=null;SY.remoteMod=null;saveSY()}
 function applyAll(o){books=Array.isArray(o.books)&&o.books.length?o.books:[newBook()];projects=o.projects||[];folders=o.folders||[];trash=o.trash||[];afterRemote()}
-function afterRemote(){if(!books.length)books=[newBook()];bk=bk&&books.find(b=>b.id===bk.id)||null;lastBody=dataStr();
+function afterRemote(){setTimeout(histReset,0);if(!books.length)books=[newBook()];bk=bk&&books.find(b=>b.id===bk.id)||null;lastBody=dataStr();
   try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,trash,open:bk&&bk.id,view}))}catch(_){}
   for(const b of books.concat(trash.filter(t=>t.kind==='book').map(t=>t.data)))for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
   if((view==='pages'||view==='cover')&&!bk)setView('lib');else if(view==='lib')renderLib();else if(view==='pages'){layout();redraw();updNav();renderSide()}else if(view==='cover')renderCover()}
@@ -1808,8 +1809,8 @@ function restoreTrash(t){if(!trash.includes(t)||!canRestore(t))return false;
   else if(t.kind==='item'){const pr=projects.find(p=>p.id===t.ctx.pid);pr.items.unshift(t.data);for(const x of pr.items)if((t.ctx.kids||[]).includes(x.id))x.parent=t.data.id;reAsg(t.ctx.asg||[])}
   else if(t.kind==='folder'){const f=t.data;if(f.parent&&!folders.find(x=>x.id===f.parent))f.parent=null;folders.push(f);for(const s of folders)if((t.ctx.subs||[]).includes(s.id))s.parent=f.id;for(const p of projects)if((t.ctx.projs||[]).includes(p.id))p.folder=f.id}
   trash=trash.filter(x=>x!==t);save();return true}
-function toast(msg,undo){let T=document.getElementById('toast');if(!T){T=el('div','toast');T.id='toast';T.setAttribute('role','status');document.body.append(T)}
-  T.innerHTML='';T.append(el('span',null,msg));if(undo){const b=el('button',null,'Annulla');b.onclick=()=>{T.classList.remove('on');undo()};T.append(b)}
+function toast(msg,undo,ulab){let T=document.getElementById('toast');if(!T){T=el('div','toast');T.id='toast';T.setAttribute('role','status');document.body.append(T)}
+  T.innerHTML='';T.append(el('span',null,msg));if(undo){const b=el('button',null,ulab||'Annulla');b.onclick=()=>{T.classList.remove('on');undo()};T.append(b)}
   T.classList.add('on');clearTimeout(T._t);T._t=setTimeout(()=>T.classList.remove('on'),6000)}
 const KIND_L={book:'Agenda',project:'Progetto',folder:'Cartella',item:'Nota o attività'};
 function renderTrash(body){const top=el('div','dash-top');top.append(el('span','lbl','Gli elementi restano qui '+TRASH_DAYS+' giorni, poi vengono eliminati.'),el('span','grow'));
@@ -1858,6 +1859,35 @@ function updFS(){const on=fsOn();for(const b of document.querySelectorAll('.fs-b
   setTimeout(()=>{if(typeof resize==='function')resize()},150)}
 for(const b of document.querySelectorAll('.fs-b'))b.onclick=toggleFS;
 document.addEventListener('fullscreenchange',updFS);document.addEventListener('webkitfullscreenchange',updFS);updFS();
+// annulla e ripeti: progetti, attività, note, cartelle, agende, cestino e disposizione della dashboard
+// (la scrittura nelle pagine ha il suo annulla nella barra degli strumenti)
+var HI={u:[],r:[],cur:null,key:'',t:0,mute:false};
+function bookPool(){return books.concat(trash.filter(t=>t.kind==='book').map(t=>t.data))}
+function stSnap(){const asg={},tb=trash.filter(t=>t.kind==='book');for(const b of bookPool())asg[b.id]=b.pages.map(p=>p.asg?JSON.stringify(p.asg):null);
+  const meta=b=>Object.assign({},b),slim=b=>Object.assign({},b,{pages:0,fp:0});
+  return{p:JSON.stringify(projects),f:JSON.stringify(folders),t:JSON.stringify(trash.map(t=>t.kind==='book'?Object.assign({},t,{data:null,bid:t.data.id}):t)),
+    b:books.map(meta),tb:tb.map(t=>[t.tid,meta(t.data)]),bm:JSON.stringify(books.map(slim).concat(tb.map(t=>slim(t.data)))),asg,a:JSON.stringify(asg),d:JSON.stringify(dashCfg)}}
+const snapKey=s=>s.p+'|'+s.f+'|'+s.t+'|'+s.bm+'|'+s.a+'|'+s.d;
+function histRecord(){if(!HI||HI.mute)return;let s;try{s=stSnap()}catch(_){return}const k=snapKey(s);if(k===HI.key)return;const now=Date.now();
+  const ae=document.activeElement,typing=!!ae&&(ae.isContentEditable||ae.tagName==='TEXTAREA'||(ae.tagName==='INPUT'&&/^(text|search|)$/.test(ae.type||'')));
+  if(HI.cur&&!(typing&&now-HI.t<1200&&HI.u.length)){HI.u.push(HI.cur);if(HI.u.length>100)HI.u.shift()}
+  HI.t=now;HI.cur=s;HI.key=k;HI.r=[];updHist()}
+function histReset(){if(!HI)return;HI.u=[];HI.r=[];HI.cur=null;HI.key='';histRecord()}
+function histApply(s){HI.mute=true;const pages={};for(const b of bookPool())pages[b.id]=b.pages;
+  projects=JSON.parse(s.p);folders=JSON.parse(s.f);const tb=new Map(s.tb),cp=x=>Object.assign({},x,{pages:pages[x.id]||x.pages});
+  books=s.b.map(cp);trash=JSON.parse(s.t).map(t=>{if(t.kind!=='book')return t;const d=tb.get(t.tid);const c=Object.assign({},t,{data:d?cp(d):null});delete c.bid;return c}).filter(t=>t.kind!=='book'||t.data);
+  for(const b of bookPool()){const a=s.asg[b.id];if(a)b.pages.forEach((p,i)=>{if(i>=a.length)return;if(a[i])p.asg=JSON.parse(a[i]);else delete p.asg})}
+  dashCfg=JSON.parse(s.d);lsSet('orbita-dash3',dashCfg);bk=bk&&books.find(b=>b.id===bk.id)||null;save();HI.mute=false;HI.cur=s;HI.key=snapKey(s);updHist();
+  if(tsEl){const ids=tsEl._ids;tsEl.remove();tsEl=null;hideMenu();const pr=ids&&projects.find(p=>p.id===ids[0]),it=pr&&pr.items.find(i=>i.id===ids[1]);if(it){openTask(pr,it);return}}
+  if(view==='lib')renderLib();else if(view==='pages'){redraw();renderSide()}}
+function histUndo(){if(!HI.u.length)return;const s=HI.u.pop();HI.r.push(HI.cur);histApply(s);toast('Modifica annullata',histRedo,'Ripeti')}
+function histRedo(){if(!HI.r.length)return;const s=HI.r.pop();HI.u.push(HI.cur);histApply(s);toast('Modifica ripetuta',histUndo,'Annulla')}
+function updHist(){const u=document.getElementById('libUndo'),r=document.getElementById('libRedo');if(u)u.disabled=!HI.u.length;if(r)r.disabled=!HI.r.length}
+document.getElementById('libUndo').onclick=histUndo;document.getElementById('libRedo').onclick=histRedo;
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();if(k!=='z'&&k!=='y')return;
+  const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;e.preventDefault();const redo=k==='y'||e.shiftKey;
+  if(view==='pages'){document.getElementById(redo?'redo':'undo').click();return}redo?histRedo():histUndo()});
+histReset();
 
 }
 </script>
