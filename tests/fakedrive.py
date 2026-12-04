@@ -2,7 +2,7 @@ import json,re,time,itertools
 from urllib.parse import urlparse,parse_qs
 class Drive:
     def __init__(s):s.f={};s.n=itertools.count(1);s.t=0
-    def mod(s):s.t+=1;return '2026-12-04T00:00:%06dZ'%s.t
+    def mod(s):s.t+=1;return '2026-12-04T%02d:%02d:%02d.000Z'%(s.t//3600%24,s.t//60%60,s.t%60)
     def add(s,name,parents,mime='application/json',content=None,app=None):
         i='f%d'%next(s.n);s.f[i]=dict(id=i,name=name,parents=list(parents),mimeType=mime,trashed=False,content=content,appProperties=app,modifiedTime=s.mod());return s.f[i]
     def match(s,q,f):
@@ -15,7 +15,7 @@ class Drive:
         if m and m.group(1) not in f['name']:return False
         if "mimeType='application/vnd.google-apps.folder'" in q and f['mimeType']!='application/vnd.google-apps.folder':return False
         return True
-    def meta(s,f):return {k:v for k,v in f.items() if k!='content' and v is not None}
+    def meta(s,f):return {k:v for k,v in f.items() if k not in('content','perms') and v is not None}
     def handle(s,route,req):
         u=urlparse(req.url);qs={k:v[0] for k,v in parse_qs(u.query).items()};path=u.path;m=req.method
         def ok(o):route.fulfill(status=200,content_type='application/json',body=json.dumps(o))
@@ -23,12 +23,16 @@ class Drive:
         if path.startswith('/upload/drive/v3/files'):
             body=req.post_data;b=re.search(r'boundary=(\S+)',req.headers['content-type']).group(1)
             parts=[p for p in body.split('--'+b) if p.strip() and p.strip()!='--']
-            meta=json.loads(parts[0].split('\r\n\r\n',1)[1]);content=json.loads(parts[1].split('\r\n\r\n',1)[1])
+            meta=json.loads(parts[0].split('\r\n\r\n',1)[1]);raw=parts[1].split('\r\n\r\n',1)[1]
+            try:content=json.loads(raw)
+            except Exception:content=raw.rstrip('\r\n')
             fid=path.rsplit('/',1)[-1] if path!='/upload/drive/v3/files' else None
             if fid:
                 f=s.f[fid];f['content']=content;f['name']=meta.get('name',f['name']);f['modifiedTime']=s.mod()
                 if meta.get('appProperties'):f['appProperties']=meta['appProperties']
-            else:f=s.add(meta['name'],meta.get('parents',['root']),content=content,app=meta.get('appProperties'))
+            else:
+                ct=re.search(r'Content-Type: ([^\r\n]+)',parts[1]).group(1)
+                f=s.add(meta['name'],meta.get('parents',['root']),mime=meta.get('mimeType') or ct.split(';')[0],content=content,app=meta.get('appProperties'));f['size']=str(len(str(content)));f['webViewLink']='https://drive.google.com/file/d/'+f['id']
             return ok({'id':f['id'],'modifiedTime':f['modifiedTime']})
         if path=='/drive/v3/files' and m=='GET':
             q=qs.get('q','');L=[s.meta(f) for f in s.f.values() if s.match(q,f)]
@@ -37,6 +41,16 @@ class Drive:
             return ok({'files':L[:int(qs.get('pageSize','100'))]})
         if path=='/drive/v3/files' and m=='POST':
             meta=json.loads(req.post_data);f=s.add(meta['name'],meta.get('parents',['root']),mime=meta['mimeType']);return ok({'id':f['id']})
+        m2=re.match(r'/drive/v3/files/([^/]+)/permissions(?:/([^/]+))?$',path)
+        if m2:
+            f=s.f.get(m2.group(1));P=f.setdefault('perms',[{'id':'own','type':'user','role':'owner','emailAddress':'test@x.it','displayName':'Test'}])
+            if m=='GET':return ok({'permissions':P})
+            if m=='POST':d=json.loads(req.post_data);d['id']='p%d'%next(s.n);P.append(d);return ok({'id':d['id']})
+            pp=[x for x in P if x['id']==m2.group(2)]
+            if m=='DELETE':
+                for x in pp:P.remove(x)
+                return route.fulfill(status=204,body='')
+            if m=='PATCH':pp[0].update(json.loads(req.post_data));return ok({'id':pp[0]['id']})
         fid=path.rsplit('/',1)[-1];f=s.f.get(fid)
         if not f:return route.fulfill(status=404,body='{}')
         if m=='GET':

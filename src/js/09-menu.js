@@ -22,4 +22,4 @@ function renderPanel(){const P=document.getElementById('panel'),sec=secOf(libTab
     inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim()){const pr=newProject(inp.value.trim());projects.push(pr);save();goSec('p:'+pr.id)}};
     P.append(pItem('Cestino',trash.length||null,libTab==='t',()=>goSec('t')));const fb=el('button','pi add','+ Nuova cartella');fb.onclick=()=>{const n=newFolder('Nuova cartella',null);goSec('p');setTimeout(()=>{const x=document.querySelector('[data-fname="'+n.id+'"]');if(x)inlineName(x,n.name,v=>{n.name=v;save()})},60)};f.append(inp);P.append(f,fb);return}
   if(sec==='s'){P.append(el('h4',null,'Impostazioni'),pItem('Tema',null,libTab==='s',()=>goSec('s')));return}
-  P.append(el('h4',null,'Explorer'),el('p','lbl','In arrivo: le cartelle dei progetti e il tuo Drive, con viste come su Windows.'))}
+  exPanel(P)}

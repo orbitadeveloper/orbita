@@ -8,7 +8,7 @@ function markData(){const body=dataStr();if(lastBody===null){lastBody=body;retur
 function units(){const u={index:{app:'Orbita',v:2,owner:SY.owner,order:books.map(b=>b.id),projects,folders,trash:trash.map(t=>t.kind==='book'?Object.assign({},t,{data:null,bid:t.data.id}):t)}};
   for(const b of books)u['b:'+b.id]=b;for(const t of trash)if(t.kind==='book')u['b:'+t.data.id]=Object.assign({},t.data,{_trash:t.tid});return u}
 const stripU=o=>{const c=Object.assign({},o);delete c.updatedAt;return c};
-async function mkFolder(name,parent){let f=await findOne("name='"+name+"' and mimeType='application/vnd.google-apps.folder' and '"+(parent||'root')+"' in parents and trashed=false");
+async function mkFolder(name,parent){let f=await findOne("name='"+name.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"' and mimeType='application/vnd.google-apps.folder' and '"+(parent||'root')+"' in parents and trashed=false");
   if(!f)f=await (await gfetch(API+'/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:[parent||'root']})})).json();return f.id}
 async function findOne(q){const j=await (await gfetch(API+'/files?'+qs({q,fields:'files(id,modifiedTime)',spaces:'drive',pageSize:1}))).json();return j.files&&j.files[0]||null}
 function mpBody(meta,obj){const b='orbita'+Date.now()+Math.random().toString(36).slice(2);return{b,body:'--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(obj)+'\r\n--'+b+'--'}}

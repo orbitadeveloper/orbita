@@ -135,9 +135,42 @@ def t_ricerca(b):
     check('ricerca: nota evidenziata nel progetto',pg.locator('.it.hit').count()==1)
     check('ricerca: nessun errore',not pg.errs,pg.errs);c.close()
 
+def t_explorer(b):
+    D_=Drive();c,pg=page(b,D_);wait_sync(pg)
+    E(pg,"(()=>{const pr=newProject('Cliente Rossi');projects.push(pr);save()})()");E(pg,"goSec('p:'+projects[0].id)");pg.wait_for_timeout(200)
+    pg.click('text=File su Drive');pg.wait_for_timeout(700)
+    check('explorer: cartella del progetto creata in Orbita/Progetti',any(t.endswith('Progetti/Cliente Rossi') for t in D_.tree()),D_.tree())
+    with pg.expect_file_chooser() as fc:
+        pg.click('text=+ Nuovo');pg.wait_for_timeout(100);pg.click('.mpop >> text=Carica file…')
+    fc.value.set_files([{'name':'preventivo.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 prova'},{'name':'foto cantiere.jpg','mimeType':'image/jpeg','buffer':b'jpgdata'}]);pg.wait_for_timeout(900)
+    check('explorer: caricamento di due file',pg.locator('.ex-it').count()==2,pg.locator('.ex-it').count())
+    pg.once('dialog',lambda d:d.accept('Disegni'));pg.click('text=+ Nuovo');pg.wait_for_timeout(100);pg.click('.mpop >> text=Cartella');pg.wait_for_timeout(700)
+    check('explorer: nuova cartella, mostrata per prima',pg.locator('.ex-it').count()==3 and 'Disegni' in pg.locator('.ex-it').first.inner_text())
+    for v in ['xl','l','m','s','list','tiles','content','details']:
+        E(pg,"EX.view='%s';renderLib()"%v);pg.wait_for_timeout(120);pg.screenshot(path='/tmp/ex_%s.png'%v)
+    check('explorer: tutte le viste senza errori',not pg.errs,pg.errs)
+    pg.locator('.ex-it',has_text='preventivo.pdf').click();pg.wait_for_timeout(150)
+    check('explorer: selezione e riquadro anteprima',pg.locator('.ex-side >> text=preventivo.pdf').count()>=1)
+    pg.screenshot(path='/tmp/ex_sel.png')
+    pg.locator('.ex-acts >> text=Condividi').click();pg.wait_for_timeout(300)
+    pg.fill('.ex-share input[type=email]','mario@esempio.it');pg.locator('.ex-share >> text=Invia').click();pg.wait_for_timeout(400)
+    pg.select_option('.ex-share .fld:nth-of-type(2) select','reader');pg.wait_for_timeout(400);pg.screenshot(path='/tmp/ex_share.png')
+    f=[x for x in D_.f.values() if x['name']=='preventivo.pdf'][0];P=f.get('perms',[])
+    check('explorer: condivisione con email e link',any(p.get('emailAddress')=='mario@esempio.it' for p in P) and any(p.get('type')=='anyone' for p in P),P)
+    pg.locator('.ex-share >> text=Fatto').click();pg.wait_for_timeout(150)
+    pg.once('dialog',lambda d:d.accept('preventivo v2.pdf'));pg.locator('.ex-acts >> text=Rinomina').click();pg.wait_for_timeout(600)
+    check('explorer: rinomina',any(x['name']=='preventivo v2.pdf' for x in D_.f.values()))
+    pg.locator('.ex-it',has_text='Disegni').dblclick();pg.wait_for_timeout(600)
+    check('explorer: apre una sottocartella con percorso',pg.locator('.ex-path').inner_text().count('›')>=2 and pg.locator('.ex-it').count()==0,pg.locator('.ex-path').inner_text())
+    pg.keyboard.press('Backspace');pg.wait_for_timeout(600)
+    check('explorer: Backspace torna su',pg.locator('.ex-it').count()==3)
+    pg.locator('.ex-it',has_text='foto cantiere').click();d=pg.locator('.ex-acts >> text=Elimina');d.click();d=pg.locator('.ex-acts >> text=Tocca ancora');d.click();pg.wait_for_timeout(700)
+    check('explorer: elimina nel cestino di Drive',[x['trashed'] for x in D_.f.values() if x['name']=='foto cantiere.jpg']==[True] and pg.locator('.ex-it').count()==2)
+    check('explorer: nessun errore',not pg.errs,pg.errs);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    for t in (t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca):
+    for t in (t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer):
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))
     b.close()
