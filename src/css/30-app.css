@@ -475,12 +475,8 @@ body:not([data-view=pages]) .bar,body:not([data-view=pages]) .stat,body:not([dat
 @keyframes rowIn{0%{opacity:0;transform:translateY(-8px);background:var(--vio2)}60%{opacity:1;transform:none;background:var(--vio2)}}
 html:not(.no-anim) .sheet-bg:not([hidden]){animation:bgIn .2s ease-out}
 html:not(.no-anim) .sheet-bg:not([hidden])>:is(.sheet,.tsheet,.srch){animation:popIn .3s cubic-bezier(.2,.9,.25,1.12)}
-html:not(.no-anim) .sheet-bg.closing{animation:bgOut .17s ease-in forwards;pointer-events:none}
-html:not(.no-anim) .sheet-bg.closing>*{animation:popOut .17s ease-in forwards}
 html:not(.no-anim) .pop.show{animation:menuIn .16s ease-out;transform-origin:top}
-html:not(.no-anim) .pop.closing{animation:menuOut .12s ease-in forwards;pointer-events:none}
 html:not(.no-anim) .panel:not([hidden]){animation:panelIn .22s cubic-bezier(.2,.8,.2,1)}
-html:not(.no-anim) .panel.closing{animation:panelOut .16s ease-in forwards}
 html:not(.no-anim) #libBody.enter>*{animation:secIn .32s cubic-bezier(.2,.8,.2,1) both}
 html:not(.no-anim) #libBody.enter>:nth-child(2){animation-delay:.04s}html:not(.no-anim) #libBody.enter>:nth-child(3){animation-delay:.08s}html:not(.no-anim) #libBody.enter>:nth-child(n+4){animation-delay:.12s}
 html:not(.no-anim) #libBody.enter .dash2 .wd{animation:itIn .38s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*35ms + 60ms)}
@@ -506,12 +502,8 @@ html:not(.no-anim) .toast.on{transition:transform .28s cubic-bezier(.2,.9,.25,1.
 html.anim-holo:not(.no-anim) .sheet-bg:not([hidden]){animation:hBg .25s ease-out}
 html.anim-holo:not(.no-anim) .sheet-bg:not([hidden])>:is(.sheet,.tsheet,.srch){position:relative;animation:hIn .5s cubic-bezier(.2,.8,.2,1)}
 html.anim-holo:not(.no-anim) .sheet-bg:not([hidden])>:is(.sheet,.tsheet,.srch)::after{content:'';position:absolute;left:0;right:0;height:2px;background:var(--vio);box-shadow:0 0 14px 2px var(--vio);pointer-events:none;z-index:5;animation:hScan .6s .18s ease-in-out both}
-html.anim-holo:not(.no-anim) .sheet-bg.closing{animation:bgOut .26s ease-in forwards}
-html.anim-holo:not(.no-anim) .sheet-bg.closing>*{animation:hOut .26s ease-in forwards}
 html.anim-holo:not(.no-anim) .pop.show{animation:hMenu .26s ease-out}
-html.anim-holo:not(.no-anim) .pop.closing{animation:hMenuOut .18s ease-in forwards}
 html.anim-holo:not(.no-anim) .panel:not([hidden]){animation:hPanel .34s cubic-bezier(.2,.8,.2,1)}
-html.anim-holo:not(.no-anim) .panel.closing{animation:hPanelOut .24s ease-in forwards}
 html.anim-holo:not(.no-anim) #libBody{position:relative}
 html.anim-holo:not(.no-anim) #libBody.enter::before{content:'';position:absolute;left:-20px;right:-20px;height:2px;background:linear-gradient(90deg,transparent,var(--vio) 20%,var(--vio) 80%,transparent);box-shadow:0 0 16px 2px var(--vio);z-index:3;pointer-events:none;animation:hScan .75s ease-in-out both}
 html.anim-holo:not(.no-anim) #libBody.enter>*{animation:hItem .5s ease-out both}
@@ -520,3 +512,4 @@ html.anim-holo:not(.no-anim) #libBody.enter .dash2 .wd{animation:hItem .55s ease
 html.anim-holo:not(.no-anim) .ex-main.enter .ex-it{animation:hItem .38s ease-out both;animation-delay:calc(var(--i,0)*22ms)}
 html.anim-holo:not(.no-anim) .row-in{animation:hRow .8s ease-out}
 html.anim-holo:not(.no-anim) .toast.on{animation:hMenu .3s ease-out}
+.closing{pointer-events:none}

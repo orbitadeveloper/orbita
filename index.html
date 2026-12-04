@@ -548,12 +548,8 @@ body:not([data-view=pages]) .bar,body:not([data-view=pages]) .stat,body:not([dat
 @keyframes rowIn{0%{opacity:0;transform:translateY(-8px);background:var(--vio2)}60%{opacity:1;transform:none;background:var(--vio2)}}
 html:not(.no-anim) .sheet-bg:not([hidden]){animation:bgIn .2s ease-out}
 html:not(.no-anim) .sheet-bg:not([hidden])>:is(.sheet,.tsheet,.srch){animation:popIn .3s cubic-bezier(.2,.9,.25,1.12)}
-html:not(.no-anim) .sheet-bg.closing{animation:bgOut .17s ease-in forwards;pointer-events:none}
-html:not(.no-anim) .sheet-bg.closing>*{animation:popOut .17s ease-in forwards}
 html:not(.no-anim) .pop.show{animation:menuIn .16s ease-out;transform-origin:top}
-html:not(.no-anim) .pop.closing{animation:menuOut .12s ease-in forwards;pointer-events:none}
 html:not(.no-anim) .panel:not([hidden]){animation:panelIn .22s cubic-bezier(.2,.8,.2,1)}
-html:not(.no-anim) .panel.closing{animation:panelOut .16s ease-in forwards}
 html:not(.no-anim) #libBody.enter>*{animation:secIn .32s cubic-bezier(.2,.8,.2,1) both}
 html:not(.no-anim) #libBody.enter>:nth-child(2){animation-delay:.04s}html:not(.no-anim) #libBody.enter>:nth-child(3){animation-delay:.08s}html:not(.no-anim) #libBody.enter>:nth-child(n+4){animation-delay:.12s}
 html:not(.no-anim) #libBody.enter .dash2 .wd{animation:itIn .38s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*35ms + 60ms)}
@@ -579,12 +575,8 @@ html:not(.no-anim) .toast.on{transition:transform .28s cubic-bezier(.2,.9,.25,1.
 html.anim-holo:not(.no-anim) .sheet-bg:not([hidden]){animation:hBg .25s ease-out}
 html.anim-holo:not(.no-anim) .sheet-bg:not([hidden])>:is(.sheet,.tsheet,.srch){position:relative;animation:hIn .5s cubic-bezier(.2,.8,.2,1)}
 html.anim-holo:not(.no-anim) .sheet-bg:not([hidden])>:is(.sheet,.tsheet,.srch)::after{content:'';position:absolute;left:0;right:0;height:2px;background:var(--vio);box-shadow:0 0 14px 2px var(--vio);pointer-events:none;z-index:5;animation:hScan .6s .18s ease-in-out both}
-html.anim-holo:not(.no-anim) .sheet-bg.closing{animation:bgOut .26s ease-in forwards}
-html.anim-holo:not(.no-anim) .sheet-bg.closing>*{animation:hOut .26s ease-in forwards}
 html.anim-holo:not(.no-anim) .pop.show{animation:hMenu .26s ease-out}
-html.anim-holo:not(.no-anim) .pop.closing{animation:hMenuOut .18s ease-in forwards}
 html.anim-holo:not(.no-anim) .panel:not([hidden]){animation:hPanel .34s cubic-bezier(.2,.8,.2,1)}
-html.anim-holo:not(.no-anim) .panel.closing{animation:hPanelOut .24s ease-in forwards}
 html.anim-holo:not(.no-anim) #libBody{position:relative}
 html.anim-holo:not(.no-anim) #libBody.enter::before{content:'';position:absolute;left:-20px;right:-20px;height:2px;background:linear-gradient(90deg,transparent,var(--vio) 20%,var(--vio) 80%,transparent);box-shadow:0 0 16px 2px var(--vio);z-index:3;pointer-events:none;animation:hScan .75s ease-in-out both}
 html.anim-holo:not(.no-anim) #libBody.enter>*{animation:hItem .5s ease-out both}
@@ -593,6 +585,7 @@ html.anim-holo:not(.no-anim) #libBody.enter .dash2 .wd{animation:hItem .55s ease
 html.anim-holo:not(.no-anim) .ex-main.enter .ex-it{animation:hItem .38s ease-out both;animation-delay:calc(var(--i,0)*22ms)}
 html.anim-holo:not(.no-anim) .row-in{animation:hRow .8s ease-out}
 html.anim-holo:not(.no-anim) .toast.on{animation:hMenu .3s ease-out}
+.closing{pointer-events:none}
 </style>
 </head>
 <body>
@@ -1667,9 +1660,9 @@ function newItem(pr,type,text,status){const it=freshItem({id:'i'+Date.now().toSt
   if(type==='attivita')it.status=status||sts(pr)[0].id;pr.items.unshift(it);save();return it}
 // menu a comparsa
 const mPop=document.getElementById('mPop');
-function showMenu(anchor,build){clearTimeout(mPop._hT);mPop._hT=0;mPop.classList.remove('show','closing');void mPop.offsetWidth;mPop.innerHTML='';build(mPop);mPop.classList.add('show');const r=anchor.getBoundingClientRect(),m=mPop.getBoundingClientRect();
+function showMenu(anchor,build){mPop._hT=0;mPop.getAnimations&&mPop.getAnimations().forEach(a=>a.cancel());mPop.classList.remove('show','closing');void mPop.offsetWidth;mPop.innerHTML='';build(mPop);mPop.classList.add('show');const r=anchor.getBoundingClientRect(),m=mPop.getBoundingClientRect();
   mPop.style.left=Math.max(8,Math.min(innerWidth-m.width-8,r.left))+'px';mPop.style.top=(r.bottom+m.height+8>innerHeight?Math.max(8,r.top-m.height-6):r.bottom+6)+'px'}
-function hideMenu(){if(!mPop.classList.contains('show')||mPop._hT)return;if(!animOn()){mPop.classList.remove('show');return}mPop.classList.add('closing');mPop._hT=setTimeout(()=>{mPop._hT=0;mPop.classList.remove('show','closing')},animMode()==='holo'?180:120)}
+function hideMenu(){if(!mPop.classList.contains('show')||mPop._hT)return;if(!animOn()){mPop.classList.remove('show');return}mPop._hT=1;animOut(mPop,()=>{if(mPop._hT===1){mPop._hT=0;mPop.classList.remove('show')}})}
 document.addEventListener('pointerdown',e=>{if(mPop.classList.contains('show')&&!mPop.contains(e.target))hideMenu()},true);
 function mItem(label,fn,opt){const b=el('button','b mi'+(opt&&opt.on?' on':''));if(opt&&opt.dot){const d=el('span','pdot');d.style.background=opt.dot;b.append(d)}if(opt&&opt.node)b.append(opt.node);b.append(el('span',null,label));if(opt&&opt.color)b.style.color=opt.color;b.onclick=()=>{fn(b)};return b}
 function statusMenu(a,pr,it,upd){showMenu(a,m=>{for(const s of sts(pr))m.append(mItem(s.name,()=>{if(upd)flipTo(pr,it,()=>{it.status=s.id});else{it.status=s.id;hideMenu();save();renderLib()}},{dot:s.color,on:it.status===s.id}));
@@ -1918,13 +1911,15 @@ applyTheme(lsGet('orbita-tema','orbita'));
 function themePrev(t){const p=el('div','thp');p.style.background=t.c[0];p.style.border='1px solid '+t.c[4];const r=el('i');r.style.background=t.c[1];r.style.border='1px solid '+t.c[4];
   const col=el('div'),h=el('b');h.style.background=t.c[3];h.style.width='55%';h.style.opacity='.85';const box=el('span');box.style.background=t.c[1];box.style.border='1px solid '+t.c[4];
   [40,70,30,90,55].forEach((v,i)=>{const e=el('em');e.style.height=v+'%';e.style.background=i===3?t.c[2]:(t.k||t.c[2]);if(i!==3)e.style.opacity='.75';box.append(e)});col.append(h,box);p.append(r,col);return p}
-function renderSettings(body){const cur=lsGet('orbita-tema','orbita');body.append(el('h3','year first','Tema'),el('p',null,'Le pagine delle agende restano sempre bianche, per leggere bene l’inchiostro.'));
+function renderSettings(body){const cur=lsGet('orbita-tema','orbita');
+  body.append(el('h3','year first','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 04/12/2026 12:21'),el('span','grow'));
+  const up=el('button','b sm','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};ap.append(up);body.append(ap);
+body.append(el('h3','year','Tema'),el('p',null,'Le pagine delle agende restano sempre bianche, per leggere bene l’inchiostro.'));
   const g=el('div','thg');for(const t of THEMES){const c=el('button','thc'+(t.id===cur?' on':''));c.append(themePrev(t),el('strong',null,t.n),el('small',null,t.d));
     c.onclick=()=>{lsSet('orbita-tema',t.id);applyTheme(t.id);renderLib()};g.append(c)}body.append(g);
   body.append(el('h3','year','Animazioni'));const an=el('div','dash-top');an.append(el('span','lbl','Aperture e chiusure di finestre e menu, cambio sezione, sfoglio delle pagine.'),el('span','grow'));
   for(const[k,l]of[['holo','Olografiche (HUD)'],['classic','Classiche'],[false,'Spente']]){const b=el('button','b sm'+((k===false?'off':k)===animMode()?' pri':''),l);b.onclick=()=>{lsSet('orbita-anim',k);applyAnimPref();secAnim=true;renderLib()};an.append(b)}body.append(an);
-  body.append(el('h3','year','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 04/12/2026 12:13'),el('span','grow'));
-  const up=el('button','b sm','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};ap.append(up);body.append(ap)}
+}
 // cestino: ciò che elimini resta qui 30 giorni
 const TRASH_DAYS=30;
 function toTrash(kind,data,title,ctx){const t={tid:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,title:title||'',at:Date.now(),data,ctx:ctx||{}};trash.unshift(t);toast((kind==='book'?'Agenda':kind==='project'?'Progetto':kind==='folder'?'Cartella':'Elemento')+' spostato nel cestino',()=>{restoreTrash(t);renderLib()});return t}
@@ -2226,7 +2221,15 @@ function decodeText(n){if(!n||n.childNodes.length!==1||n.firstChild.nodeType!==3
 applyAnimPref();
 function freshItem(it){freshIds.add(it.id);return it}
 function markFresh(n,id){if(freshIds.has(id)){freshIds.delete(id);if(animOn())n.classList.add('row-in')}}
-function animOut(n,fn,ms){if(!n||!animOn()){fn&&fn();return}n.classList.add('closing');setTimeout(()=>{n.classList.remove('closing');fn&&fn()},(ms||170)+(animMode()==='holo'?90:0))}
+// chiusura animata con Web Animations (non dipende dall'ordine delle regole CSS)
+function animOut(n,fn,ms){if(!n||!animOn()||!n.animate){fn&&fn();return}const holo=animMode()==='holo',D=holo?260:180;n.classList.add('closing');
+  const K={dlg:holo?[{clipPath:'inset(0 0 0 0)',filter:'none',opacity:1},{clipPath:'inset(49.6% 0 49.6% 0)',filter:'brightness(2.6)',opacity:1,offset:.45},{clipPath:'inset(49.6% 50% 49.6% 50%)',filter:'brightness(3)',opacity:0}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(10px) scale(.97)'}],
+    side:holo?[{clipPath:'inset(0 0 0 0)',opacity:1,filter:'none'},{clipPath:'inset(0 100% 0 0)',opacity:.3,filter:'brightness(2)'}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateX(-16px)'}],
+    menu:holo?[{clipPath:'inset(0 0 0 0)',opacity:1},{opacity:.4,offset:.4},{opacity:1,offset:.55},{clipPath:'inset(0 0 100% 0)',opacity:0,filter:'brightness(2)'}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-4px) scale(.98)'}]};
+  const o={duration:D,easing:'ease-in',fill:'forwards'},anims=[];
+  if(n.classList.contains('sheet-bg')){anims.push(n.animate([{opacity:1},{opacity:0}],o));const d=n.firstElementChild;if(d)anims.push(d.animate(K.dlg,o))}
+  else if(n.classList.contains('panel'))anims.push(n.animate(K.side,o));else anims.push(n.animate(K.menu,{...o,duration:holo?180:120}));
+  setTimeout(()=>{n.classList.remove('closing');fn&&fn();for(const a of anims)try{a.cancel()}catch(_){}},(holo?260:180)+10)}
 function secEnter(){if(!secAnim)return;secAnim=false;if(!animOn())return;const b=document.getElementById('libBody');b.classList.remove('enter');void b.offsetWidth;b.classList.add('enter');clearTimeout(b._et);b._et=setTimeout(()=>b.classList.remove('enter'),1100);if(animMode()==='holo')decodeText(document.querySelector('.lib-h h1'))}
 function viewEnter(v,prev){if(!animOn()||v===prev)return;if(animMode()==='holo'){const n=v==='lib'?libEl:v==='cover'?coverEl:stage;n.animate([{clipPath:'inset(50% 0 50% 0)',filter:'brightness(2)',opacity:0},{clipPath:'inset(49.6% 0 49.6% 0)',filter:'brightness(2)',opacity:1,offset:.3},{clipPath:'inset(0 0 0 0)',filter:'brightness(1.3)',offset:.75},{clipPath:'inset(0 0 0 0)',filter:'none',opacity:1}],{duration:540,easing:'cubic-bezier(.2,.8,.2,1)'});return}const o={duration:260,easing:'cubic-bezier(.2,.8,.2,1)'};
   if(v==='lib')libEl.animate([{opacity:0,transform:'scale(.985)'},{opacity:1,transform:'none'}],o);
