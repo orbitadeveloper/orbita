@@ -25,7 +25,13 @@ async function projFolder(pr){if(pr.dfid){try{const m=await (await gfetch(API+'/
   const root=await exProgRoot();pr.dfid=await mkFolder(pr.name,root);save();return pr.dfid}
 function exGo(loc,push){if(push!==false&&EXS.loc){EXS.hist.push(EXS.loc);EXS.fwd=[]}EXS.loc=loc;EXS.sel=new Set();EXS.q='';if(libTab!=='x'){libTab='x';lsSet('orbita-sezione','x')}exLoad()}
 function exOpenProject(pr){libTab='x';exGo({root:'progetti',pr:pr.id,name:pr.name});}
-async function exLoad(){const L=EXS.loc;if(!L){renderLib();return}EXS.load=true;EXS.err=null;EXS.items=[];renderLib();const my=L;
+const EXC=new Map(),exKey=L=>L?(L.id||(L.root+(L.pr?':'+L.pr:''))):'';
+let exSlowT=0;
+function exBusy(on){EXS.busy=on;clearTimeout(exSlowT);EXS.slow=false;if(on)exSlowT=setTimeout(()=>{EXS.slow=true;exPaintBusy()},6000);exPaintBusy()}
+function exPaintBusy(){const m=document.querySelector('.ex-main'),r=document.querySelector('.ex-rf'),st=document.querySelector('.ex-st');if(m)m.classList.toggle('busy',!!EXS.busy);if(r)r.classList.toggle('spin',!!EXS.busy);
+  const n=document.querySelector('.ex-wait');if(n)n.textContent=EXS.slow?'Drive risponde lentamente, attendi ancora un momento…':'Carico i file da Drive…';if(st&&EXS.busy&&EXS.items.length)st.dataset.busy='Aggiorno…';else if(st)delete st.dataset.busy}
+async function exPrefetch(items){for(const f of items.filter(f=>f.mimeType===FOLDER).slice(0,8)){if(EXC.has(f.id))continue;try{EXC.set(f.id,await exList("'"+f.id+"' in parents and trashed=false"))}catch(_){return}}}
+async function exLoad(){const L=EXS.loc;if(!L){renderLib();return}const k0=exKey(L),c0=EXC.get(k0)||(L.id&&EXC.get(L.id));EXS.err=null;EXS.items=c0||[];EXS.load=!c0;exBusy(true);renderLib();const my=L;
   try{if(!tok)throw new Error('token');let items=[],path=[];
     if(L.id){items=await exList("'"+L.id+"' in parents and trashed=false");path=L.path||[]}
     else if(L.root==='progetti'&&L.pr){const pr=projects.find(p=>p.id===L.pr);if(!pr)throw new Error('progetto');const id=await projFolder(pr);EXS.loc=Object.assign({},L,{id,path:[{root:'progetti',name:ROOTS.progetti}]});exLoad();return}
@@ -34,8 +40,8 @@ async function exLoad(){const L=EXS.loc;if(!L){renderLib();return}EXS.load=true;
     else if(L.root==='recent')items=(await exList("trashed=false and mimeType!='"+FOLDER+"'",'modifiedTime desc')).slice(0,100);
     else if(L.root==='starred')items=await exList('starred=true and trashed=false');
     else if(L.root==='shared')items=await exList('sharedWithMe=true and trashed=false');
-    if(EXS.loc!==my&&!(EXS.loc&&EXS.loc.id===my.id))return;EXS.items=items}
-  catch(e){EXS.err=String(e.message).match(/token|401/)?'login':'rete'}EXS.load=false;if(libTab==='x'&&view==='lib')renderLib()}
+    if(EXS.loc!==my&&!(EXS.loc&&EXS.loc.id===my.id))return;EXS.items=items;EXC.set(exKey(EXS.loc),items);if(EXS.loc.id)EXC.set(EXS.loc.id,items);setTimeout(()=>exPrefetch(items),300)}
+  catch(e){if(!EXS.items.length)EXS.err=String(e.message).match(/token|401/)?'login':'rete';else toast('Non riesco ad aggiornare da Drive: mostro l’ultima versione')}EXS.load=false;exBusy(false);if(libTab==='x'&&view==='lib')renderLib()}
 const curFolderId=()=>EXS.loc&&(EXS.loc.id||EXS.loc.fid||(EXS.loc.root==='root'?'root':null));
 function exSorted(){const k=EX.sort,s=EX.asc?1:-1,q=normMap(EXS.q).n;let a=EXS.items.slice();if(q)a=a.filter(f=>normMap(f.name).n.includes(q));
   return a.sort((x,y)=>{const fx=x.mimeType===FOLDER,fy=y.mimeType===FOLDER;if(fx!==fy&&EXS.loc.root!=='recent')return fx?-1:1;
@@ -53,7 +59,8 @@ function renderExplorer(body,h1){h1.textContent='Explorer';if(!EXS.loc)EXS.loc={
   if(!tok){body.append(el('p','empty','Per vedere i file collegati a Google: tocca lo stato del salvataggio in alto e accedi con Google.'));return}
   // barra comandi
   const tb=el('div','ex-tb'),ic=(d,lab,fn,dis)=>{const b=el('button','b ex-i');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>';b.setAttribute('aria-label',lab);b.title=lab;b.disabled=!!dis;b.onclick=fn;return b};
-  tb.append(ic('M15 5l-7 7 7 7','Indietro',exBack,!EXS.hist.length),ic('M9 5l7 7-7 7','Avanti',exFwd,!EXS.fwd.length),ic('M12 19V5M5 12l7-7 7 7','Cartella superiore',exUp,!(EXS.loc.path&&EXS.loc.path.length)),ic('M20 12a8 8 0 11-2.3-5.6M20 4v5h-5','Aggiorna',exLoad));
+  const rf=ic('M20 12a8 8 0 11-2.3-5.6M20 4v5h-5','Aggiorna',exLoad);rf.classList.add('ex-rf');
+  tb.append(ic('M15 5l-7 7 7 7','Indietro',exBack,!EXS.hist.length),ic('M9 5l7 7-7 7','Avanti',exFwd,!EXS.fwd.length),ic('M12 19V5M5 12l7-7 7 7','Cartella superiore',exUp,!(EXS.loc.path&&EXS.loc.path.length)),rf);
   const crumbs=el('div','ex-path');for(const p of EXS.loc.path||[]){const b=el('button','ex-c',p.name||ROOTS[p.root]);b.onclick=()=>{const i=EXS.loc.path.indexOf(p);exGo(Object.assign({},p,{path:EXS.loc.path.slice(0,i)}))};crumbs.append(b,el('span','ex-sep','›'))}crumbs.append(el('b','ex-c on',exTitle()));
   const sf=el('input','ex-q');sf.type='search';sf.placeholder='Cerca in '+exTitle();sf.value=EXS.q;sf.oninput=()=>{EXS.q=sf.value;drawFiles()};tb.append(crumbs,sf);body.append(tb);
   const cmd=el('div','ex-cmd'),fid=curFolderId();
@@ -77,9 +84,9 @@ function renderExplorer(body,h1){h1.textContent='Explorer';if(!EXS.loc)EXS.loc={
     row('Tipo',tn);row('Dimensione',fsize(f.size));row('Modificato',fdate(f.modifiedTime));row('Creato',EX.det?fdate(f.createdTime):'');row('Proprietario',f.owners&&f.owners[0]&&f.owners[0].displayName);row('Ultima modifica di',EX.det&&f.lastModifyingUser&&f.lastModifyingUser.displayName);row('Condiviso',f.shared?'Sì':'');side.append(dl);
     const bx=el('div','ex-sa'),o=el('button','b sm pri','Apri');o.onclick=()=>exOpen(f);const sh=el('button','b sm','Condividi');sh.onclick=()=>exShare([f]);bx.append(o,sh);side.append(bx)}
   function drawFiles(){main.innerHTML='';drawActs();if(EX.prev||EX.det)drawSide();
-    if(EXS.load){main.append(el('p','empty ex-msg','Carico i file…'));st.textContent='';return}
+    main.append(el('div','ex-prog'));if(EXS.load){const w=el('div','ex-skel');w.append(el('p','ex-wait','Carico i file da Drive…'));for(let i=0;i<7;i++){const r=el('div','sk-r');r.append(el('span','sk-i'),el('span','sk-t'));r.lastChild.style.width=(40+((i*37)%45))+'%';w.append(r)}main.append(w);st.textContent='';exPaintBusy();return}
     if(EXS.err){main.append(el('p','empty ex-msg',EXS.err==='login'?'Accesso a Google scaduto: tocca “Riconnetti Google” in alto.':'Non riesco a leggere Drive. Controlla la connessione e tocca Aggiorna.'));return}
-    const list=exSorted();st.textContent=list.length+(list.length===1?' elemento':' elementi')+(EXS.sel.size?' · '+EXS.sel.size+' selezionati':'');
+    setTimeout(exPaintBusy,0);const list=exSorted();st.textContent=list.length+(list.length===1?' elemento':' elementi')+(EXS.sel.size?' · '+EXS.sel.size+' selezionati':'');
     if(!list.length){main.append(el('p','empty ex-msg',EXS.q?'Nessun file corrisponde.':'Cartella vuota. Trascina qui dei file o usa “+ Nuovo”.'));return}
     const V=EX.view,px={xl:180,l:96,m:56,s:18,list:18,details:18,tiles:44,content:40}[V];
     if(V==='details'){const t=el('div','ex-dt'),hd=el('div','ex-dr ex-dh');for(const[k,l]of[['name','Nome'],['date','Ultima modifica'],['type','Tipo'],['size','Dimensione']]){const b=el('button',null,l+(EX.sort===k?(EX.asc?' ▲':' ▼'):''));b.onclick=()=>{if(EX.sort===k)EX.asc=!EX.asc;else{EX.sort=k;EX.asc=true}exSave();drawFiles()};hd.append(b)}t.append(hd);
