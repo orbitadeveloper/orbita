@@ -29,7 +29,7 @@ async function exLoad(){const L=EXS.loc;if(!L){renderLib();return}EXS.load=true;
   try{if(!tok)throw new Error('token');let items=[],path=[];
     if(L.id){items=await exList("'"+L.id+"' in parents and trashed=false");path=L.path||[]}
     else if(L.root==='progetti'&&L.pr){const pr=projects.find(p=>p.id===L.pr);if(!pr)throw new Error('progetto');const id=await projFolder(pr);EXS.loc=Object.assign({},L,{id,path:[{root:'progetti',name:ROOTS.progetti}]});exLoad();return}
-    else if(L.root==='progetti'){const id=await exProgRoot();items=await exList("'"+id+"' in parents and trashed=false");EXS.loc.fid=id}
+    else if(L.root==='progetti'){const id=await exProgRoot();for(const pr of projects)if(!pr.dfid)try{await projFolder(pr)}catch(_){}items=await exList("'"+id+"' in parents and trashed=false");EXS.loc.fid=id}
     else if(L.root==='root')items=await exList("'root' in parents and trashed=false");
     else if(L.root==='recent')items=(await exList("trashed=false and mimeType!='"+FOLDER+"'",'modifiedTime desc')).slice(0,100);
     else if(L.root==='starred')items=await exList('starred=true and trashed=false');

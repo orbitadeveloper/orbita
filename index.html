@@ -1856,7 +1856,7 @@ function themePrev(t){const p=el('div','thp');p.style.background=t.c[0];p.style.
 function renderSettings(body){const cur=lsGet('orbita-tema','orbita');body.append(el('h3','year first','Tema'),el('p',null,'Le pagine delle agende restano sempre bianche, per leggere bene l’inchiostro.'));
   const g=el('div','thg');for(const t of THEMES){const c=el('button','thc'+(t.id===cur?' on':''));c.append(themePrev(t),el('strong',null,t.n),el('small',null,t.d));
     c.onclick=()=>{lsSet('orbita-tema',t.id);applyTheme(t.id);renderLib()};g.append(c)}body.append(g);
-  body.append(el('h3','year','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 04/12/2026 02:15'),el('span','grow'));
+  body.append(el('h3','year','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 04/12/2026 02:21'),el('span','grow'));
   const up=el('button','b sm','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};ap.append(up);body.append(ap)}
 // cestino: ciò che elimini resta qui 30 giorni
 const TRASH_DAYS=30;
@@ -2033,7 +2033,7 @@ async function exLoad(){const L=EXS.loc;if(!L){renderLib();return}EXS.load=true;
   try{if(!tok)throw new Error('token');let items=[],path=[];
     if(L.id){items=await exList("'"+L.id+"' in parents and trashed=false");path=L.path||[]}
     else if(L.root==='progetti'&&L.pr){const pr=projects.find(p=>p.id===L.pr);if(!pr)throw new Error('progetto');const id=await projFolder(pr);EXS.loc=Object.assign({},L,{id,path:[{root:'progetti',name:ROOTS.progetti}]});exLoad();return}
-    else if(L.root==='progetti'){const id=await exProgRoot();items=await exList("'"+id+"' in parents and trashed=false");EXS.loc.fid=id}
+    else if(L.root==='progetti'){const id=await exProgRoot();for(const pr of projects)if(!pr.dfid)try{await projFolder(pr)}catch(_){}items=await exList("'"+id+"' in parents and trashed=false");EXS.loc.fid=id}
     else if(L.root==='root')items=await exList("'root' in parents and trashed=false");
     else if(L.root==='recent')items=(await exList("trashed=false and mimeType!='"+FOLDER+"'",'modifiedTime desc')).slice(0,100);
     else if(L.root==='starred')items=await exList('starred=true and trashed=false');
