@@ -110,7 +110,7 @@ document.getElementById('stAdd').onclick=()=>{sts(stPr).push({id:'s'+Date.now().
 document.getElementById('stDone').onclick=()=>{stDlg.hidden=true;renderLib()};
 stDlg.addEventListener('click',e=>{if(e.target===stDlg){stDlg.hidden=true;renderLib()}});
 // note
-function noteCard(pr,it){const c=el('div','it tx');
+function noteCard(pr,it){const c=el('div','it tx');c.dataset.iid=it.id;
   const dh=el('span','dh nh','⠿ trascina su un’attività');dh.setAttribute('aria-label','Trascina la nota su un’attività');dh.onpointerdown=e=>dragTo(e,(it.text||'Nota').split('\n')[0].slice(0,40),'.tt-c[data-dtask]',tid=>{it.parent=tid;save();renderLib();statEl.textContent='Nota aggiunta all’attività'});c.append(dh);if(it.clip&&it.text==null&&it.trState!=='fail'&&it.trState!=='empty')queueTr(it);
   const txt=el('div','it-txt');
   if(it.text){const ls=it.text.split('\n');txt.append(el('b',null,ls[0]));if(ls.length>1)txt.append(el('p',null,ls.slice(1).join('\n')))}

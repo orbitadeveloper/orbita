@@ -113,9 +113,28 @@ def t_annulla(b):
     check('annulla con scheda aperta: scheda riaperta e valore ripristinato',pg.locator('.tsheet').count()==1 and not E(pg,"projects[0].items[0].urgent"))
     check('annulla: nessun errore',not pg.errs,pg.errs);c.close()
 
+def t_ricerca(b):
+    c,pg=page(b);E(pg,SEED)
+    E(pg,"(()=>{const pr=projects[0];const t=pr.items.find(i=>i.text==='Preventivo cucina');t.html='<p>Chiedere perché il <b>legno</b> costa di più</p>';t.checklists=[{id:'c1',name:'Materiali',items:[{id:'x',text:'Piastrelle bagno',done:false}]}];const n=newItem(pr,'nota',null);n.text='Trascritto: misure soggiorno 4x5';save()})()")
+    E(pg,"goSec('p')");pg.wait_for_timeout(200);pg.keyboard.press('Control+k');pg.wait_for_timeout(150)
+    check('ricerca: Ctrl+K apre la ricerca',pg.locator('.srch input').count()==1)
+    def q(text):
+        pg.fill('.srch input',text);pg.wait_for_timeout(120);return pg.locator('.srch-r').all_inner_texts()
+    r=q('preventivo');check('ricerca: titolo attività',r and 'Preventivo cucina' in r[0],r[:2])
+    r=q('perche legno');check('ricerca: descrizione, senza accenti, più parole',r and 'Preventivo cucina' in r[0],r[:2])
+    r=q('piastrelle');check('ricerca: lista di controllo',r and 'Preventivo cucina' in r[0],r[:2])
+    r=q('soggiorno');check('ricerca: testo trascritto di una nota',r and 'misure soggiorno' in r[0],r[:2])
+    r=q('rossi');check('ricerca: progetto',r and 'Cliente Rossi' in r[0],r[:2])
+    pg.screenshot(path='/tmp/srch.png')
+    q('cucina');pg.keyboard.press('Enter');pg.wait_for_timeout(300)
+    check('ricerca: Invio apre la scheda attività',pg.locator('.tsheet').count()==1 and pg.locator('.srch').count()==0)
+    E(pg,"closeTask()");pg.click('#libSearch');pg.wait_for_timeout(100);q('soggiorno');pg.keyboard.press('Enter');pg.wait_for_timeout(400)
+    check('ricerca: nota evidenziata nel progetto',pg.locator('.it.hit').count()==1)
+    check('ricerca: nessun errore',not pg.errs,pg.errs);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    for t in (t_sezioni,t_drive,t_trascina,t_annulla):
+    for t in (t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca):
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))
     b.close()
