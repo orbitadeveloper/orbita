@@ -26,4 +26,4 @@ document.getElementById('libUndo').onclick=histUndo;document.getElementById('lib
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();if(k!=='z'&&k!=='y')return;
   const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;e.preventDefault();const redo=k==='y'||e.shiftKey;
   if(view==='pages'){document.getElementById(redo?'redo':'undo').click();return}redo?histRedo():histUndo()});
-histReset();
+

@@ -14,4 +14,5 @@ document.getElementById('logout').onclick=async()=>{if(SY.dirty&&tok){try{await 
 load();if(purgeTrash())try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,trash,open:bk&&bk.id,view}))}catch(_){}lastBody=dataStr();updUndo();updAccount();
 new ResizeObserver(resize).observe(stage);resize();setView(logged()?(view==='login'?'lib':view):'login');
 setSync(tok?'pending':(logged()&&gisState!=='fail'?'reauth':'local'));if(tok)syncNow();
+histReset();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

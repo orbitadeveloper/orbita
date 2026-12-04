@@ -168,9 +168,23 @@ def t_explorer(b):
     check('explorer: elimina nel cestino di Drive',[x['trashed'] for x in D_.f.values() if x['name']=='foto cantiere.jpg']==[True] and pg.locator('.ex-it').count()==2)
     check('explorer: nessun errore',not pg.errs,pg.errs);c.close()
 
+def t_avvio(b):
+    c,pg=page(b);E(pg,SEED)
+    for sec,lab in [("'p:'+projects[0].id",'progetto'),("'p'",'dashboard'),("'x'",'explorer'),("'s'",'impostazioni'),("'t'",'cestino'),("'a'",'agende')]:
+        E(pg,"goSec(%s);save()"%sec);pg.errs.clear();pg.reload();pg.wait_for_timeout(500)
+        ok=not pg.errs
+        if lab=='progetto':ok=ok and pg.locator('.tt-row').count()>=2
+        check('avvio diretto in '+lab+' senza errori',ok,pg.errs[:1])
+    E(pg,"goSec('p:'+projects[0].id)");pg.reload();pg.wait_for_timeout(500)
+    pg.click('.rail-b[data-sec=p]');pg.wait_for_timeout(500)
+    check('dopo l’avvio: secondo tocco sul menu chiude il pannello',E(pg,"document.getElementById('panel').hidden"))
+    check('dopo l’avvio: annulla non torna a dati vuoti',E(pg,"HI.u.length")==0 and E(pg,"projects.length")==1)
+    E(pg,"bk=books[0];setView('pages')");pg.reload();pg.wait_for_timeout(500)
+    check('avvio diretto nelle pagine dell’agenda senza errori',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    for t in (t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer):
+    for t in (t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer):
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))
     b.close()
