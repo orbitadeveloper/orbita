@@ -198,9 +198,24 @@ def t_smista(b):
     pg.click('#asgIgn');pg.wait_for_timeout(150)
     check('smista: blocco di nuovo da smistare',E(pg,"unsorted().tot")==2 and not pg.errs,pg.errs[:1]);c.close()
 
+def t_raccolta(b):
+    c,pg=page(b);E(pg,"projects.push(newProject('Rossi'),newProject('Sito web'));bk=books[0];const P=page(0);for(const y of [40,300,600])P.strokes.push({id:uid++,c:'#000',w:3,pts:[[40,y,.5],[120,y+30,.5],[220,y+10,.5]]});bk=null;save();goSec('in')")
+    pg.wait_for_timeout(700);pg.screenshot(path='/tmp/in1.png')
+    check('raccolta: tre blocchi e numero sul menu',pg.locator('.inc').count()==3 and pg.locator('.rail-b[data-sec=in] .rail-n').inner_text()=='3')
+    pg.locator('.inc').first.locator('.in-chip',has_text='Rossi').click();pg.wait_for_timeout(1000)
+    check('raccolta: blocco mandato al progetto come attività',pg.locator('.inc').count()==2 and E(pg,"projects[0].items.length")==1 and E(pg,"projects[0].items[0].type")=='attivita')
+    pg.locator('.inc').first.locator('.in-ig').click();pg.wait_for_timeout(900)
+    check('raccolta: ignora',pg.locator('.inc').count()==1 and pg.locator('.rail-n').inner_text()=='1')
+    pg.locator('#toast button').click();pg.wait_for_timeout(600)
+    check('raccolta: annulla ignora',pg.locator('.inc').count()==2)
+    for _ in range(2):pg.locator('.inc').first.locator('.inc-t button',has_text='Nota').click();pg.locator('.inc').first.locator('.in-chip',has_text='Sito').click();pg.wait_for_timeout(1000)
+    pg.wait_for_timeout(500);pg.screenshot(path='/tmp/in2.png')
+    check('raccolta: tutto smistato',pg.locator('.in-empty').count()==1 and pg.locator('.rail-n').count()==0 and E(pg,"projects[1].items.filter(i=>i.type==='nota').length")==2)
+    check('raccolta: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    for t in (t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista):
+    for t in (t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta):
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))
     b.close()
