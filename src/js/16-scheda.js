@@ -7,7 +7,7 @@ function descPlain(it){if(it.html){const d=document.createElement('div');d.inner
 function origin(it){if(!it.book)return'inserita a mano';const b=books.find(x=>x.id===it.book);return'dall’agenda «'+(b?b.title:'eliminata')+'», pag. '+((it.pg||0)+1)}
 function whenOf(it){const d=fmtDate(it.date,{day:'numeric',month:'short',year:'numeric'});return it.ts?d+', '+new Date(it.ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):d}
 let tsEl=null;
-function closeTask(){if(tsEl){tsEl.remove();tsEl=null;hideMenu();renderLib()}}
+function closeTask(){if(tsEl){const n=tsEl;tsEl=null;hideMenu();animOut(n,()=>n.remove());renderLib()}}
 function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsEl=bg;bg._ids=[pr.id,it.id];bg.onclick=e=>{if(e.target===bg)closeTask()};
   const sh=el('div','tsheet');sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Scheda attività');bg.append(sh);
   // intestazione

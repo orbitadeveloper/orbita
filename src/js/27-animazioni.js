@@ -1,0 +1,24 @@
+// animazioni: apertura e chiusura di finestre e menu, cambio sezione, comparsa di elementi, sfoglio pagine
+var freshIds=new Set(),secAnim=false;
+const animOn=()=>!document.documentElement.classList.contains('no-anim')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function applyAnimPref(){document.documentElement.classList.toggle('no-anim',lsGet('orbita-anim',true)===false)}
+applyAnimPref();
+function freshItem(it){freshIds.add(it.id);return it}
+function markFresh(n,id){if(freshIds.has(id)){freshIds.delete(id);if(animOn())n.classList.add('row-in')}}
+function animOut(n,fn,ms){if(!n||!animOn()){fn&&fn();return}n.classList.add('closing');setTimeout(()=>{n.classList.remove('closing');fn&&fn()},ms||170)}
+function secEnter(){if(!secAnim)return;secAnim=false;if(!animOn())return;const b=document.getElementById('libBody');b.classList.remove('enter');void b.offsetWidth;b.classList.add('enter');clearTimeout(b._et);b._et=setTimeout(()=>b.classList.remove('enter'),900)}
+function viewEnter(v,prev){if(!animOn()||v===prev)return;const o={duration:260,easing:'cubic-bezier(.2,.8,.2,1)'};
+  if(v==='lib')libEl.animate([{opacity:0,transform:'scale(.985)'},{opacity:1,transform:'none'}],o);
+  else if(v==='cover')coverEl.animate([{opacity:0,transform:'scale(.94) translateY(10px)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.9,.25,1.1)'});
+  else if(v==='pages'&&prev!=='cover')stage.animate([{opacity:0,transform:'scale(.98)'},{opacity:1,transform:'none'}],o)}
+// sfoglio: il foglio gira attorno al dorso, come un'agenda vera
+function pageSnap(x,y,w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*DPR));c.height=Math.max(1,Math.round(h*DPR));
+  try{c.getContext('2d').drawImage(base,Math.round(x*DPR),Math.round(y*DPR),c.width,c.height,0,0,c.width,c.height)}catch(_){}return c}
+function turnPage(d){if(per!==2||!animOn()||!base.animate)return null;const x=L.x,y=L.y,w=L.w,h=L.h,oldL=pageSnap(x,y,w,h),oldR=pageSnap(x+w,y,w,h);
+  return()=>{const newL=pageSnap(x,y,w,h),newR=pageSnap(x+w,y,w,h),wrap=el('div','pturn');Object.assign(wrap.style,{left:x+'px',top:y+'px',width:2*w+'px',height:h+'px'});
+    const still=el('div','pt-p');still.style.left=(d>0?0:w)+'px';still.style.width=w+'px';still.append(d>0?oldL:oldR);
+    const leaf=el('div','pt-leaf');leaf.style.left=(d>0?w:0)+'px';leaf.style.width=w+'px';leaf.style.transformOrigin=d>0?'0 50%':'100% 50%';
+    const fr=el('div','pt-f'),bkf=el('div','pt-b'),s1=el('div','pt-sh'),s2=el('div','pt-sh');fr.append(d>0?oldR:oldL,s1);bkf.append(d>0?newL:newR,s2);leaf.append(fr,bkf);wrap.append(still,leaf);stage.append(wrap);
+    const T=560,E='cubic-bezier(.45,.05,.25,1)';leaf.animate([{transform:'perspective('+(w*4)+'px) rotateY(0deg)'},{transform:'perspective('+(w*4)+'px) rotateY('+(d>0?-180:180)+'deg)'}],{duration:T,easing:E});
+    s1.animate([{opacity:0},{opacity:.35}],{duration:T/2,easing:'ease-in',fill:'forwards'});s2.animate([{opacity:.35},{opacity:0}],{duration:T/2,delay:T/2,easing:'ease-out',fill:'both'});
+    setTimeout(()=>wrap.remove(),T+30)}}

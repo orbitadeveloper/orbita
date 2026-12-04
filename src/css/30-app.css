@@ -466,3 +466,29 @@ body:not([data-view=pages]) .bar,body:not([data-view=pages]) .stat,body:not([dat
 .sk-r{display:flex;align-items:center;gap:10px}.sk-i{width:20px;height:20px;border-radius:4px}.sk-t{height:11px;border-radius:6px}
 .sk-i,.sk-t{background:linear-gradient(90deg,var(--soft) 25%,var(--line) 50%,var(--soft) 75%);background-size:300% 100%;animation:sk 1.3s linear infinite}
 @keyframes sk{from{background-position:100% 0}to{background-position:-200% 0}}
+/* animazioni */
+@keyframes bgIn{from{opacity:0}}@keyframes bgOut{to{opacity:0}}
+@keyframes popIn{from{opacity:0;transform:translateY(18px) scale(.96)}}@keyframes popOut{to{opacity:0;transform:translateY(10px) scale(.97)}}
+@keyframes menuIn{from{opacity:0;transform:translateY(-6px) scale(.97)}}@keyframes menuOut{to{opacity:0;transform:translateY(-4px) scale(.98)}}
+@keyframes panelIn{from{opacity:0;transform:translateX(-16px)}}@keyframes panelOut{to{opacity:0;transform:translateX(-16px)}}
+@keyframes secIn{from{opacity:0;transform:translateY(10px)}}@keyframes itIn{from{opacity:0;transform:translateY(6px) scale(.98)}}
+@keyframes rowIn{0%{opacity:0;transform:translateY(-8px);background:var(--vio2)}60%{opacity:1;transform:none;background:var(--vio2)}}
+html:not(.no-anim) .sheet-bg:not([hidden]){animation:bgIn .2s ease-out}
+html:not(.no-anim) .sheet-bg:not([hidden])>:is(.sheet,.tsheet,.srch){animation:popIn .3s cubic-bezier(.2,.9,.25,1.12)}
+html:not(.no-anim) .sheet-bg.closing{animation:bgOut .17s ease-in forwards;pointer-events:none}
+html:not(.no-anim) .sheet-bg.closing>*{animation:popOut .17s ease-in forwards}
+html:not(.no-anim) .pop.show{animation:menuIn .16s ease-out;transform-origin:top}
+html:not(.no-anim) .pop.closing{animation:menuOut .12s ease-in forwards;pointer-events:none}
+html:not(.no-anim) .panel:not([hidden]){animation:panelIn .22s cubic-bezier(.2,.8,.2,1)}
+html:not(.no-anim) .panel.closing{animation:panelOut .16s ease-in forwards}
+html:not(.no-anim) #libBody.enter>*{animation:secIn .32s cubic-bezier(.2,.8,.2,1) both}
+html:not(.no-anim) #libBody.enter>:nth-child(2){animation-delay:.04s}html:not(.no-anim) #libBody.enter>:nth-child(3){animation-delay:.08s}html:not(.no-anim) #libBody.enter>:nth-child(n+4){animation-delay:.12s}
+html:not(.no-anim) #libBody.enter .dash2 .wd{animation:itIn .38s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*35ms + 60ms)}
+html:not(.no-anim) .ex-main.enter .ex-it{animation:itIn .26s ease-out both;animation-delay:calc(var(--i,0)*14ms)}
+html:not(.no-anim) .row-in{animation:rowIn .7s ease-out}
+html:not(.no-anim) .toast.on{transition:transform .28s cubic-bezier(.2,.9,.25,1.2),opacity .2s}
+.pturn{position:absolute;pointer-events:none;z-index:2;transform-style:preserve-3d}
+.pt-p,.pt-leaf{position:absolute;top:0;height:100%}.pt-leaf{transform-style:preserve-3d}
+.pt-f,.pt-b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 0 24px rgba(0,0,0,.12)}.pt-b{transform:rotateY(180deg)}
+.pt-sh{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0) 60%);opacity:0}.pt-b .pt-sh{background:linear-gradient(270deg,rgba(0,0,0,.35),rgba(0,0,0,0) 60%)}
+.pt-p canvas,.pt-f canvas,.pt-b canvas{position:absolute;inset:0;width:100%;height:100%}

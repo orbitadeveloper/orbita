@@ -100,7 +100,7 @@ function renderDashboard(body){const top=el('div','dash-top');
   const mobile=window.innerWidth<760,pos=ensurePos(),ids=visIds();settle(pos,ids,null);
   const g=el('div','dash2'+(dashEdit?' editing':'')+(mobile?' mob':''));
   const list=mobile?ids.slice().sort((a,b)=>pos[a].y-pos[b].y||pos[a].x-pos[b].x):ids;
-  for(const id of list){const w=WIDGETS.find(x=>x.id===id),c=el('section','wd');c.dataset.wid=id;if(!mobile)applyPos(c,pos[id]);
+  for(const id of list){const w=WIDGETS.find(x=>x.id===id),c=el('section','wd');c.dataset.wid=id;c.style.setProperty('--i',list.indexOf(id));if(!mobile)applyPos(c,pos[id]);
     if(dashEdit&&!mobile){const eh=el('div','wd-e'),h=el('span','wd-dh','⠿');h.setAttribute('aria-label','Trascina per spostare');h.onpointerdown=e=>gridDrag(e,id,g,'move');
       const x=el('button','clr','×');x.setAttribute('aria-label','Nascondi riquadro');x.onclick=()=>{dashCfg.hide.push(id);const r=visIds();settle(dashCfg.pos,r,null);saveDash();renderLib()};
       const fb=el('button','b sm','Adatta altezza');fb.onclick=()=>fitH(id,c);eh.append(h,el('b',null,w.t),el('span','grow'),fb,x);c.append(eh);

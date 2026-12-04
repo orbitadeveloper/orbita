@@ -41,7 +41,7 @@ function openSearch(){if(srchEl){srchEl.querySelector('input').focus();return}hi
   inp.oninput=draw;inp.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();sel=Math.min(res.length-1,sel+1);mark()}else if(e.key==='ArrowUp'){e.preventDefault();sel=Math.max(0,sel-1);mark()}
     else if(e.key==='Enter'&&res[sel]){e.preventDefault();const r=res[sel];closeSearch();r.go()}else if(e.key==='Escape'){e.preventDefault();closeSearch()}};
   draw();setTimeout(()=>inp.focus(),30)}
-function closeSearch(){if(srchEl){srchEl.remove();srchEl=null}}
+function closeSearch(){if(srchEl){const n=srchEl;srchEl=null;animOut(n,()=>n.remove())}}
 document.getElementById('libSearch').onclick=openSearch;
 document.addEventListener('keydown',e=>{const t=e.target,typing=t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();return}

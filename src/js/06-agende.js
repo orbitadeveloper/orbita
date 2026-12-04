@@ -3,10 +3,11 @@ function flip(d){
   if(view==='cover'){if(d>0)setView('pages');return}
   if(view!=='pages')return;
   const n=fp+d*per;if(n<0){setView('cover');return}
-  sel=[];cur=null;fp=n;bk.fp=fp;resetZoom();redraw();updNav();save();renderSide();
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&base.animate){
+  const fin=(L.k===L0.k&&Z.z===1)?turnPage(d):null;sel=[];cur=null;fp=n;bk.fp=fp;resetZoom();redraw();updNav();save();renderSide();
+  if(fin){fin();return}
+  if(animOn()&&base.animate){
     const k=[{transform:`translateX(${d*36}px)`,opacity:.15},{transform:'none',opacity:1}],o={duration:240,easing:'cubic-bezier(.2,.8,.2,1)'};base.animate(k,o);live.animate(k,o)}}
-function setView(v){view=v;document.body.dataset.view=v;if(v!=='lib')document.querySelectorAll('.rail-b[data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec==='a'));document.getElementById('login').hidden=v!=='login';libEl.hidden=v!=='lib';coverEl.hidden=v!=='cover';navEl.hidden=v==='lib'||v==='login';
+function setView(v){const prevV=view;setTimeout(()=>viewEnter(v,prevV),0);view=v;document.body.dataset.view=v;if(v!=='lib')document.querySelectorAll('.rail-b[data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec==='a'));document.getElementById('login').hidden=v!=='login';libEl.hidden=v!=='lib';coverEl.hidden=v!=='cover';navEl.hidden=v==='lib'||v==='login';
   sel=[];cur=null;if(v==='lib')renderLib();if(v==='cover')renderCover();
   if(v==='pages'){fp=bk.fp||0;resetZoom();layout();document.getElementById('paperName').textContent=PAPERS[bk.paper||0][1]}overEl.hidden=true;applyInset();redraw();updNav();save();if(v==='pages')renderSide()}
 function openBook(b){bk=b;fp=b.fp||0;undoStack=[];redoStack=[];updUndo();setView('cover')}
@@ -47,7 +48,7 @@ function openSheet(b,isNew){if(!sheetEl.hidden&&shB===b)return;shB=b;if(!b.cover
   ink.innerHTML=INKS.map(c=>`<button class="sw${c===shInkC?' on':''}" style="background:${c};border-color:#C9CDD8" data-c="${c}" aria-label="Colore inchiostro"></button>`).join('');
   ink.querySelectorAll('.sw').forEach(x=>x.onclick=()=>{shInkC=x.dataset.c;ink.querySelectorAll('.sw').forEach(y=>y.classList.toggle('on',y===x))});
   requestAnimationFrame(shDraw);if(isNew)setTimeout(()=>{const t=document.getElementById('shTitle');t.focus();t.select()},80)}
-function closeSheet(){sheetEl.hidden=true;shB=null;shCur=null;save();if(view==='lib')renderLib();if(view==='cover'){if(!books.includes(bk)){bk=null;setView('lib')}else renderCover()}}
+function closeSheet(){animOut(sheetEl,()=>sheetEl.hidden=true);shB=null;shCur=null;save();if(view==='lib')renderLib();if(view==='cover'){if(!books.includes(bk)){bk=null;setView('lib')}else renderCover()}}
 const shPt=e=>{const r=shCanvas.getBoundingClientRect();return[(e.clientX-r.left)/r.width*CW,(e.clientY-r.top)/r.height*CH,e.pointerType==='pen'?(e.pressure||.5):.5]};
 shCanvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&st.penOnly)return;e.preventDefault();shCanvas.setPointerCapture(e.pointerId);shCur={t:'pen',color:shInkC,w:5,pts:[shPt(e)],id:uid++,pid:e.pointerId};shDraw()});
 shCanvas.addEventListener('pointermove',e=>{if(!shCur||e.pointerId!==shCur.pid)return;for(const ev of (e.getCoalescedEvents?e.getCoalescedEvents():[e]))shCur.pts.push(shPt(ev));shDraw()});
