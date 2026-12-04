@@ -142,6 +142,8 @@ function renderLib0(){const body=document.getElementById('libBody'),act=books.fi
     if(!arc.length){body.append(el('p','empty','Nessuna agenda archiviata. Per archiviarne una, tienila premuta e scegli Archivia.'));return}
     const years=[...new Set(arc.map(bookYear))].sort().reverse();for(const y of years){body.append(el('h3','year',y),grid(arc.filter(b=>bookYear(b)===y),false))}return}
   if(libTab==='in'){renderInbox(body,h1);return}
+  if(libTab==='g'){renderGoals(body,h1);return}
+  if(libTab.startsWith('g:')){const g=goals.find(x=>'g:'+x.id===libTab);if(g){renderGoal(body,h1,g);return}libTab='g';renderGoals(body,h1);return}
   if(libTab==='s'){h1.textContent='Impostazioni';renderSettings(body);return}
   if(libTab==='t'){h1.textContent='Cestino';renderTrash(body);return}
   if(libTab==='x'){renderExplorer(body,h1);return}

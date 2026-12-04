@@ -154,7 +154,7 @@ def t_explorer(b):
     pg.screenshot(path='/tmp/ex_sel.png')
     pg.locator('.ex-acts >> text=Condividi').click();pg.wait_for_timeout(300)
     pg.fill('.ex-share input[type=email]','mario@esempio.it');pg.locator('.ex-share >> text=Invia').click();pg.wait_for_timeout(400)
-    pg.select_option('.ex-share .fld:nth-of-type(2) select','reader');pg.wait_for_timeout(400);pg.screenshot(path='/tmp/ex_share.png')
+    pg.click('.ex-share .fld:nth-of-type(2) .fsel');pg.wait_for_timeout(150);pg.click('.mpop >> text=Chiunque abbia il link può visualizzare');pg.wait_for_timeout(400);pg.screenshot(path='/tmp/ex_share.png')
     f=[x for x in D_.f.values() if x['name']=='preventivo.pdf'][0];P=f.get('perms',[])
     check('explorer: condivisione con email e link',any(p.get('emailAddress')=='mario@esempio.it' for p in P) and any(p.get('type')=='anyone' for p in P),P)
     pg.locator('.ex-share >> text=Fatto').click();pg.wait_for_timeout(150)
@@ -166,7 +166,7 @@ def t_explorer(b):
     check('explorer: Backspace torna su',pg.locator('.ex-it').count()==3)
     pg.locator('.ex-it',has_text='foto cantiere').click();d=pg.locator('.ex-acts >> text=Elimina');d.click();d=pg.locator('.ex-acts >> text=Tocca ancora');d.click();pg.wait_for_timeout(700)
     check('explorer: elimina nel cestino di Drive',[x['trashed'] for x in D_.f.values() if x['name']=='foto cantiere.jpg']==[True] and pg.locator('.ex-it').count()==2)
-    E(pg,"exPersist()");pg.reload();pg.wait_for_timeout(600)
+    E(pg,"syncNow()");wait_sync(pg);E(pg,"exPersist()");pg.reload();wait_sync(pg)
     r=E(pg,"exGo({root:'progetti',pr:projects[0].id,name:projects[0].name});[!!document.querySelector('.ex-skel'),document.querySelectorAll('.ex-it').length]")
     pg.wait_for_timeout(500);check('explorer: dopo il riavvio la cartella compare subito dalla memoria',r==[False,2],r)
     check('explorer: nessun errore',not pg.errs,pg.errs);c.close()
@@ -213,9 +213,29 @@ def t_raccolta(b):
     check('raccolta: tutto smistato',pg.locator('.in-empty').count()==1 and pg.locator('.rail-n').count()==0 and E(pg,"projects[1].items.filter(i=>i.type==='nota').length")==2)
     check('raccolta: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_obiettivi(b):
+    c,pg=page(b);E(pg,SEED);E(pg,"goSec('g')");pg.wait_for_timeout(300)
+    pg.click('#libBody >> text=+ Nuovo obiettivo');pg.wait_for_timeout(400)
+    check('obiettivi: creato e aperto',E(pg,"goals.length")==1 and E(pg,"libTab.startsWith('g:')"))
+    for t in ['Preventivo','Contratto']:pg.fill('.g-add',t);pg.keyboard.press('Enter');pg.wait_for_timeout(200)
+    pg.locator('.g-ck').first.click();pg.wait_for_timeout(200)
+    check('obiettivi: step e percentuale',E(pg,"goalPct(goals[0])")==50,E(pg,"goalPct(goals[0])"))
+    pg.click('text=+ Aggiungi indicatore');pg.wait_for_timeout(200)
+    for _ in range(5):pg.locator('.g-mr .b',has_text='+').click();pg.wait_for_timeout(60)
+    check('obiettivi: indicatore 5 su 10',E(pg,"goals[0].metric.cur")==5 and E(pg,"goalPct(goals[0])")==50)
+    pg.click('.g-lh .b');pg.wait_for_timeout(150);pg.click('.mpop >> text=Cliente Rossi');pg.wait_for_timeout(150);pg.click('.mpop >> text=Tutto il progetto');pg.wait_for_timeout(300)
+    check('obiettivi: progetto collegato',len(E(pg,"goals[0].links"))==1 and pg.locator('.g-ln').count()==1)
+    pg.screenshot(path='/tmp/goal.png')
+    E(pg,"goSec('g')");pg.wait_for_timeout(500);pg.screenshot(path='/tmp/goals.png')
+    check('obiettivi: scheda nell’elenco',pg.locator('.g-card').count()==1)
+    E(pg,"goSec('p:'+projects[0].id)");pg.wait_for_timeout(300);E(pg,"openTask(projects[0],projects[0].items.find(i=>i.type==='attivita'))");pg.wait_for_timeout(300)
+    n=pg.locator('.tsheet .fsel').count()
+    check('tendine a tema al posto di quelle di Android',n>0 and pg.locator('.tsheet select:visible').count()==0,n)
+    check('obiettivi: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    for t in (t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta):
+    for t in (t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi):
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))
     b.close()

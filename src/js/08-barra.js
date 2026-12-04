@@ -42,7 +42,7 @@ const DKEY='orbita-barra-dock',hint=document.getElementById('dockHint');let dock
 function edgeAt(x,y){const m=48,w=window.innerWidth,h=window.innerHeight;if(y<m)return'top';if(y>h-m)return'bottom';if(x<m)return'left';if(x>w-m)return'right';return null}
 function showHint(ed){if(!ed){hint.style.display='none';return}const v=ed==='left'||ed==='right',w=window.innerWidth,h=window.innerHeight;
   Object.assign(hint.style,{display:'block',left:(ed==='right'?w-96:RW())+'px',top:(ed==='bottom'?h-64:0)+'px',width:(v?96:w-RW())+'px',height:(v?h:64)+'px'})}
-const RW=()=>view==='login'?0:72;
+const RW=()=>view==='login'||window.innerWidth<=600?0:72;
 function applyInset(){const t=dock==='top'?64:0,b=dock==='bottom'?64:0,l0=RW()+(dock==='left'?96:0),r=dock==='right'?96:0,l=l0+(showSide&&view==='pages'?150:0);stage.style.inset=t+'px '+r+'px '+b+'px '+l+'px';navEl.style.bottom=(b+14)+'px';navEl.style.marginLeft=((l-r)/2)+'px';coverEl.style.inset=t+'px '+r+'px '+(b+76)+'px '+l0+'px';sideEl.style.left=l0+'px';document.getElementById('sideOpen').style.left=l0+'px';sideEl.style.top=t+'px';sideEl.style.bottom=b+'px'}
 function setDock(ed,anim){if(anim){morph(()=>setDock(ed));return}dock=ed;bar.classList.remove('dock-top','dock-bottom','dock-left','dock-right');
   if(ed){bar.classList.add('dock-'+ed);bar.classList.toggle('vert',ed==='left'||ed==='right');bar.classList.remove('placed');bar.style.left='';bar.style.top=''}

@@ -33,6 +33,7 @@ function hrs(m){return m>=60?(Math.round(m/6)/10).toString().replace('.',',')+' 
 // riquadri
 let dashDay=null,dashRange='w',dashFolder='';
 const WIDGETS=[
+ {id:'goals',t:'Obiettivi',w:6,r:box=>{if(!goals.length){const b=el('button','b sm','+ Nuovo obiettivo');b.onclick=goalCreate;box.append(el('p','lbl','Nessun obiettivo ancora.'),b);return}const g0=el('div','g-mini');for(const g of goals.slice(0,6)){const c=el('button','g-mc');c.append(ring(goalPct(g),64,g.color),el('span',null,g.name));c.onclick=()=>goSec('g:'+g.id);g0.append(c)}box.append(g0)}},
  {id:'kpi',t:'Numeri chiave',w:12,r:box=>{const T=allTasks(),open=T.filter(x=>isOpen(x.p,x.i)),k=el('div','stats');
    for(const[n,l,c]of[[projects.length,'Progetti'],[open.length,'Attività aperte'],[open.filter(x=>x.i.urgent).length,'Urgenti','#D93A2B'],[open.filter(x=>x.i.due&&x.i.due<today()).length,'Scadute','#C62828'],[hrs(T.reduce((t,x)=>t+logMin(x.i,weekStart(),today()),0)),'Ore questa settimana']]){const s=el('div','stat2'),b=el('b',null,String(n));if(c&&n)b.style.color=c;s.append(b,el('span',null,l));k.append(s)}box.append(k)}},
  {id:'timer',t:'Timer in corso',w:4,r:box=>{const x=allTasks().find(x=>x.i.run);if(!x){box.append(el('p','lbl','Nessun timer attivo. Avvialo con ▶ su un’attività.'));return}
@@ -72,8 +73,8 @@ const WIDGETS=[
    for(const{i,p}of N){const r=el('button','tl-n'),h=el('div','tn-h');h.append(el('b',null,whenOf(i)),el('span','lbl',p.name));const t=el('div','tn-t');withMentions(t,i.text.split('\n')[0].slice(0,140),p);r.append(h,t);
      const par=i.parent&&p.items.find(x=>x.id===i.parent);r.onclick=()=>par?openTask(p,par):goSec('p:'+p.id);l.append(r)}box.append(l)}},
  {id:'tree',t:'Cartelle e progetti',w:12,r:box=>renderProjTree(box)}];
-const ROWH=34,DGAP=12,DEFH={kpi:4,today:7,week:9,status:8,hours:10,overview:9,tree:10,timer:4,sort:5,prio:8,who:7,plan:8,notes:8};
-const DASH_DEF={order:['kpi','today','week','status','hours','overview','tree','timer','sort','prio','who','plan','notes'],hide:['timer','sort','prio','who','plan','notes'],pos:{}};
+const ROWH=34,DGAP=12,DEFH={kpi:4,goals:6,today:7,week:9,status:8,hours:10,overview:9,tree:10,timer:4,sort:5,prio:8,who:7,plan:8,notes:8};
+const DASH_DEF={order:['kpi','goals','today','week','status','hours','overview','tree','timer','sort','prio','who','plan','notes'],hide:['timer','sort','prio','who','plan','notes'],pos:{}};
 var dashCfg=lsGet('orbita-dash3',JSON.parse(JSON.stringify(DASH_DEF))),dashEdit=false;if(!dashCfg.pos)dashCfg.pos={};
 const saveDash=()=>{lsSet('orbita-dash3',dashCfg);histRecord()};
 function dashOrder(){const o=dashCfg.order.filter(id=>WIDGETS.find(w=>w.id===id));for(const w of WIDGETS)if(!o.includes(w.id))o.push(w.id);return o}
