@@ -13,4 +13,6 @@ function themePrev(t){const p=el('div','thp');p.style.background=t.c[0];p.style.
   [40,70,30,90,55].forEach((v,i)=>{const e=el('em');e.style.height=v+'%';e.style.background=i===3?t.c[2]:(t.k||t.c[2]);if(i!==3)e.style.opacity='.75';box.append(e)});col.append(h,box);p.append(r,col);return p}
 function renderSettings(body){const cur=lsGet('orbita-tema','orbita');body.append(el('h3','year first','Tema'),el('p',null,'Le pagine delle agende restano sempre bianche, per leggere bene l’inchiostro.'));
   const g=el('div','thg');for(const t of THEMES){const c=el('button','thc'+(t.id===cur?' on':''));c.append(themePrev(t),el('strong',null,t.n),el('small',null,t.d));
-    c.onclick=()=>{lsSet('orbita-tema',t.id);applyTheme(t.id);renderLib()};g.append(c)}body.append(g)}
+    c.onclick=()=>{lsSet('orbita-tema',t.id);applyTheme(t.id);renderLib()};g.append(c)}body.append(g);
+  body.append(el('h3','year','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al __ORBITA_VER__'),el('span','grow'));
+  const up=el('button','b sm','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};ap.append(up);body.append(ap)}
