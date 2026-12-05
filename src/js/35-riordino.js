@@ -1,0 +1,17 @@
+// riordino: attività dentro il loro stato e colonne della tabella, trascinando
+function rowDrag(e,pr,it,row){let line=null,tgt=null,after=false;const s=stItem(pr,it).id;
+  ghostDrag(e,itemTitle(it).slice(0,40),{over:t=>{const r=t&&t.closest('.tt-row[data-row]');if(line){line.remove();line=null}tgt=null;if(!r||r===row)return;const o=pr.items.find(x=>x.id===r.dataset.row);if(!o||stItem(pr,o).id!==s)return;
+      const f0=r.firstElementChild.getBoundingClientRect(),f1=r.lastElementChild.getBoundingClientRect(),b={top:f0.top,bottom:Math.max(f0.bottom,f1.bottom),left:f0.left,width:f1.right-f0.left,height:Math.max(f0.bottom,f1.bottom)-f0.top},y=window._lastY||0;after=y>b.top+b.height/2;tgt=o;line=el('div','row-line');line.style.top=((after?b.bottom:b.top)-1)+'px';line.style.left=b.left+'px';line.style.width=b.width+'px';document.body.append(line)},
+    drop:()=>{if(line)line.remove();if(!tgt)return false;const L=pr.items.filter(x=>x.type==='attivita'&&stItem(pr,x).id===s).sort((a,b)=>(a.ord??1e9)-(b.ord??1e9)||(b.urgent?1:0)-(a.urgent?1:0)||(b.imp?1:0)-(a.imp?1:0)||(a.due||'9').localeCompare(b.due||'9')).filter(x=>x!==it);
+      L.splice(L.indexOf(tgt)+(after?1:0),0,it);L.forEach((x,i)=>x.ord=i);save();renderLib();return true}})}
+addEventListener('pointermove',e=>{window._lastY=e.clientY;window._lastX=e.clientX},{capture:true,passive:true});
+function colDrag(e,c,h){let line=null,tgt=null,after=false;
+  ghostDrag(e,c.l,{over:t=>{const x=t&&t.closest('.tt-head .tt-c[data-col]');if(line){line.remove();line=null}tgt=null;if(!x||x===h)return;const cc=TCOLS.find(k=>k.k===x.dataset.col);if(!cc||cc.lock)return;
+      const b=x.getBoundingClientRect();after=(window._lastX||0)>b.left+b.width/2;tgt=cc;line=el('div','row-line col');line.style.left=((after?b.right:b.left)-1)+'px';line.style.top=b.top+'px';line.style.height=b.height+'px';document.body.append(line)},
+    drop:()=>{if(line)line.remove();if(!tgt)return false;const L=visCols().filter(k=>!k.lock&&k!==c).map(k=>k.k);L.splice(L.indexOf(tgt.k)+(after?1:0),0,c.k);const rest=TCOLS.filter(k=>!k.lock&&!L.includes(k.k)).map(k=>k.k);colCfg.order=L.concat(rest);lsSet('orbita-colonne',colCfg);renderLib();return true}})}
+// scelta di un contatto da una finestra (assegnatario)
+function pickContact(onPick){const bg=el('div','sheet-bg'),sh=el('div','sheet ct-sheet');bg.append(sh);document.body.append(bg);const close=()=>animOut(bg,()=>bg.remove());bg.onclick=e=>{if(e.target===bg)close()};
+  const f=el('div','sh-form');sh.append(f);f.append(el('h2',null,'Scegli un contatto'));const q=el('input','ct-q');q.type='search';q.placeholder='Cerca…';f.append(q);const L=el('div','pk-l');f.append(L);
+  const draw=()=>{L.innerHTML='';const n=normMap(q.value).n,cs=contacts.filter(c=>!n||normMap(c.name+' '+(c.company||'')).n.includes(n)).sort((a,b)=>a.name.localeCompare(b.name,'it'));
+    if(!cs.length)L.append(el('p','lbl',contacts.length?'Nessun contatto trovato.':'Nessun contatto ancora.'));for(const c of cs){const r=el('button','pk-r');r.append(ctAvatar(c,30),el('b',null,c.name),el('span','lbl',[c.company,CKIND[c.kind]].filter(Boolean).join(' · ')));r.onclick=()=>{close();onPick(c)};L.append(r)}};
+  q.oninput=draw;draw();const a=el('div','sh-act'),nw=el('button','b','+ Nuovo contatto');nw.onclick=()=>{close();ctCreate('altro',c=>onPick(c))};const ca=el('button','b','Chiudi');ca.onclick=close;a.append(nw,el('span','grow'),ca);f.append(a);setTimeout(()=>q.focus(),60)}

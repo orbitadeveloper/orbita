@@ -14,8 +14,7 @@ function goalPanel(P){P.append(el('h4',null,'Obiettivi'),pItem('Tutti gli obiett
   for(const g of goals)P.append(pItem(g.name,goalPct(g)+'%',libTab==='g:'+g.id,()=>goSec('g:'+g.id),g.color));
   const nb=el('button','pi add','+ Nuovo obiettivo');nb.onclick=goalCreate;P.append(nb)}
 function goalCreate(){const g=newGoal('Nuovo obiettivo');goals.push(g);save();goSec('g:'+g.id);setTimeout(()=>{const t=document.querySelector('.g-name');if(t){t.focus();document.execCommand&&document.execCommand('selectAll')}},120)}
-function renderGoals(body,h1){h1.textContent='Obiettivi';const top=el('div','dash-top');top.append(el('span','lbl','Definisci un traguardo, gli step per arrivarci e collega progetti e attività: l’avanzamento si aggiorna da solo.'),el('span','grow'));
-  const nb=el('button','b sm pri','+ Nuovo obiettivo');nb.onclick=goalCreate;top.append(nb);body.append(top);
+function renderGoals(body,h1){h1.textContent='Obiettivi';const top=el('div','dash-top');const nb=el('button','b sm pri','+ Nuovo obiettivo');nb.onclick=goalCreate;top.append(nb,el('span','lbl','Definisci un traguardo, gli step per arrivarci e collega progetti e attività: l’avanzamento si aggiorna da solo.'),el('span','grow'));body.append(top);
   if(!goals.length){const e=el('div','in-empty');e.innerHTML='<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26"/><circle cx="32" cy="32" r="16"/><circle cx="32" cy="32" r="5"/></svg>';e.append(el('b',null,'Nessun obiettivo'),el('span','lbl','Per esempio “Lanciare lo shop entro marzo” o “10 nuovi clienti entro giugno”.'));body.append(e);return}
   const g0=el('div','g-grid');goals.forEach((g,k)=>{const p=goalPct(g),c=el('button','g-card'+(p>=100?' done':''));c.style.setProperty('--i',k);c.style.setProperty('--gc',g.color);
     const tx=el('div','g-tx');tx.append(el('b',null,g.name));const due=el('span','g-due'+(g.due&&g.due<today()&&p<100?' late':''),dueTxt(g.due));
