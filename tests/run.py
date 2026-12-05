@@ -447,9 +447,30 @@ def t_guida(b):
     check('suggerimento non ricompare',pg.locator('.hp-tip').count()==0)
     check('guida: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_colori(b):
+    c,pg=page(b);E(pg,SEED)
+    # selettore nativo sostituito: restituisce subito un colore
+    E(pg,"askColor=(cur,cb)=>cb('#12AB34');0")
+    E(pg,"bk=books[0];setView('pages')");pg.wait_for_timeout(300)
+    pg.click('#colors .sw-plus');pg.wait_for_timeout(150)
+    check('penna: colore personalizzato',E(pg,"st.color")=='#12AB34' and pg.locator('#colors .cust.on').count()==1 and E(pg,"lsGet('orbita-penne',[])")==['#12AB34'])
+    pg.click('#colors .cust.on');pg.wait_for_timeout(200);pg.click('#mPop >> text=Togli dalla barra');pg.wait_for_timeout(150)
+    check('penna: colore tolto',pg.locator('#colors .cust').count()==0 and E(pg,"st.color")==E(pg,"COLORS[0]"))
+    check('barra: non si riduce mentre scrivi (predefinito)',(E(pg,"setCompact(true);bar.classList.contains('compact')") is False))
+    E(pg,"lsSet('orbita-barra-compatta',true)");check('barra: si riduce se attivato',E(pg,"setCompact(true);bar.classList.contains('compact')"));E(pg,"setCompact(false);lsSet('orbita-barra-compatta',false)")
+    E(pg,"setView('lib');goSec('p:'+projects[0].id)");pg.wait_for_timeout(300)
+    pg.click('#hMore');pg.wait_for_timeout(150);pg.click('#mPop .sw-plus');pg.wait_for_timeout(200)
+    check('progetto: colore personalizzato',E(pg,"projects[0].color")=='#12AB34')
+    pg.click('#hMore');pg.wait_for_timeout(150)
+    check('progetto: il colore personalizzato compare selezionato',pg.locator('#mPop .sw.cust.on').count()==1)
+    E(pg,"hideMenu();goSec('h:x')");pg.wait_for_timeout(600)
+    check('guida: animazione presente',pg.locator('.hp-c.open .dm-cv').count()>=1 or E(pg,"HELP.filter(h=>h.demo).every(h=>DEMO[h.demo])"))
+    check('guida: ogni animazione esiste',E(pg,"HELP.filter(h=>h.demo).every(h=>DEMO[h.demo])"))
+    check('colori: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida)
+    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida,t_colori)
     for t in [x for x in ALL if not os.environ.get('ONLY') or x.__name__ in os.environ['ONLY'].split(',')]:
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))

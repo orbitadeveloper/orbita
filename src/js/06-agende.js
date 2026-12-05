@@ -40,8 +40,8 @@ function shDraw(){drawCover(shCanvas,shB,shW(),shCur);document.getElementById('s
 function openSheet(b,isNew){if(!sheetEl.hidden&&shB===b)return;shB=b;if(!b.cover)b.cover=[];sheetEl.hidden=false;shDelArm=0;shClrArm=0;
   document.getElementById('shTitle').value=b.title;document.getElementById('shShowT').checked=b.showTitle!==false;
   document.getElementById('shArch').textContent=b.archived?'Ripristina':'Archivia';document.getElementById('shDel').textContent='Elimina';document.getElementById('shClear').textContent='Cancella disegno';
-  const cc=document.getElementById('shColors');cc.innerHTML=COVERS.map(c=>`<button class="sw${c===b.color?' on':''}" style="background:${c}" data-c="${c}" aria-label="Colore copertina"></button>`).join('');
-  cc.querySelectorAll('.sw').forEach(x=>x.onclick=()=>{b.color=x.dataset.c;cc.querySelectorAll('.sw').forEach(y=>y.classList.toggle('on',y===x));shDraw();save()});
+  const cc=document.getElementById('shColors');const drawCC=()=>{cc.innerHTML=COVERS.map(c=>`<button class="sw${c===b.color?' on':''}" style="background:${c}" data-c="${c}" aria-label="Colore copertina"></button>`).join('');
+  cc.querySelectorAll('.sw').forEach(x=>x.onclick=()=>{b.color=x.dataset.c;cc.querySelectorAll('.sw').forEach(y=>y.classList.toggle('on',y===x));shDraw();save()});colorPlus(cc,'sw',COVERS,b.color,c=>{b.color=c;shDraw();save();drawCC()},'Altro colore per la copertina')};drawCC();
   const sz=document.getElementById('shSizes'),c0=b.size||'A5';sz.innerHTML=Object.keys(PSIZES).map(k=>`<button class="sz${k===c0?' on':''}" data-k="${k}">${k}</button>`).join('');
   sz.querySelectorAll('.sz').forEach(x=>x.onclick=()=>{b.size=x.dataset.k;sz.querySelectorAll('.sz').forEach(y=>y.classList.toggle('on',y===x));save()});
   const ink=document.getElementById('shInk'),INKS=['#FFFFFF','#14161D','#F2C078','#C6F36B','#FF8A80'];

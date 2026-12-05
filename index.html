@@ -771,6 +771,10 @@ html[data-theme=hud] .vc{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur
 .hp-pn .hp-c{margin:8px 0}
 .hp-tip{position:fixed;z-index:44;width:min(320px,calc(100vw - 16px));padding:12px 14px;border-radius:14px;background:var(--panel);backdrop-filter:blur(20px);border:1px solid var(--vio);box-shadow:0 14px 40px rgba(0,0,0,.35);color:var(--ink);font-size:13px}
 .hp-tip ul{margin:6px 0 10px;padding-left:18px;line-height:1.45}.hp-tipf{display:flex;gap:6px;align-items:center}
+.dm-w{position:relative;display:inline-block;max-width:100%;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 70%,transparent)}
+.dm-cv{display:block;max-width:100%}.dm-pp{position:absolute;right:6px;bottom:6px;width:30px;min-width:30px!important;height:30px!important;padding:0!important;border-radius:50%!important;background:var(--panel)!important;border:1px solid var(--line)!important;font-size:11px;opacity:.85}
+/* colori personalizzati */
+.sw-plus{background:conic-gradient(#E5484D,#F5A524,#30A46C,#0091FF,#8E4EC6,#E5484D)!important;color:#fff;font:700 15px var(--fb);display:flex;align-items:center;justify-content:center;text-shadow:0 1px 2px rgba(0,0,0,.5);padding:0;border:0}
 </style>
 </head>
 <body>
@@ -1326,8 +1330,8 @@ function shDraw(){drawCover(shCanvas,shB,shW(),shCur);document.getElementById('s
 function openSheet(b,isNew){if(!sheetEl.hidden&&shB===b)return;shB=b;if(!b.cover)b.cover=[];sheetEl.hidden=false;shDelArm=0;shClrArm=0;
   document.getElementById('shTitle').value=b.title;document.getElementById('shShowT').checked=b.showTitle!==false;
   document.getElementById('shArch').textContent=b.archived?'Ripristina':'Archivia';document.getElementById('shDel').textContent='Elimina';document.getElementById('shClear').textContent='Cancella disegno';
-  const cc=document.getElementById('shColors');cc.innerHTML=COVERS.map(c=>`<button class="sw${c===b.color?' on':''}" style="background:${c}" data-c="${c}" aria-label="Colore copertina"></button>`).join('');
-  cc.querySelectorAll('.sw').forEach(x=>x.onclick=()=>{b.color=x.dataset.c;cc.querySelectorAll('.sw').forEach(y=>y.classList.toggle('on',y===x));shDraw();save()});
+  const cc=document.getElementById('shColors');const drawCC=()=>{cc.innerHTML=COVERS.map(c=>`<button class="sw${c===b.color?' on':''}" style="background:${c}" data-c="${c}" aria-label="Colore copertina"></button>`).join('');
+  cc.querySelectorAll('.sw').forEach(x=>x.onclick=()=>{b.color=x.dataset.c;cc.querySelectorAll('.sw').forEach(y=>y.classList.toggle('on',y===x));shDraw();save()});colorPlus(cc,'sw',COVERS,b.color,c=>{b.color=c;shDraw();save();drawCC()},'Altro colore per la copertina')};drawCC();
   const sz=document.getElementById('shSizes'),c0=b.size||'A5';sz.innerHTML=Object.keys(PSIZES).map(k=>`<button class="sz${k===c0?' on':''}" data-k="${k}">${k}</button>`).join('');
   sz.querySelectorAll('.sz').forEach(x=>x.onclick=()=>{b.size=x.dataset.k;sz.querySelectorAll('.sz').forEach(y=>y.classList.toggle('on',y===x));save()});
   const ink=document.getElementById('shInk'),INKS=['#FFFFFF','#14161D','#F2C078','#C6F36B','#FF8A80'];
@@ -1474,7 +1478,9 @@ function setVert(v){bar.classList.toggle('vert',v);try{localStorage.setItem(OKEY
   requestAnimationFrame(()=>{const r=bar.getBoundingClientRect();placeBar(r.left,r.top)})}
 try{if(!dock&&localStorage.getItem(OKEY)==='1')bar.classList.add('vert')}catch(_){}
 document.getElementById('orient').onclick=()=>morph(()=>{bar.classList.toggle('vert');try{localStorage.setItem(OKEY,bar.classList.contains('vert')?'1':'0')}catch(_){};if(bar.classList.contains('placed')){const r=bar.getBoundingClientRect();placeBar(r.left,r.top)}});
-function setCompact(v){if(bar.classList.contains('compact')===v)return;bar.classList.toggle('compact',v);
+// la barra si riduce mentre scrivi solo se l'opzione è attiva (Impostazioni): altrimenti la disposizione resta sempre uguale
+const barCompactOn=()=>lsGet('orbita-barra-compatta',false)===true;
+function setCompact(v){if(v&&!barCompactOn())v=false;if(bar.classList.contains('compact')===v)return;bar.classList.toggle('compact',v);
   if(!v&&!dock&&bar.classList.contains('placed'))requestAnimationFrame(()=>{const r=bar.getBoundingClientRect();placeBar(r.left,r.top)})}
 document.getElementById('more').onclick=()=>setCompact(false);
 window.addEventListener('resize',()=>{if(bar.classList.contains('placed')){const r=bar.getBoundingClientRect();placeBar(r.left,r.top)}});
@@ -2004,7 +2010,7 @@ function taskTable(pr,box,flt){const tasks=pr.items.filter(i=>i.type==='attivita
 const stDlg=document.getElementById('stDlg');let stPr=null;
 function openStDlg(pr){stPr=pr;sts(pr);renderSt();stDlg.hidden=false}
 function renderSt(){const L3=document.getElementById('stList');L3.innerHTML='';const S=sts(stPr);
-  S.forEach((s,i)=>{const r=el('div','st-row'),cb=el('button','st-col');cb.style.background=s.color;cb.setAttribute('aria-label','Cambia colore');cb.onclick=()=>{s.color=STCOL[(STCOL.indexOf(s.color)+1)%STCOL.length];save();renderSt()};
+  S.forEach((s,i)=>{const r=el('div','st-row'),cb=el('button','st-col');cb.style.background=s.color;cb.setAttribute('aria-label','Cambia colore');cb.onclick=()=>showMenu(cb,m=>{const cs=el('div','mcol');for(const c of STCOL){const x=el('button','sw'+(c===s.color?' on':''));x.style.background=c;x.setAttribute('aria-label','Colore stato');x.onclick=()=>{s.color=c;hideMenu();save();renderSt()};cs.append(x)}colorPlus(cs,'sw',STCOL,s.color,c=>{s.color=c;hideMenu();save();renderSt()});m.append(el('span','lbl mlab','Colore dello stato'),cs)});
     const n=el('input');n.value=s.name;n.maxLength=30;n.setAttribute('aria-label','Nome stato');n.onchange=()=>{s.name=n.value.trim().toUpperCase()||s.name;save();renderSt()};
     const lc=el('label','chk'),ck=el('input');ck.type='checkbox';ck.checked=!!s.closed;ck.onchange=()=>{s.closed=ck.checked;save()};lc.append(ck,document.createTextNode(' chiusa'));
     const up=el('button','b sm','↑');up.disabled=!i;up.setAttribute('aria-label','Sposta su');up.onclick=()=>{S.splice(i-1,0,S.splice(i,1)[0]);save();renderSt()};
@@ -2061,7 +2067,7 @@ function renderLib0(){const body=document.getElementById('libBody'),act=books.fi
   hMore.hidden=false;hMore.onclick=e=>projMenu(e.currentTarget,pr);renderProject(body,pr)}
 function projMenu(a,pr){let arm=0;showMenu(a,m=>{{const c=contacts.find(x=>x.id===pr.client);m.append(mItem('Cliente: '+(c?c.name:'nessuno')+'…',()=>clientMenu(a,pr,renderLib),c?{dot:c.color}:undefined))}m.append(mItem('Rinomina',()=>{hideMenu();const t=document.querySelector('.lib-h .h1t'),i=el('input','pname');i.value=pr.name;i.maxLength=50;t.replaceWith(i);i.focus();i.select();
       const ok=()=>{pr.name=i.value.trim()||pr.name;save();renderLib()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')i.blur();if(e.key==='Escape'){i.onblur=null;renderLib()}}}));
-  const cs=el('div','mcol');for(const c of COVERS){const b=el('button','sw'+(c===pr.color?' on':''));b.style.background=c;b.setAttribute('aria-label','Colore progetto');b.onclick=()=>{pr.color=c;hideMenu();save();renderLib()};cs.append(b)}
+  const cs=el('div','mcol');for(const c of COVERS){const b=el('button','sw'+(c===pr.color?' on':''));b.style.background=c;b.setAttribute('aria-label','Colore progetto');b.onclick=()=>{pr.color=c;hideMenu();save();renderLib()};cs.append(b)}colorPlus(cs,'sw',COVERS,pr.color,c=>{pr.color=c;hideMenu();save();renderLib()});
   m.append(el('span','lbl mlab','Colore'),cs,el('div','msep'));
   m.append(mItem('Elimina progetto',b=>{if(Date.now()-arm<2500){hideMenu();toTrash('project',pr,pr.name,{asg:asgFind(a=>a.pid===pr.id)});for(const bb of books)for(const p of bb.pages)if(p.asg)p.asg=p.asg.filter(x=>x.pid!==pr.id);projects.splice(projects.indexOf(pr),1);save();goSec('p')}else{arm=Date.now();b.lastChild.textContent='Tocca ancora: i blocchi tornano da smistare'}},{color:'#C62828'}))})}
 window.addEventListener('resize',()=>{if(view==='lib')renderPanel()});
@@ -2196,12 +2202,13 @@ function themePrev(t){const p=el('div','thp');p.style.background=t.c[0];p.style.
   const col=el('div'),h=el('b');h.style.background=t.c[3];h.style.width='55%';h.style.opacity='.85';const box=el('span');box.style.background=t.c[1];box.style.border='1px solid '+t.c[4];
   [40,70,30,90,55].forEach((v,i)=>{const e=el('em');e.style.height=v+'%';e.style.background=i===3?t.c[2]:(t.k||t.c[2]);if(i!==3)e.style.opacity='.75';box.append(e)});col.append(h,box);p.append(r,col);return p}
 function renderSettings(body){const cur=lsGet('orbita-tema','orbita');
-  body.append(el('h3','year first','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 05/12/2026 14:20'),el('span','grow'));
+  body.append(el('h3','year first','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 05/12/2026 14:36'),el('span','grow'));
   const up=el('button','b sm','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};ap.append(up);body.append(ap);
 body.append(el('h3','year','Tema'),el('p',null,'Le pagine delle agende restano sempre bianche, per leggere bene l’inchiostro.'));
   const g=el('div','thg');for(const t of THEMES){const c=el('button','thc'+(t.id===cur?' on':''));c.append(themePrev(t),el('strong',null,t.n),el('small',null,t.d));
     c.onclick=()=>{lsSet('orbita-tema',t.id);applyTheme(t.id);renderLib()};g.append(c)}body.append(g);
   body.append(el('h3','year','File assegnati ai progetti'));{const r=el('div','dash-top');r.append(el('span','lbl','Cosa succede al file quando lo assegni a un progetto dall’Explorer.'),el('span','grow'));for(const[k,l]of Object.entries(FMODES)){const b=el('button','b sm'+(fileMode()===k?' pri':''),l);b.onclick=()=>{lsSet('orbita-file-modo',k);renderLib()};r.append(b)}body.append(r)}
+  body.append(el('h3','year','Barra degli strumenti'));{const r=el('div','dash-top'),on=lsGet('orbita-barra-compatta',false)===true;r.append(el('span','lbl','Mentre scrivi la barra può ridursi ai soli strumenti principali e tornare completa dopo qualche secondo. Spento: la disposizione dei tasti resta sempre la stessa.'),el('span','grow'));const b=el('button','b sm'+(on?' pri':''),on?'Si riduce mentre scrivi':'Sempre completa');b.onclick=()=>{lsSet('orbita-barra-compatta',!on);if(on)setCompact(false);renderLib()};r.append(b);body.append(r)}
   body.append(el('h3','year','Guida e suggerimenti'));{const r=el('div','dash-top'),on=helpOn();r.append(el('span','lbl','Alla prima visita di ogni sezione compare un breve suggerimento. Il pulsante “?” in alto mostra sempre l’aiuto della pagina.'),el('span','grow'));const b=el('button','b sm'+(on?' pri':''),on?'Attivi':'Spenti');b.onclick=()=>{lsSet('orbita-suggerimenti',!on);renderLib()};const rv=el('button','b sm','Rivedi i suggerimenti');rv.onclick=()=>{lsSet('orbita-suggerimenti-visti',{});lsSet('orbita-suggerimenti',true);toast('I suggerimenti ricompariranno in ogni sezione');renderLib()};const g=el('button','b sm','Apri la Guida');g.onclick=()=>goSec('h');r.append(b,rv,g);body.append(r)}
   body.append(el('h3','year','Promemoria degli obiettivi'));{const r=el('div','dash-top'),on=lsGet('orbita-promemoria',true)!==false;r.append(el('span','lbl','Ti chiede periodicamente di aggiornare i numeri degli obiettivi che hanno il promemoria attivo.'),el('span','grow'));const b=el('button','b sm'+(on?' pri':''),on?'Attivi':'Spenti');b.onclick=()=>{lsSet('orbita-promemoria',!on);renderLib()};r.append(b);body.append(r)}
   body.append(el('h3','year','Animazioni'));const an=el('div','dash-top');an.append(el('span','lbl','Aperture e chiusure di finestre e menu, cambio sezione, sfoglio delle pagine.'),el('span','grow'));
@@ -2597,7 +2604,7 @@ function renderGoal(body,h1,g){h1.textContent='';const dt=el('span','pdot big');
   const nm=el('div','g-name');nm.contentEditable='true';nm.textContent=g.name;nm.onblur=()=>{const v=nm.textContent.trim()||'Obiettivo';if(v!==g.name){g.name=v;save();renderLib()}};nm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();nm.blur()}};L.append(nm);
   const row=(lab,n)=>{const r=el('div','g-row');r.append(el('span','lbl',lab),n);return r};
   const dd=el('input');dd.type='date';dd.value=g.due||'';dd.onchange=()=>{g.due=dd.value||null;save();renderLib()};L.append(row('Data obiettivo',dd),el('span','g-due'+(g.due&&g.due<today()&&p<100?' late':''),dueTxt(g.due)));
-  const cl=el('div','g-cols');for(const c of COVERS){const b=el('button','g-col'+(c===g.color?' on':''));b.style.background=c;b.setAttribute('aria-label','Colore');b.onclick=()=>{g.color=c;save();renderLib()};cl.append(b)}L.append(row('Colore',cl));
+  const cl=el('div','g-cols');for(const c of COVERS){const b=el('button','g-col'+(c===g.color?' on':''));b.style.background=c;b.setAttribute('aria-label','Colore');b.onclick=()=>{g.color=c;save();renderLib()};cl.append(b)}colorPlus(cl,'g-col',COVERS,g.color,c=>{g.color=c;save();renderLib()});L.append(row('Colore',cl));
   const why=el('textarea','g-why');why.placeholder='Perché è importante per te?';why.value=g.why||'';why.onchange=()=>{g.why=why.value;save()};L.append(why);
   const mb=el('div','g-box');mb.append(el('h3','year first','Indicatore misurabile'));
   if(!g.metric){const a=el('button','b sm','+ Aggiungi indicatore');a.onclick=()=>{g.metric={label:'Clienti',cur:0,target:10,unit:''};save();renderLib()};mb.append(el('p','lbl','Un numero da raggiungere, per esempio 10 clienti o 5.000 €.'),a)}
@@ -3043,8 +3050,8 @@ const HELP=[
  {id:'agende',ch:'agenda',sec:['a'],t:'Le agende',w:'Ogni agenda è un quaderno con copertina, colore e tipo di carta. Puoi averne quante vuoi e archiviare quelle finite.',
   s:['“+ Nuova agenda” nel pannello ne crea una.','Tieni premuta un’agenda per rinominarla, cambiarne colore e carta, archiviarla o eliminarla.','Le agende eliminate restano 30 giorni nel Cestino.']},
  {id:'penna',ch:'agenda',sec:['pg'],demo:'pen',t:'Scrivere e disegnare',w:'Con la S Pen scrivi come su carta. La barra degli strumenti ha penna, evidenziatore, gomma, selezione, lazo e forme.',
-  s:['Scegli lo strumento, il colore e lo spessore dalla barra.','“Solo penna”: il dito sposta e ingrandisce la pagina, la penna scrive.','Tieni ferma la penna alla fine di un tratto: linee, cerchi e rettangoli diventano perfetti.','Il pulsante “Gomma” sempre visibile cancella al volo; puoi spostarlo dove preferisci.']},
- {id:'barra',ch:'agenda',sec:['pg'],t:'Spostare la barra degli strumenti',w:'La barra si sposta dove ti è più comoda e si aggancia ai bordi.',
+  s:['Scegli lo strumento, il colore e lo spessore dalla barra; il “+” colorato aggiunge un colore tuo (toccalo di nuovo per cambiarlo o toglierlo).','“Solo penna”: il dito sposta e ingrandisce la pagina, la penna scrive.','Tieni ferma la penna alla fine di un tratto: linee, cerchi e rettangoli diventano perfetti.','Il pulsante “Gomma” sempre visibile cancella al volo; puoi spostarlo dove preferisci.']},
+ {id:'barra',ch:'agenda',sec:['pg','s'],t:'Spostare la barra degli strumenti',w:'La barra si sposta dove ti è più comoda e si aggancia ai bordi. La disposizione dei tasti resta sempre la stessa, a meno che in Impostazioni attivi la riduzione mentre scrivi.',
   s:['Tieni premuto un punto vuoto della barra e trascinala.','Avvicinala a un bordo: si aggancia e diventa verticale o orizzontale.','Il pulsante con le due frecce cambia l’orientamento.']},
  {id:'sfoglia',ch:'agenda',sec:['pg'],t:'Sfogliare le pagine',w:'Le pagine si girano come un quaderno; su schermo largo ne vedi due affiancate.',
   s:['Usa le frecce in basso o scorri con un dito verso destra o sinistra.','Tocca “Pagine 3–4” per vedere tutte le miniature e saltare a una pagina.','Due dita per ingrandire e spostarti nella pagina.']},
@@ -3116,6 +3123,9 @@ const HELP=[
  {id:'offline',ch:'data',sec:['s'],t:'Senza connessione',w:'Orbita funziona anche offline: salva sul tablet e invia a Drive appena torna la rete.',
   s:['In alto vedi “Offline · salvato sul tablet” o “Modifiche da salvare”.','Al ritorno della rete il salvataggio riparte da solo.']},
  // novità
+ {id:'n-colori',ch:'new',sec:[],t:'Colori personalizzati',w:'Il “+” colorato accanto alle tavolozze (penna, progetti, agende, obiettivi, stati) apre il selettore libero.',s:[]},
+ {id:'n-barra',ch:'new',sec:[],t:'Barra degli strumenti stabile',w:'La barra non si riduce più da sola mentre scrivi: se ti piaceva, riattivala in Impostazioni › Barra degli strumenti.',s:[]},
+ {id:'n-guida',ch:'new',sec:[],t:'Guida con animazioni',w:'Nuova sezione Guida, pulsante “?” in ogni pagina e suggerimenti alla prima visita.',s:[]},
  {id:'n-schemi',ch:'new',sec:[],t:'Schemi nelle note',w:'Testo e disegni vengono separati; gli schemi restano collegati all’agenda e salvati in PNG su Drive.',s:[]},
  {id:'n-rilascio',ch:'new',sec:[],t:'Trascina file da altre app',w:'Rilascia i file su Explorer, progetti e attività per caricarli su Drive.',s:[]},
  {id:'n-togli',ch:'new',sec:[],t:'Togliere file dai progetti',w:'In “Assegna a progetto” trovi “Togli da …”.',s:[]},
@@ -3170,6 +3180,117 @@ function helpTip(){if(tipEl){tipEl.remove();tipEl=null}if(!helpOn()||view==='log
 var tipT=0;function helpTipSoon(){clearTimeout(tipT);tipT=setTimeout(helpTip,700)}
 // animazioni: riempite dal modulo delle dimostrazioni, se presente
 function helpDemos(root){if(typeof demoMount!=='function')return;root.querySelectorAll('.hp-demo:not(.on)').forEach(d=>{d.classList.add('on');demoMount(d,d.dataset.demo)})}
+// animazioni della Guida: piccole scene disegnate dall'app, nei colori del tema, in ciclo
+const DEMO={};
+function demoMount(box,name){const sc=DEMO[name];if(!sc)return;const wrap=el('div','dm-w'),cv=el('canvas','dm-cv'),pb=el('button','b sm dm-pp','❚❚');pb.setAttribute('aria-label','Pausa');wrap.append(cv,pb);box.append(wrap);
+  let t0=performance.now(),paused=false,pt=0,raf=0,vis=true;const D=sc.d||6;
+  const colors=()=>{const s=getComputedStyle(box);const g=v=>s.getPropertyValue(v).trim();return{acc:g('--vio')||'#5B5BD6',ink:g('--ink')||'#222',mute:g('--mute')||'#888',card:g('--card')||'#fff',line:g('--line')||'#ccc',panel:g('--panel')||'#fff',paper:'#FFFEFA',pen:'#1d2433'}};
+  let C=colors();
+  const size=()=>{const w=Math.min(560,box.clientWidth||520),h=Math.round(w*.5),d=window.devicePixelRatio||1;cv.width=w*d;cv.height=h*d;cv.style.width=w+'px';cv.style.height=h+'px';return{w,h,d}};let S=size();
+  const frame=now=>{raf=0;if(!box.isConnected)return;if(!paused&&vis){const t=((now-t0)/1000)%D;const c=cv.getContext('2d');c.setTransform(S.d,0,0,S.d,0,0);c.clearRect(0,0,S.w,S.h);
+      const k=S.w/520;c.save();c.scale(k,k);try{sc.f(c,t,C)}catch(e){console.warn(e)}c.restore()}raf=requestAnimationFrame(frame)};
+  pb.onclick=()=>{paused=!paused;if(paused){pt=performance.now()}else t0+=performance.now()-pt;pb.textContent=paused?'▶':'❚❚';pb.setAttribute('aria-label',paused?'Riproduci':'Pausa')};
+  if('IntersectionObserver' in window)new IntersectionObserver(e=>{vis=e[0].isIntersecting}).observe(cv);
+  new ResizeObserver(()=>{S=size();C=colors()}).observe(box);if(!animOn()){t0=performance.now()-D*.85*1000;paused=false}raf=requestAnimationFrame(frame)}
+// strumenti di disegno (coordinate su 520×260)
+const dmE=x=>x<0?0:x>1?1:x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2,dmP=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))),dmL=(a,b,p)=>a+(b-a)*p;
+function dmRR(c,x,y,w,h,r,fill,stroke,lw){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw||1;c.stroke()}}
+function dmT(c,t,x,y,col,sz,w,al){c.fillStyle=col;c.font=(w||400)+' '+(sz||12)+'px Inter,system-ui,sans-serif';c.textAlign=al||'left';c.textBaseline='middle';c.fillText(t,x,y)}
+function dmPaper(c,x,y,w,h,C){dmRR(c,x,y,w,h,8,C.paper,'rgba(0,0,0,.12)',1);c.strokeStyle='rgba(91,91,214,.13)';c.lineWidth=1;for(let yy=y+28;yy<y+h-8;yy+=22){c.beginPath();c.moveTo(x+12,yy);c.lineTo(x+w-12,yy);c.stroke()}}
+// tratto scritto a mano, disegnato fino alla frazione p
+function dmScrib(c,x,y,len,p,col,seed){c.strokeStyle=col;c.lineWidth=1.8;c.lineCap='round';c.beginPath();const n=Math.max(2,Math.floor(len/2*p));for(let i=0;i<=n;i++){const xx=x+i*2,yy=y+Math.sin(i*.9+(seed||0))*5+Math.sin(i*.37+(seed||0)*2)*2;i?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke()}
+function dmPath(c,pts,p,col,lw,dash){if(p<=0)return;let tot=0;const L=[];for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);L.push(d);tot+=d}
+  let rem=tot*p;c.strokeStyle=col;c.lineWidth=lw||1.8;c.lineCap='round';c.lineJoin='round';c.setLineDash(dash||[]);c.beginPath();c.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length&&rem>0;i++){const f=Math.min(1,rem/L[i-1]);c.lineTo(dmL(pts[i-1][0],pts[i][0],f),dmL(pts[i-1][1],pts[i][1],f));rem-=L[i-1]}c.stroke();c.setLineDash([])}
+function dmRect(x,y,w,h,j){j=j||0;return[[x,y+j],[x+w,y-j],[x+w+j,y+h],[x-j,y+h+j],[x,y+2]]}
+// puntatori: penna e dito (con anello di pressione lunga)
+function dmPen(c,x,y,C){c.save();c.translate(x,y);c.rotate(-.6);dmRR(c,-3,-34,6,30,3,C.pen);c.beginPath();c.moveTo(-3,-4);c.lineTo(3,-4);c.lineTo(0,2);c.closePath();c.fillStyle=C.pen;c.fill();c.restore()}
+function dmFinger(c,x,y,C,hold,press){c.save();if(hold>0){c.strokeStyle=C.acc;c.lineWidth=3;c.beginPath();c.arc(x,y,20,-Math.PI/2,-Math.PI/2+Math.PI*2*hold);c.stroke()}
+  c.globalAlpha=.85;c.fillStyle=press?C.acc:'rgba(120,130,150,.55)';c.beginPath();c.arc(x,y,press?11:13,0,Math.PI*2);c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();c.restore()}
+function dmToast(c,txt,a,C){if(a<=0)return;c.save();c.globalAlpha=Math.min(1,a);dmRR(c,160,222,200,28,14,C.pen);dmT(c,txt,260,236,'#fff',12,500,'center');c.restore()}
+function dmPop(c,x,y,w,rows,C,on,a){if(a<=0)return;c.save();c.globalAlpha=Math.min(1,a);const h=12+rows.length*24;dmRR(c,x,y,w,h,10,C.panel,C.line,1);
+  rows.forEach((r,i)=>{const yy=y+18+i*24;if(i===on){dmRR(c,x+5,yy-11,w-10,22,6,'rgba(91,91,214,.22)')}if(r.dot){c.fillStyle=r.dot;c.beginPath();c.arc(x+16,yy,4,0,7);c.fill()}dmT(c,r.t,x+(r.dot?26:12),yy,r.c||C.ink,12,r.b?600:400)});c.restore()}
+// 1. scrivere e forme perfette
+DEMO.pen={d:7,f(c,t,C){dmPaper(c,20,14,480,232,C);const p1=dmE(dmP(t,.3,2.2)),p2=dmE(dmP(t,2.4,3.8));
+  dmScrib(c,50,60,180,dmP(t,.3,1.4),C.pen,1);dmScrib(c,250,62,120,dmP(t,1.4,2.4),C.pen,3);
+  const R=dmRect(70,110,150,80,4),snap=t>4.6;
+  if(!snap)dmPath(c,R,p2,C.pen,2);else{c.strokeStyle=C.pen;c.lineWidth=2;c.strokeRect(70,110,150,80);if(t<5.6){c.strokeStyle=C.acc;c.globalAlpha=1-(t-4.6);c.lineWidth=5;c.strokeRect(70,110,150,80);c.globalAlpha=1}}
+  let px,py;if(t<1.4){const q=dmP(t,.3,1.4);px=50+180*q;const i=(px-50)/2;py=60+Math.sin(i*.9+1)*5+Math.sin(i*.37+2)*2}else if(t<2.4){const q=dmP(t,1.4,2.4);px=250+120*q;const i=(px-250)/2;py=62+Math.sin(i*.9+3)*5+Math.sin(i*.37+6)*2}else if(t<2.4){px=250;py=62}else if(t<3.8){const i=Math.min(R.length-2,Math.floor(p2*4)),f=p2*4-i;px=dmL(R[i][0],R[i+1][0],f);py=dmL(R[i][1],R[i+1][1],f)}else{px=70;py=112}
+  if(t>3.8&&t<4.6){c.strokeStyle=C.acc;c.lineWidth=2.5;c.beginPath();c.arc(px,py,14,-1.57,-1.57+6.28*dmP(t,3.8,4.6));c.stroke()}
+  dmPen(c,px,py,C);dmT(c,t<3.8?'Scrivi con la S Pen':t<4.6?'Tieni ferma la penna…':'…e la forma diventa perfetta',300,150,C.mute,13,500)}};
+// 2. lazo: seleziona e sposta
+DEMO.lasso={d:7,f(c,t,C){dmPaper(c,20,14,480,232,C);const mv=dmE(dmP(t,3.6,5));c.save();c.translate(170*mv,30*mv);dmScrib(c,60,80,130,1,C.pen,2);dmScrib(c,60,110,90,1,C.pen,5);c.restore();dmScrib(c,60,180,150,1,C.pen,7);
+  const L=[];for(let i=0;i<=40;i++){const a=i/40*Math.PI*2;L.push([125+Math.cos(a)*95,95+Math.sin(a)*45])}const lp=dmP(t,.5,2.6);
+  if(t<3.4)dmPath(c,L,lp,C.acc,1.6,[5,4]);if(t>2.8){c.save();c.translate(170*mv,30*mv);c.setLineDash([4,3]);c.strokeStyle=C.acc;c.lineWidth=1.5;c.strokeRect(52,66,152,58);c.setLineDash([]);c.restore()}
+  if(t<2.8){const i=Math.floor(lp*40);dmPen(c,L[i][0],L[i][1],C)}else{dmFinger(c,128+170*mv,95+30*mv,C,0,t>3.4&&t<5.2)}
+  dmT(c,t<2.8?'Circonda i tratti con il lazo':'Trascina la selezione',300,40,C.mute,13,500)}};
+// 3. aree: dal blocco scritto all'attività del progetto
+DEMO.areas={d:8,f(c,t,C){dmPaper(c,16,14,250,232,C);dmScrib(c,36,56,150,1,C.pen,1);dmScrib(c,36,78,100,1,C.pen,4);dmScrib(c,36,150,170,1,C.pen,6);dmScrib(c,36,172,120,1,C.pen,8);
+  const on=t>.8;if(on){c.setLineDash([5,4]);c.strokeStyle=C.acc;c.lineWidth=1.6;dmRR(c,28,40,190,52,6,'rgba(91,91,214,.08)',C.acc,1.6);dmRR(c,28,134,200,52,6,'rgba(91,91,214,.08)',C.acc,1.6);c.setLineDash([])}
+  if(t>1.4&&t<2.6)dmFinger(c,120,66,C,0,t>1.8&&t<2.2);
+  const pa=dmP(t,2.1,2.4)-dmP(t,4.6,4.8);dmPop(c,150,70,150,[{t:'Nota   ·   Attività',b:1},{t:'Rossi',dot:'#2E9E6A'},{t:'Bianchi',dot:'#E5484D'}],C,t>3.4?1:t>2.6?0:-1,pa);
+  if(t>2.8&&t<3.4)dmFinger(c,240,82,C,0,1);if(t>3.6&&t<4.4)dmFinger(c,190,112,C,0,1);
+  const fly=dmE(dmP(t,4.7,5.8));dmT(c,'Progetto Rossi',300,36,C.ink,13,700);dmRR(c,300,50,200,34,8,C.card,C.line,1);dmT(c,'Preventivo cucina',314,67,C.ink,12);dmRR(c,300,90,200,34,8,C.card,C.line,1);dmT(c,'Rilievo misure',314,107,C.ink,12);
+  if(t>4.7){c.save();c.globalAlpha=Math.min(1,fly*1.5);const y=dmL(40,130,fly),x=dmL(28,300,fly);dmRR(c,x,y,dmL(190,200,fly),dmL(52,40,fly),8,fly>.95?C.card:'rgba(91,91,214,.12)',C.acc,1.5);
+    if(fly>.95){dmT(c,'Chiamare il fornitore',314,150,C.ink,12,600);dmT(c,'dall’agenda · trascritto',314,164,C.mute,10)}c.restore()}
+  dmToast(c,'Attività aggiunta a Rossi',dmP(t,5.8,6.1)-dmP(t,7.4,7.8),C)}};
+// 4. schemi: testo da una parte, disegno dall'altra
+DEMO.schema={d:8,f(c,t,C){const sp=dmE(dmP(t,2.2,3.6));dmPaper(c,16,14,250,232,C);
+  if(sp>0){c.save();c.globalAlpha=sp;dmRR(c,306,96,130,122,8,C.paper,C.line,1);dmT(c,'Schema',306,86,C.mute,11,600);c.restore()}
+  c.save();c.globalAlpha=1-sp*.6;dmScrib(c,34,46,190,1,C.pen,2);c.restore();
+  const fx=dmL(0,250,sp),fy=dmL(0,30,sp);c.save();c.translate(fx,fy);c.strokeStyle=C.pen;c.lineWidth=1.8;c.strokeRect(70,80,90,34);dmScrib(c,86,97,50,1,C.pen,4);c.beginPath();c.moveTo(115,114);c.lineTo(115,140);c.lineTo(110,134);c.moveTo(115,140);c.lineTo(120,134);c.stroke();c.strokeRect(70,142,90,34);dmScrib(c,84,159,54,1,C.pen,9);c.restore();
+  if(t>.6&&t<2.2){c.setLineDash([5,4]);dmRR(c,26,30,210,30,6,null,'#2E9E6A',1.5);dmRR(c,60,72,112,112,6,null,C.acc,1.5);c.setLineDash([]);dmT(c,'testo',240,45,'#2E9E6A',11,600);dmT(c,'schema',176,190,C.acc,11,600)}
+  if(sp>0){c.save();c.globalAlpha=sp;dmRR(c,290,14,214,48,8,C.card,C.line,1);dmT(c,'Proviamo a scrivere uno schema',302,32,C.ink,12,600);dmT(c,'testo trascritto',302,48,C.mute,10);c.restore()}
+  if(t>4.2&&t<5.4){dmFinger(c,370,150,C,0,t>4.5&&t<4.8)}
+  const z=dmP(t,4.8,5.3)-dmP(t,7,7.4);if(z>0){c.save();c.globalAlpha=z*.85;c.fillStyle='#050b16';c.fillRect(0,0,520,260);c.globalAlpha=z;dmRR(c,170,20,180,214,10,C.paper);c.strokeStyle=C.pen;c.lineWidth=2.4;c.strokeRect(200,44,120,52);c.beginPath();c.moveTo(260,96);c.lineTo(260,138);c.moveTo(253,130);c.lineTo(260,138);c.lineTo(267,130);c.stroke();c.strokeRect(200,140,120,52);dmScrib(c,222,70,70,1,C.pen,4);dmScrib(c,222,166,74,1,C.pen,9);c.restore();dmT(c,'Tutto schermo',260,250,'#fff',11,500,'center')}
+  dmToast(c,'PNG salvato in Schemi su Drive',dmP(t,3.6,3.9)-dmP(t,4.6,4.8),C)}};
+// 5. trascinare un progetto in una cartella (col dito: pressione lunga)
+DEMO.drag={d:7,f(c,t,C){dmRR(c,20,14,220,232,10,C.card,C.line,1);dmT(c,'CARTELLE E PROGETTI',36,34,C.mute,10,700);
+  const hi=t>3.3&&t<4.8;dmRR(c,30,48,200,30,6,hi?'rgba(91,91,214,.22)':null,hi?C.acc:null,1.5);dmT(c,'▸ 📁 Clienti',42,63,C.ink,12,600);
+  const rows=[['Sito Rossi','#2E9E6A'],['Cucina Bianchi','#E5484D'],['Logo Verdi','#D9A400']];const lift=dmP(t,1.6,1.7),mv=dmE(dmP(t,1.8,3.4)),drop=t>4.8;
+  rows.forEach((r,i)=>{if(i===1&&t>1.6&&!drop)return;let y=94+i*30;if(drop&&i===2)y=94+30;if(drop&&i===1)return;c.fillStyle=r[1];c.beginPath();c.arc(44,y+15,5,0,7);c.fill();dmT(c,r[0],56,y+15,C.ink,12)});
+  if(drop){c.save();c.globalAlpha=dmP(t,4.8,5.2);c.fillStyle='#E5484D';c.beginPath();c.arc(58,93,5,0,7);c.fill();dmT(c,'Cucina Bianchi',70,93,C.ink,12);c.restore()}
+  if(t>1.6&&!drop){const x=dmL(40,40,mv),y=dmL(124,52,mv);c.save();c.globalAlpha=.9;dmRR(c,x,y,170,26,6,C.panel,C.acc,1.5);c.fillStyle='#E5484D';c.beginPath();c.arc(x+14,y+13,5,0,7);c.fill();dmT(c,'Cucina Bianchi',x+26,y+13,C.ink,12,600);c.restore()}
+  const fx=t<1.6?120:dmL(120,120,mv),fy=t<1.6?139:dmL(139,67,mv);if(t>.4&&t<4.8)dmFinger(c,fx,fy,C,t<1.6?dmP(t,.6,1.5):0,t>.6&&t<4.6);
+  dmT(c,t<1.6?'Col dito: tieni premuto…':t<4.8?'…e trascina sulla cartella':'Spostato!',270,120,C.mute,13,500);dmT(c,'Con mouse o S Pen basta trascinare',270,146,C.mute,11)}};
+// 6. assegnare un file a un progetto e toglierlo
+DEMO.assign={d:9,f(c,t,C){dmRR(c,16,14,488,232,10,C.card,C.line,1);const sel=t>.9;
+  const files=[['Preventivo.pdf','#E5484D'],['Foto cantiere.jpg','#2E9E6A'],['Misure.xlsx','#2E7D32']];
+  files.forEach((f,i)=>{const x=36+i*120,y=70;dmRR(c,x,y,100,90,8,i===0&&sel?'rgba(91,91,214,.18)':null,i===0&&sel?C.acc:C.line,1.2);dmRR(c,x+34,y+14,32,40,4,f[1]);dmT(c,f[0],x+50,y+72,C.ink,10,500,'center');
+    if(i===0&&t>4.6&&t<7.2){c.fillStyle='#2E9E6A';c.beginPath();c.arc(x+90,y+10,5,0,7);c.fill()}});
+  dmRR(c,36,30,150,26,13,t>1.6&&t<2.2?C.acc:'rgba(91,91,214,.2)');dmT(c,'Assegna a progetto',111,43,t>1.6&&t<2.2?'#fff':C.acc,11,600,'center');
+  if(t>.6&&t<1.2)dmFinger(c,86,110,C,0,1);if(t>1.6&&t<2.2)dmFinger(c,111,43,C,0,1);
+  const p1=dmP(t,2.1,2.3)-dmP(t,4.2,4.4);dmPop(c,40,60,190,[{t:'Assegna “Preventivo.pdf” a',c:C.mute},{t:'Sito Rossi',dot:'#2E9E6A'},{t:'Cucina Bianchi',dot:'#E5484D'}],C,t>3.2?1:-1,p1);if(t>3&&t<3.8)dmFinger(c,120,102,C,0,1);
+  dmToast(c,'1 file assegnato a Sito Rossi',dmP(t,4.4,4.7)-dmP(t,5.6,5.9),C);
+  const p2=dmP(t,6,6.2)-dmP(t,7.4,7.6);dmPop(c,40,60,190,[{t:'Già assegnato a',c:C.mute},{t:'Togli da Sito Rossi',dot:'#2E9E6A',c:'#E5484D'},{t:'Assegna a',c:C.mute}],C,t>6.8?1:-1,p2);if(t>6.6&&t<7.2)dmFinger(c,120,102,C,0,1);
+  dmToast(c,'File tolto da Sito Rossi',dmP(t,7.6,7.9)-dmP(t,8.6,8.9),C)}};
+// 7. file trascinati da un'altra app
+DEMO.drop={d:7,f(c,t,C){dmRR(c,10,14,190,232,10,'#f3f4f6','rgba(0,0,0,.1)',1);dmT(c,'Gestore file',24,34,'#333',12,700);
+  [['Conferma.pdf','#E5484D'],['Foto.jpg','#2E9E6A'],['Note.txt','#5B5BD6']].forEach((f,i)=>{const y=52+i*40;if(i===0&&t>1&&t<4)return;dmRR(c,22,y,166,32,6,'#fff','rgba(0,0,0,.08)',1);dmRR(c,30,y+7,14,18,2,f[1]);dmT(c,f[0],52,y+16,'#333',11)});
+  dmRR(c,210,14,300,232,10,C.card,C.line,1);dmT(c,'Orbita · Explorer',224,34,C.ink,12,700);
+  const hov=t>2.6&&t<3.8;dmRR(c,224,50,272,40,8,hov?'rgba(91,91,214,.18)':null,hov?C.acc:C.line,1.2);if(hov){c.setLineDash([5,4]);dmRR(c,222,48,276,44,9,null,C.acc,2);c.setLineDash([])}
+  c.fillStyle='#2E9E6A';c.beginPath();c.arc(240,70,5,0,7);c.fill();dmT(c,'Progetto Sito Rossi',252,70,C.ink,12,600);
+  const mv=dmE(dmP(t,1.2,2.8));if(t>1&&t<3.9){const x=dmL(30,300,mv),y=dmL(60,62,mv);c.save();c.globalAlpha=.9;dmRR(c,x,y,120,26,6,'#fff',C.acc,1.2);dmRR(c,x+6,y+5,12,16,2,'#E5484D');dmT(c,'Conferma.pdf',x+24,y+13,'#333',11);c.restore();dmFinger(c,x+60,y+13,C,0,1)}
+  if(t>3.9){const p=dmP(t,3.9,5);dmRR(c,224,104,272,30,6,null,C.line,1);dmRR(c,232,116,256*p,6,3,C.acc);dmT(c,p<1?'Carico “Conferma.pdf”…':'Conferma.pdf · in Sito Rossi',232,140,C.mute,10)}
+  dmToast(c,'File caricato in Sito Rossi',dmP(t,5,5.3)-dmP(t,6.5,6.9),C)}};
+// colori personalizzati: oltre alla tavolozza, un selettore libero per penna, progetti, agende, obiettivi e stati
+function askColor(cur,cb){const i=document.createElement('input');i.type='color';i.value=/^#[0-9a-f]{6}$/i.test(cur||'')?cur:'#5B5BD6';
+  i.style.cssText='position:fixed;left:50%;top:40%;width:1px;height:1px;opacity:0;pointer-events:none';document.body.append(i);
+  let done=false;const fin=()=>{if(done)return;done=true;cb(i.value.toUpperCase());setTimeout(()=>i.remove(),0)};i.addEventListener('change',fin);i.addEventListener('blur',()=>setTimeout(()=>i.remove(),400));
+  i.focus();if(i.showPicker)try{i.showPicker();return}catch(_){}i.click()}
+// aggiunge a un gruppo di campioni il colore attuale (se fuori tavolozza) e il pulsante "+"
+function colorPlus(box,cls,pal,cur,pick,label){if(cur&&!pal.map(x=>x.toUpperCase()).includes(cur.toUpperCase())){const s=el('button',cls+' on cust');s.style.background=cur;s.setAttribute('aria-label','Colore personalizzato');s.onclick=()=>askColor(cur,pick);box.append(s)}
+  const p=el('button',cls+' sw-plus','+');p.title=label||'Altro colore…';p.setAttribute('aria-label',label||'Scegli un altro colore');p.onclick=e=>{e.stopPropagation();askColor(cur,pick)};box.append(p);return p}
+// penna: colori personalizzati salvati e mostrati nella barra
+var penCust=lsGet('orbita-penne',[]);
+function penColorsDraw(){const colEl=document.getElementById('colors');colEl.querySelectorAll('.cust,.sw-plus').forEach(x=>x.remove());
+  for(const c of penCust){const b=el('button','sw cust'+(st.color===c?' on':''));b.style.background=c;b.dataset.c=c;b.setAttribute('aria-label','Colore personalizzato');
+    b.onclick=()=>{if(st.color===c){showMenu(b,m=>{m.append(mItem('Cambia questo colore…',()=>{hideMenu();askColor(c,n=>{penCust=penCust.map(x=>x===c?n:x);lsSet('orbita-penne',penCust);st.color=n;penColorsDraw()})}),mItem('Togli dalla barra',()=>{hideMenu();penCust=penCust.filter(x=>x!==c);lsSet('orbita-penne',penCust);st.color=COLORS[0];colEl.querySelector('.sw').classList.add('on');penColorsDraw()},{color:'#E5484D'}))});return}
+      st.color=c;colEl.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b));if(st.tool==='eraser'||st.tool==='lasso')document.querySelector('[data-tool=pen]').click()};colEl.append(b)}
+  const p=el('button','sw sw-plus','+');p.setAttribute('aria-label','Aggiungi un colore');p.title='Aggiungi un colore';
+  p.onclick=()=>askColor(st.color,n=>{if(!COLORS.includes(n)&&!penCust.includes(n)){penCust.push(n);if(penCust.length>6)penCust.shift();lsSet('orbita-penne',penCust)}st.color=n;colEl.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));penColorsDraw();
+    const sel=[...colEl.querySelectorAll('.sw')].find(x=>x.dataset.c===n);if(sel)sel.classList.add('on');if(st.tool==='eraser'||st.tool==='lasso')document.querySelector('[data-tool=pen]').click()});colEl.append(p)}
+penColorsDraw();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();else if(SY.dirty&&tok)syncNow()});
 window.addEventListener('online',syncNow);window.addEventListener('offline',()=>setSync('off'));
 setInterval(()=>{if(document.visibilityState==='visible'&&tok)syncNow()},60000);

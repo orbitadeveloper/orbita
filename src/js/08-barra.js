@@ -54,7 +54,9 @@ function setVert(v){bar.classList.toggle('vert',v);try{localStorage.setItem(OKEY
   requestAnimationFrame(()=>{const r=bar.getBoundingClientRect();placeBar(r.left,r.top)})}
 try{if(!dock&&localStorage.getItem(OKEY)==='1')bar.classList.add('vert')}catch(_){}
 document.getElementById('orient').onclick=()=>morph(()=>{bar.classList.toggle('vert');try{localStorage.setItem(OKEY,bar.classList.contains('vert')?'1':'0')}catch(_){};if(bar.classList.contains('placed')){const r=bar.getBoundingClientRect();placeBar(r.left,r.top)}});
-function setCompact(v){if(bar.classList.contains('compact')===v)return;bar.classList.toggle('compact',v);
+// la barra si riduce mentre scrivi solo se l'opzione è attiva (Impostazioni): altrimenti la disposizione resta sempre uguale
+const barCompactOn=()=>lsGet('orbita-barra-compatta',false)===true;
+function setCompact(v){if(v&&!barCompactOn())v=false;if(bar.classList.contains('compact')===v)return;bar.classList.toggle('compact',v);
   if(!v&&!dock&&bar.classList.contains('placed'))requestAnimationFrame(()=>{const r=bar.getBoundingClientRect();placeBar(r.left,r.top)})}
 document.getElementById('more').onclick=()=>setCompact(false);
 window.addEventListener('resize',()=>{if(bar.classList.contains('placed')){const r=bar.getBoundingClientRect();placeBar(r.left,r.top)}});

@@ -28,7 +28,7 @@ function renderGoal(body,h1,g){h1.textContent='';const dt=el('span','pdot big');
   const nm=el('div','g-name');nm.contentEditable='true';nm.textContent=g.name;nm.onblur=()=>{const v=nm.textContent.trim()||'Obiettivo';if(v!==g.name){g.name=v;save();renderLib()}};nm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();nm.blur()}};L.append(nm);
   const row=(lab,n)=>{const r=el('div','g-row');r.append(el('span','lbl',lab),n);return r};
   const dd=el('input');dd.type='date';dd.value=g.due||'';dd.onchange=()=>{g.due=dd.value||null;save();renderLib()};L.append(row('Data obiettivo',dd),el('span','g-due'+(g.due&&g.due<today()&&p<100?' late':''),dueTxt(g.due)));
-  const cl=el('div','g-cols');for(const c of COVERS){const b=el('button','g-col'+(c===g.color?' on':''));b.style.background=c;b.setAttribute('aria-label','Colore');b.onclick=()=>{g.color=c;save();renderLib()};cl.append(b)}L.append(row('Colore',cl));
+  const cl=el('div','g-cols');for(const c of COVERS){const b=el('button','g-col'+(c===g.color?' on':''));b.style.background=c;b.setAttribute('aria-label','Colore');b.onclick=()=>{g.color=c;save();renderLib()};cl.append(b)}colorPlus(cl,'g-col',COVERS,g.color,c=>{g.color=c;save();renderLib()});L.append(row('Colore',cl));
   const why=el('textarea','g-why');why.placeholder='Perché è importante per te?';why.value=g.why||'';why.onchange=()=>{g.why=why.value;save()};L.append(why);
   const mb=el('div','g-box');mb.append(el('h3','year first','Indicatore misurabile'));
   if(!g.metric){const a=el('button','b sm','+ Aggiungi indicatore');a.onclick=()=>{g.metric={label:'Clienti',cur:0,target:10,unit:''};save();renderLib()};mb.append(el('p','lbl','Un numero da raggiungere, per esempio 10 clienti o 5.000 €.'),a)}

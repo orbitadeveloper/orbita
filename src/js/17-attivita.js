@@ -115,7 +115,7 @@ function taskTable(pr,box,flt){const tasks=pr.items.filter(i=>i.type==='attivita
 const stDlg=document.getElementById('stDlg');let stPr=null;
 function openStDlg(pr){stPr=pr;sts(pr);renderSt();stDlg.hidden=false}
 function renderSt(){const L3=document.getElementById('stList');L3.innerHTML='';const S=sts(stPr);
-  S.forEach((s,i)=>{const r=el('div','st-row'),cb=el('button','st-col');cb.style.background=s.color;cb.setAttribute('aria-label','Cambia colore');cb.onclick=()=>{s.color=STCOL[(STCOL.indexOf(s.color)+1)%STCOL.length];save();renderSt()};
+  S.forEach((s,i)=>{const r=el('div','st-row'),cb=el('button','st-col');cb.style.background=s.color;cb.setAttribute('aria-label','Cambia colore');cb.onclick=()=>showMenu(cb,m=>{const cs=el('div','mcol');for(const c of STCOL){const x=el('button','sw'+(c===s.color?' on':''));x.style.background=c;x.setAttribute('aria-label','Colore stato');x.onclick=()=>{s.color=c;hideMenu();save();renderSt()};cs.append(x)}colorPlus(cs,'sw',STCOL,s.color,c=>{s.color=c;hideMenu();save();renderSt()});m.append(el('span','lbl mlab','Colore dello stato'),cs)});
     const n=el('input');n.value=s.name;n.maxLength=30;n.setAttribute('aria-label','Nome stato');n.onchange=()=>{s.name=n.value.trim().toUpperCase()||s.name;save();renderSt()};
     const lc=el('label','chk'),ck=el('input');ck.type='checkbox';ck.checked=!!s.closed;ck.onchange=()=>{s.closed=ck.checked;save()};lc.append(ck,document.createTextNode(' chiusa'));
     const up=el('button','b sm','↑');up.disabled=!i;up.setAttribute('aria-label','Sposta su');up.onclick=()=>{S.splice(i-1,0,S.splice(i,1)[0]);save();renderSt()};
@@ -172,7 +172,7 @@ function renderLib0(){const body=document.getElementById('libBody'),act=books.fi
   hMore.hidden=false;hMore.onclick=e=>projMenu(e.currentTarget,pr);renderProject(body,pr)}
 function projMenu(a,pr){let arm=0;showMenu(a,m=>{{const c=contacts.find(x=>x.id===pr.client);m.append(mItem('Cliente: '+(c?c.name:'nessuno')+'…',()=>clientMenu(a,pr,renderLib),c?{dot:c.color}:undefined))}m.append(mItem('Rinomina',()=>{hideMenu();const t=document.querySelector('.lib-h .h1t'),i=el('input','pname');i.value=pr.name;i.maxLength=50;t.replaceWith(i);i.focus();i.select();
       const ok=()=>{pr.name=i.value.trim()||pr.name;save();renderLib()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')i.blur();if(e.key==='Escape'){i.onblur=null;renderLib()}}}));
-  const cs=el('div','mcol');for(const c of COVERS){const b=el('button','sw'+(c===pr.color?' on':''));b.style.background=c;b.setAttribute('aria-label','Colore progetto');b.onclick=()=>{pr.color=c;hideMenu();save();renderLib()};cs.append(b)}
+  const cs=el('div','mcol');for(const c of COVERS){const b=el('button','sw'+(c===pr.color?' on':''));b.style.background=c;b.setAttribute('aria-label','Colore progetto');b.onclick=()=>{pr.color=c;hideMenu();save();renderLib()};cs.append(b)}colorPlus(cs,'sw',COVERS,pr.color,c=>{pr.color=c;hideMenu();save();renderLib()});
   m.append(el('span','lbl mlab','Colore'),cs,el('div','msep'));
   m.append(mItem('Elimina progetto',b=>{if(Date.now()-arm<2500){hideMenu();toTrash('project',pr,pr.name,{asg:asgFind(a=>a.pid===pr.id)});for(const bb of books)for(const p of bb.pages)if(p.asg)p.asg=p.asg.filter(x=>x.pid!==pr.id);projects.splice(projects.indexOf(pr),1);save();goSec('p')}else{arm=Date.now();b.lastChild.textContent='Tocca ancora: i blocchi tornano da smistare'}},{color:'#C62828'}))})}
 window.addEventListener('resize',()=>{if(view==='lib')renderPanel()});
