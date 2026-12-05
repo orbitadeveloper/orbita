@@ -223,7 +223,7 @@ def t_obiettivi(b):
     pg.click('text=+ Aggiungi indicatore');pg.wait_for_timeout(200)
     for _ in range(5):pg.locator('.g-mr .b',has_text='+').click();pg.wait_for_timeout(60)
     check('obiettivi: indicatore 5 su 10',E(pg,"goals[0].metric.cur")==5 and E(pg,"goalPct(goals[0])")==50)
-    pg.click('.g-lh .b');pg.wait_for_timeout(150);pg.click('.mpop >> text=Cliente Rossi');pg.wait_for_timeout(150);pg.click('.mpop >> text=Tutto il progetto');pg.wait_for_timeout(300)
+    pg.click('.g-lh .b:has-text("+ Collega")');pg.wait_for_timeout(150);pg.click('.mpop >> text=Cliente Rossi');pg.wait_for_timeout(150);pg.click('.mpop >> text=Tutto il progetto');pg.wait_for_timeout(300)
     check('obiettivi: progetto collegato',len(E(pg,"goals[0].links"))==1 and pg.locator('.g-ln').count()==1)
     pg.screenshot(path='/tmp/goal.png')
     E(pg,"goSec('g')");pg.wait_for_timeout(500);pg.screenshot(path='/tmp/goals.png')
@@ -313,9 +313,31 @@ def t_sistemazioni(b):
     E(pg,"goSec('ct')");pg.wait_for_timeout(250);check('pulsante aggiungi a sinistra',pg.locator('.dash-top > *').first.inner_text().startswith('+'))
     check('sistemazioni: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_file_obiettivi(b):
+    D_=Drive();c,pg=page(b,D_);wait_sync(pg)
+    E(pg,"projects.push(newProject('Rossi'));newItem(projects[0],'attivita','Preventivo');save();goals.push(Object.assign(newGoal('10 clienti'),{metric:{label:'Clienti',cur:2,target:10,unit:''},rem:{on:true,every:'week',next:'2020-01-01'}}));save()")
+    for n in ['a.pdf','b.pdf','c.pdf']:D_.add(n,['root'],mime='application/pdf',content='x')
+    E(pg,"exGo({root:'root'})");pg.wait_for_timeout(800);E(pg,"document.querySelectorAll('.sheet-bg').forEach(x=>x.remove());remShown=true")
+    def assign(name,target='Al progetto'):
+        pg.locator('.ex-it',has_text=name).click();pg.wait_for_timeout(150);pg.click('.ex-acts >> text=Assegna a progetto');pg.wait_for_timeout(150);pg.click('#mPop >> text=Rossi');pg.wait_for_timeout(150);pg.click('#mPop >> text='+target);pg.wait_for_timeout(900)
+    assign('a.pdf')
+    pf=E(pg,"projects[0].dfid");kids=[f for f in D_.f.values() if pf in f['parents']]
+    check('file: collega crea una scorciatoia nella cartella del progetto',any(f['mimeType']=='application/vnd.google-apps.shortcut' for f in kids) and any(f['name']=='a.pdf' and 'root' in f['parents'] for f in D_.f.values()),[k['name']+':'+k['mimeType'] for k in kids])
+    E(pg,"lsSet('orbita-file-modo','move')");assign('b.pdf')
+    check('file: sposta',any(f['name']=='b.pdf' and pf in f['parents'] and 'root' not in f['parents'] for f in D_.f.values()))
+    E(pg,"lsSet('orbita-file-modo','copy')");assign('c.pdf','Preventivo')
+    check('file: copia e allegato all’attività',len([f for f in D_.f.values() if f['name']=='c.pdf'])==2 and E(pg,"(projects[0].items[0].files||[]).length")==1)
+    E(pg,"goSec('p:'+projects[0].id)");pg.wait_for_timeout(1000);check('file: sezione File nel progetto',pg.locator('.pf-it').count()>=3,pg.locator('.pf-it').count())
+    E(pg,"openTask(projects[0],projects[0].items[0])");pg.wait_for_timeout(300);check('file: allegato nella scheda',pg.locator('.tf-r').count()==1);E(pg,"closeTask()");pg.wait_for_timeout(400)
+    E(pg,"remShown=false;remCheck()");pg.wait_for_timeout(400)
+    check('promemoria: richiesta di aggiornamento',pg.locator('.rem-sheet').count()==1)
+    pg.locator('.rem-sheet .g-mr .b',has_text='+').click();pg.locator('.rem-sheet .g-mr .b',has_text='+').click();pg.click('.rem-sheet >> text=Salva');pg.wait_for_timeout(400)
+    check('promemoria: valore salvato e prossima data',E(pg,"goals[0].metric.cur")==4 and E(pg,"goals[0].rem.next>today()") and E(pg,"goals[0].metric.hist.length")==1)
+    check('file e promemoria: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni)
+    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi)
     for t in [x for x in ALL if not os.environ.get('ONLY') or x.__name__ in os.environ['ONLY'].split(',')]:
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))

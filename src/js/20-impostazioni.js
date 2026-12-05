@@ -17,6 +17,8 @@ function renderSettings(body){const cur=lsGet('orbita-tema','orbita');
 body.append(el('h3','year','Tema'),el('p',null,'Le pagine delle agende restano sempre bianche, per leggere bene l’inchiostro.'));
   const g=el('div','thg');for(const t of THEMES){const c=el('button','thc'+(t.id===cur?' on':''));c.append(themePrev(t),el('strong',null,t.n),el('small',null,t.d));
     c.onclick=()=>{lsSet('orbita-tema',t.id);applyTheme(t.id);renderLib()};g.append(c)}body.append(g);
+  body.append(el('h3','year','File assegnati ai progetti'));{const r=el('div','dash-top');r.append(el('span','lbl','Cosa succede al file quando lo assegni a un progetto dall’Explorer.'),el('span','grow'));for(const[k,l]of Object.entries(FMODES)){const b=el('button','b sm'+(fileMode()===k?' pri':''),l);b.onclick=()=>{lsSet('orbita-file-modo',k);renderLib()};r.append(b)}body.append(r)}
+  body.append(el('h3','year','Promemoria degli obiettivi'));{const r=el('div','dash-top'),on=lsGet('orbita-promemoria',true)!==false;r.append(el('span','lbl','Ti chiede periodicamente di aggiornare i numeri degli obiettivi che hanno il promemoria attivo.'),el('span','grow'));const b=el('button','b sm'+(on?' pri':''),on?'Attivi':'Spenti');b.onclick=()=>{lsSet('orbita-promemoria',!on);renderLib()};r.append(b);body.append(r)}
   body.append(el('h3','year','Animazioni'));const an=el('div','dash-top');an.append(el('span','lbl','Aperture e chiusure di finestre e menu, cambio sezione, sfoglio delle pagine.'),el('span','grow'));
   for(const[k,l]of[['holo','Olografiche (HUD)'],['classic','Classiche'],[false,'Spente']]){const b=el('button','b sm'+((k===false?'off':k)===animMode()?' pri':''),l);b.onclick=()=>{lsSet('orbita-anim',k);applyAnimPref();secAnim=true;renderLib()};an.append(b)}body.append(an);
 }

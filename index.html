@@ -727,6 +727,12 @@ html[data-theme=hud] .vc{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur
 .flags{display:inline-flex;gap:2px}.flags .flag{padding:0 6px}.flag.imp.on{color:#E8890C}.flag.imp.on svg{fill:#E8890C}.flag.imp:not(.on){color:var(--line2)}.flag.imp:not(.on) svg{fill:none}
 .avs{display:inline-flex}.avs>*{margin-left:-6px;box-shadow:0 0 0 2px var(--card)}.avs>*:first-child{margin-left:0}.av2.more{background:var(--line2)!important;color:var(--ink);font-size:10px}
 .mdone{margin:6px 4px 2px}
+.ex-it{position:relative}.ex-bd{position:absolute;top:6px;right:6px;width:10px;height:10px;box-shadow:0 0 0 2px var(--card)}.ex-sc{position:absolute;left:6px;top:4px;font:700 12px var(--fb);color:var(--vio)}.ex-dr .ex-bd{position:static}
+.pf-box{margin-top:18px}.pf-g{display:flex;flex-wrap:wrap;gap:8px}.pf-it{display:flex;flex-direction:column;align-items:center;gap:6px;width:104px;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:500 11px var(--fb);cursor:pointer}
+.pf-it span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-more{justify-content:center;font-size:16px}
+.tf-box{margin-top:14px;display:flex;flex-direction:column;gap:6px}.tf-l{display:flex;flex-direction:column;gap:4px}.tf-r{display:flex;align-items:center;gap:8px}.tf-r a{flex:1;color:var(--ink);text-decoration:none;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tf-r a:hover{color:var(--vio-d)}
+.g-spark{height:46px;margin-top:6px}.g-spark svg{width:100%;height:100%}.g-warn{color:#D93A2B}
+.rem-sheet .g-mr input{width:90px;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font:600 16px var(--fn)}.rem-st{display:flex;align-items:center;gap:8px;font-size:14px}
 </style>
 </head>
 <body>
@@ -1758,7 +1764,7 @@ function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsE
   B('+col','Aggiungi colonna alla tabella',()=>{const s=getSelection(),td=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement).closest('td');if(!td)return;const i=[...td.parentElement.children].indexOf(td);td.closest('table').querySelectorAll('tr').forEach(tr=>{const c=document.createElement('td');c.innerHTML='<br>';tr.children[i].after(c)});store()},'sm');
   B('⌫','Togli formattazione',()=>cmd('removeFormat'));
   main.append(tb,ed);
-  const ckBox=el('div','ck');main.append(ckBox);renderChecklists(ckBox,pr,it);
+  const ckBox=el('div','ck');main.append(ckBox);renderChecklists(ckBox,pr,it);taskFilesBox(main,pr,it);
   // note collegate (a destra)
   side.append(el('h4','ts-h','Note'));const list=el('div','ts-notes');
   const notes=pr.items.filter(n=>n.type==='nota'&&n.parent===it.id).sort((a,b)=>(a.ts||Date.parse(a.date))-(b.ts||Date.parse(b.date)));
@@ -1939,8 +1945,8 @@ function renderProject(body,pr){body.append(crumbs(pr));const h=el('div','proj-h
   const showLk=lsGet('orbita-note-collegate',false),all=pr.items.filter(i=>i.type==='nota'),no=showLk?all:all.filter(i=>!i.parent||!pr.items.some(x=>x.id===i.parent)),nh=el('div','proj-h2');nh.append(el('h3','year','Note · '+no.length));
   const lkN=all.length-no.length+(showLk?all.filter(i=>i.parent&&pr.items.some(x=>x.id===i.parent)).length:0),tl=el('button','chip'+(showLk?' on':''),'Mostra anche collegate'+(lkN?' ('+lkN+')':''));tl.onclick=()=>{lsSet('orbita-note-collegate',!showLk);renderLib()};
   const an=el('button','b sm','+ Aggiungi nota');an.onclick=()=>{const n=newItem(pr,'nota','');n.ts=Date.now();save();renderLib();setTimeout(()=>{const t=document.querySelector('.items .it-txt');if(t)editText(t,n,true)},40)};nh.append(an,tl);body.append(nh);
-  if(no.length){const g=el('div','items');no.forEach(i=>g.append(noteCard(pr,i)));body.append(g)}else body.append(el('p','empty','Nessuna nota.'))}
-function renderLib(){const LB=document.getElementById('lib'),sy=LB.scrollTop,tw=document.querySelector('.tt-wrap'),sx=tw?tw.scrollLeft:0;renderLib0();secEnter();updInboxBadge();LB.scrollTop=sy;const tw2=document.querySelector('.tt-wrap');if(tw2)tw2.scrollLeft=sx}
+  if(no.length){const g=el('div','items');no.forEach(i=>g.append(noteCard(pr,i)));body.append(g)}else body.append(el('p','empty','Nessuna nota.'));projFilesBox(body,pr)}
+function renderLib(){const LB=document.getElementById('lib'),sy=LB.scrollTop,tw=document.querySelector('.tt-wrap'),sx=tw?tw.scrollLeft:0;renderLib0();secEnter();updInboxBadge();updGoalBadge();LB.scrollTop=sy;const tw2=document.querySelector('.tt-wrap');if(tw2)tw2.scrollLeft=sx}
 function renderLib0(){const body=document.getElementById('libBody'),act=books.filter(b=>!b.archived),arc=books.filter(b=>b.archived);body.innerHTML='';
   if(libTab.startsWith('p:')&&!projects.find(p=>'p:'+p.id===libTab))libTab='p';
   renderPanel();const hMore=document.getElementById('hMore');hMore.hidden=true;const h1=document.querySelector('.lib-h h1'),hint=document.getElementById('libHint');hint.hidden=libTab!=='a';
@@ -2096,11 +2102,13 @@ function themePrev(t){const p=el('div','thp');p.style.background=t.c[0];p.style.
   const col=el('div'),h=el('b');h.style.background=t.c[3];h.style.width='55%';h.style.opacity='.85';const box=el('span');box.style.background=t.c[1];box.style.border='1px solid '+t.c[4];
   [40,70,30,90,55].forEach((v,i)=>{const e=el('em');e.style.height=v+'%';e.style.background=i===3?t.c[2]:(t.k||t.c[2]);if(i!==3)e.style.opacity='.75';box.append(e)});col.append(h,box);p.append(r,col);return p}
 function renderSettings(body){const cur=lsGet('orbita-tema','orbita');
-  body.append(el('h3','year first','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 05/12/2026 12:37'),el('span','grow'));
+  body.append(el('h3','year first','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 05/12/2026 12:49'),el('span','grow'));
   const up=el('button','b sm','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};ap.append(up);body.append(ap);
 body.append(el('h3','year','Tema'),el('p',null,'Le pagine delle agende restano sempre bianche, per leggere bene l’inchiostro.'));
   const g=el('div','thg');for(const t of THEMES){const c=el('button','thc'+(t.id===cur?' on':''));c.append(themePrev(t),el('strong',null,t.n),el('small',null,t.d));
     c.onclick=()=>{lsSet('orbita-tema',t.id);applyTheme(t.id);renderLib()};g.append(c)}body.append(g);
+  body.append(el('h3','year','File assegnati ai progetti'));{const r=el('div','dash-top');r.append(el('span','lbl','Cosa succede al file quando lo assegni a un progetto dall’Explorer.'),el('span','grow'));for(const[k,l]of Object.entries(FMODES)){const b=el('button','b sm'+(fileMode()===k?' pri':''),l);b.onclick=()=>{lsSet('orbita-file-modo',k);renderLib()};r.append(b)}body.append(r)}
+  body.append(el('h3','year','Promemoria degli obiettivi'));{const r=el('div','dash-top'),on=lsGet('orbita-promemoria',true)!==false;r.append(el('span','lbl','Ti chiede periodicamente di aggiornare i numeri degli obiettivi che hanno il promemoria attivo.'),el('span','grow'));const b=el('button','b sm'+(on?' pri':''),on?'Attivi':'Spenti');b.onclick=()=>{lsSet('orbita-promemoria',!on);renderLib()};r.append(b);body.append(r)}
   body.append(el('h3','year','Animazioni'));const an=el('div','dash-top');an.append(el('span','lbl','Aperture e chiusure di finestre e menu, cambio sezione, sfoglio delle pagine.'),el('span','grow'));
   for(const[k,l]of[['holo','Olografiche (HUD)'],['classic','Classiche'],[false,'Spente']]){const b=el('button','b sm'+((k===false?'off':k)===animMode()?' pri':''),l);b.onclick=()=>{lsSet('orbita-anim',k);applyAnimPref();secAnim=true;renderLib()};an.append(b)}body.append(an);
 }
@@ -2237,14 +2245,14 @@ document.addEventListener('keydown',e=>{const t=e.target,typing=t&&(t.isContentE
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();return}
   if(e.key==='/'&&!typing&&view==='lib'&&!tsEl){e.preventDefault();openSearch()}});
 // Explorer: file su Google Drive in stile Windows (viste, riquadri anteprima e dettagli, condivisione)
-const EXF='nextPageToken,files(id,name,mimeType,size,modifiedTime,createdTime,iconLink,thumbnailLink,webViewLink,webContentLink,starred,shared,owners(displayName,emailAddress),lastModifyingUser(displayName),parents)';
+const EXF='nextPageToken,files(id,name,mimeType,size,modifiedTime,createdTime,iconLink,thumbnailLink,webViewLink,webContentLink,starred,shared,shortcutDetails(targetId,targetMimeType),owners(displayName,emailAddress),lastModifyingUser(displayName),parents)';
 const FOLDER='application/vnd.google-apps.folder';
 var EX=Object.assign({view:'details',sort:'name',asc:true,prev:true,det:false},lsGet('orbita-explorer',{}));
 var EXS={loc:null,hist:[],fwd:[],items:[],sel:new Set(),load:false,err:null,q:'',path:[]};
 const exSave=()=>lsSet('orbita-explorer',{view:EX.view,sort:EX.sort,asc:EX.asc,prev:EX.prev,det:EX.det});
 const EXV=[['xl','Icone molto grandi'],['l','Icone grandi'],['m','Icone medie'],['s','Icone piccole'],['list','Elenco'],['details','Dettagli'],['tiles','Riquadri'],['content','Contenuto']];
 const ROOTS={progetti:'Progetti di Orbita',root:'Il mio Drive',recent:'Recenti',starred:'Speciali',shared:'Condivisi con me'};
-function ftype(f){const m=f.mimeType||'',n=(f.name||'').toLowerCase(),ext=(n.match(/\.([a-z0-9]{1,5})$/)||[])[1]||'';
+function ftype(f){if(f.mimeType===SHORT&&f.shortcutDetails)f=Object.assign({},f,{mimeType:f.shortcutDetails.targetMimeType});const m=f.mimeType||'',n=(f.name||'').toLowerCase(),ext=(n.match(/\.([a-z0-9]{1,5})$/)||[])[1]||'';
   if(m===FOLDER)return['folder','Cartella','#E8B04B'];if(m.endsWith('.document'))return['doc','Documento Google','#2F6FEA'];if(m.endsWith('.spreadsheet'))return['xls','Foglio Google','#1E8A4C'];if(m.endsWith('.presentation'))return['ppt','Presentazione Google','#E0691A'];
   if(m==='application/pdf'||ext==='pdf')return['pdf','PDF','#D93A2B'];if(m.startsWith('image/'))return['img','Immagine '+(ext.toUpperCase()||''),'#7B5CE0'];if(m.startsWith('video/'))return['vid','Video','#D4537E'];if(m.startsWith('audio/'))return['aud','Audio','#0F8A8A'];
   if(/zip|rar|7z|tar|gz/.test(m+ext))return['zip','Archivio','#6C778A'];if(/word|docx?$/.test(m+' '+ext))return['doc','Documento Word','#2F6FEA'];if(/sheet|excel|xlsx?$|csv$/.test(m+' '+ext))return['xls','Foglio di calcolo','#1E8A4C'];
@@ -2289,7 +2297,7 @@ const curFolderId=()=>EXS.loc&&(EXS.loc.id||EXS.loc.fid||(EXS.loc.root==='root'?
 function exSorted(){const k=EX.sort,s=EX.asc?1:-1,q=normMap(EXS.q).n;let a=EXS.items.slice();if(q)a=a.filter(f=>normMap(f.name).n.includes(q));
   return a.sort((x,y)=>{const fx=x.mimeType===FOLDER,fy=y.mimeType===FOLDER;if(fx!==fy&&EXS.loc.root!=='recent')return fx?-1:1;
     let r=k==='date'?String(x.modifiedTime).localeCompare(String(y.modifiedTime)):k==='size'?(+x.size||0)-(+y.size||0):k==='type'?ftype(x)[1].localeCompare(ftype(y)[1]):x.name.localeCompare(y.name,'it',{numeric:true,sensitivity:'base'});return r*s})}
-function exOpen(f){if(f.mimeType===FOLDER){const path=(EXS.loc.path||[]).concat([{...EXS.loc,name:exTitle()}]);exGo({id:f.id,name:f.name,path});return}if(f.webViewLink)window.open(f.webViewLink,'_blank','noopener')}
+function exOpen(f){if(f.mimeType===SHORT&&f.shortcutDetails){const t=f.shortcutDetails;if(t.targetMimeType===FOLDER){exGo({id:t.targetId,name:f.name,path:(EXS.loc.path||[]).concat([{...EXS.loc,name:exTitle()}])});return}window.open('https://drive.google.com/open?id='+t.targetId,'_blank','noopener');return}if(f.mimeType===FOLDER){const path=(EXS.loc.path||[]).concat([{...EXS.loc,name:exTitle()}]);exGo({id:f.id,name:f.name,path});return}if(f.webViewLink)window.open(f.webViewLink,'_blank','noopener')}
 function exTitle(){const L=EXS.loc;if(!L)return'Explorer';return L.name||ROOTS[L.root]||'Drive'}
 function exUp(){const p=EXS.loc&&EXS.loc.path;if(p&&p.length){const t=p[p.length-1];exGo(Object.assign({},t,{path:p.slice(0,-1)}))}}
 function exBack(){if(!EXS.hist.length)return;EXS.fwd.push(EXS.loc);EXS.loc=EXS.hist.pop();EXS.sel=new Set();exLoad()}
@@ -2297,7 +2305,7 @@ function exFwd(){if(!EXS.fwd.length)return;EXS.hist.push(EXS.loc);EXS.loc=EXS.fw
 const selFiles=()=>EXS.items.filter(f=>EXS.sel.has(f.id));
 function exPanel(P){P.append(el('h4',null,'Explorer'));const L=EXS.loc||{};
   for(const k of['progetti','root','recent','starred','shared'])P.append(pItem(ROOTS[k],null,!L.id&&!L.pr&&L.root===k,()=>exGo({root:k})));
-  if(projects.length){P.append(el('span','psep','Cartelle dei progetti'));for(const pr of projects)P.append(pItem(pr.name,null,L.pr===pr.id||(L.path&&L.path.length===1&&L.name===pr.name),()=>exOpenProject(pr),pr.color))}}
+  if(projects.length){P.append(el('span','psep','Cartelle dei progetti'));for(const pr of projects){const it=pItem(pr.name,null,L.pr===pr.id||(L.path&&L.path.length===1&&L.name===pr.name),()=>exOpenProject(pr),pr.color);it.dataset.prdrop=pr.id;P.append(it)}}}
 function renderExplorer(body,h1){h1.textContent='Explorer';if(!EXS.loc)EXS.loc={root:'progetti'};
   if(!tok){body.append(el('p','empty','Per vedere i file collegati a Google: tocca lo stato del salvataggio in alto e accedi con Google.'));return}
   // barra comandi
@@ -2318,7 +2326,7 @@ function renderExplorer(body,h1){h1.textContent='Explorer';if(!EXS.loc)EXS.loc={
   main.onclick=e=>{if(e.target===main||e.target.classList.contains('exg')){EXS.sel.clear();drawFiles()}};
   function drawActs(){acts.innerHTML='';const s=selFiles();if(!s.length)return;const one=s.length===1&&s[0];
     const a=(l,fn)=>{const b=el('button','b sm',l);b.onclick=fn;acts.append(b)};
-    if(one)a('Apri',()=>exOpen(one));a('Condividi',()=>exShare(s));if(one)a('Rinomina',()=>exRename(one));if(s.some(f=>f.mimeType!==FOLDER))a('Scarica',()=>s.filter(f=>f.mimeType!==FOLDER).forEach(exDownload));
+    if(one)a('Apri',()=>exOpen(one));{const b=el('button','b sm pri','Assegna a progetto');b.onclick=e=>assignMenu(e.currentTarget,s);acts.append(b)}a('Condividi',()=>exShare(s));if(one)a('Rinomina',()=>exRename(one));if(s.some(f=>f.mimeType!==FOLDER))a('Scarica',()=>s.filter(f=>f.mimeType!==FOLDER).forEach(exDownload));
     let arm=0;const d=el('button','b sm','Elimina');d.style.color='#C62828';d.onclick=()=>{if(Date.now()-arm<2500){exTrash(s)}else{arm=Date.now();d.textContent='Tocca ancora'}};acts.append(d)}
   function drawSide(){side.innerHTML='';const s=selFiles();if(!s.length){side.append(el('p','lbl',EX.prev?'Seleziona un file per vedere l’anteprima.':'Seleziona un elemento per vederne i dettagli.'));return}
     if(s.length>1){side.append(el('b',null,s.length+' elementi selezionati'),el('span','lbl',fsize(s.reduce((t,f)=>t+(+f.size||0),0))));return}
@@ -2338,13 +2346,13 @@ function renderExplorer(body,h1){h1.textContent='Explorer';if(!EXS.loc)EXS.loc={
       if(V==='tiles')tx.append(el('span','lbl',ftype(f)[1]),el('span','lbl',fsize(f.size)));
       if(V==='content'){tx.append(el('span','lbl',[ftype(f)[1],fsize(f.size)].filter(Boolean).join(' · ')));const r=el('span','ex-cr');r.append(el('span','lbl','Ultima modifica: '+fdate(f.modifiedTime)));it.append(tx,r);g.append(it);continue}
       it.append(tx);g.append(it)}main.append(g)}
-  function bindIt(n,f){n.tabIndex=0;n.classList.toggle('on',EXS.sel.has(f.id));n.title=f.name;
+  function bindIt(n,f){n.tabIndex=0;n.classList.toggle('on',EXS.sel.has(f.id));n.title=f.name;{const pid=fileProj[f.id]||fileProj[f.shortcutDetails&&f.shortcutDetails.targetId],pr=pid&&projects.find(p=>p.id===pid);if(pr){const d=el('span','pdot ex-bd');d.style.background=pr.color;d.title='Assegnato a '+pr.name;n.append(d)}if(f.mimeType===SHORT){const s0=el('span','ex-sc','↗');s0.title='Scorciatoia';n.append(s0)}}
     n.onclick=e=>{if(e.ctrlKey||e.metaKey){EXS.sel.has(f.id)?EXS.sel.delete(f.id):EXS.sel.add(f.id)}else if(e.shiftKey&&EXS.anchor){const L=exSorted(),a=L.findIndex(x=>x.id===EXS.anchor),b=L.findIndex(x=>x.id===f.id);for(let i=Math.min(a,b);i<=Math.max(a,b);i++)EXS.sel.add(L[i].id)}
       else{if(n._touch&&(f.mimeType===FOLDER||(EXS.sel.size===1&&EXS.sel.has(f.id)))){exOpen(f);return}EXS.sel=new Set([f.id])}EXS.anchor=f.id;drawFiles()};
-    n.onpointerdown=e=>{n._touch=e.pointerType==='touch'};n.ondblclick=()=>exOpen(f);
+    n.onpointerdown=e=>{n._touch=e.pointerType==='touch';if(e.button>0||!projects.length)return;const files=EXS.sel.has(f.id)?selFiles():[f];dragTo(e,files.length>1?files.length+' file':f.name.slice(0,30),'[data-prdrop]',pid=>{const pr=projects.find(p=>p.id===pid);if(pr)assignFiles(files,pr,null,n)})};n.ondblclick=()=>exOpen(f);
     n.oncontextmenu=e=>{e.preventDefault();if(!EXS.sel.has(f.id)){EXS.sel=new Set([f.id]);drawFiles()}const a=main.querySelector('.ex-it.on')||n;exMenu(a)};
     n.onkeydown=e=>{if(e.key==='Enter')exOpen(f);if(e.key==='Delete')exTrash(selFiles());if(e.key==='F2')exRename(f)}}
-  function exMenu(a){const s=selFiles(),one=s.length===1&&s[0];showMenu(a,m=>{if(one)m.append(mItem('Apri',()=>{hideMenu();exOpen(one)}));m.append(mItem('Condividi…',()=>{hideMenu();exShare(s)}));
+  function exMenu(a){const s=selFiles(),one=s.length===1&&s[0];showMenu(a,m=>{if(one)m.append(mItem('Apri',()=>{hideMenu();exOpen(one)}));m.append(mItem('Assegna a progetto…',()=>assignMenu(a,s)),mItem('Condividi…',()=>{hideMenu();exShare(s)}));
     if(one)m.append(mItem('Copia link',()=>{hideMenu();exCopy(one.webViewLink)}),mItem('Rinomina',()=>{hideMenu();exRename(one)}));if(s.some(f=>f.mimeType!==FOLDER))m.append(mItem('Scarica',()=>{hideMenu();s.filter(f=>f.mimeType!==FOLDER).forEach(exDownload)}));
     if(one&&one.webViewLink)m.append(mItem('Apri in Google Drive',()=>{hideMenu();window.open(one.webViewLink,'_blank','noopener')}));let arm=0;m.append(el('div','msep'),mItem('Sposta nel cestino di Drive',b=>{if(Date.now()-arm<2500){hideMenu();exTrash(s)}else{arm=Date.now();b.lastChild.textContent='Tocca ancora'}},{color:'#C62828'}))})}
   drawFiles()}
@@ -2498,11 +2506,11 @@ function renderGoal(body,h1,g){h1.textContent='';const dt=el('span','pdot big');
   const why=el('textarea','g-why');why.placeholder='Perché è importante per te?';why.value=g.why||'';why.onchange=()=>{g.why=why.value;save()};L.append(why);
   const mb=el('div','g-box');mb.append(el('h3','year first','Indicatore misurabile'));
   if(!g.metric){const a=el('button','b sm','+ Aggiungi indicatore');a.onclick=()=>{g.metric={label:'Clienti',cur:0,target:10,unit:''};save();renderLib()};mb.append(el('p','lbl','Un numero da raggiungere, per esempio 10 clienti o 5.000 €.'),a)}
-  else{const m=g.metric,f=(k,ph,w)=>{const i=el('input');i.value=m[k]??'';i.placeholder=ph;if(w)i.style.width=w;i.onchange=()=>{m[k]=k==='label'||k==='unit'?i.value:(+i.value||0);save();renderLib()};return i};
+  else{const m=g.metric,f=(k,ph,w)=>{const i=el('input');i.value=m[k]??'';i.placeholder=ph;if(w)i.style.width=w;i.onchange=()=>{m[k]=k==='label'||k==='unit'?i.value:(+i.value||0);if(k==='cur')goalHist(g);save();renderLib()};return i};
     const r1=el('div','g-mr');r1.append(f('label','Cosa misuri'),f('unit','unità','70px'));const r2=el('div','g-mr'),mi=el('button','b sm','−'),pl=el('button','b sm','+'),cur=f('cur','0','70px');cur.inputMode='decimal';
-    mi.onclick=()=>{m.cur=Math.max(0,(+m.cur||0)-1);save();renderLib()};pl.onclick=()=>{m.cur=(+m.cur||0)+1;save();renderLib()};const tg=f('target','obiettivo','80px');tg.inputMode='decimal';r2.append(mi,cur,pl,el('span','lbl','di'),tg);
-    const bar=el('div','g-mb big'),fi=el('i');fi.style.width=Math.min(100,(+m.cur||0)/(+m.target||1)*100)+'%';bar.append(fi);const x=el('button','clr','Togli');x.onclick=()=>{g.metric=null;save();renderLib()};mb.append(r1,r2,bar,x)}
-  L.append(mb);let arm=0;const del=el('button','b sm g-del','Elimina obiettivo');del.onclick=()=>{if(Date.now()-arm<2500){toTrash('goal',g,g.name);goals=goals.filter(x=>x!==g);save();goSec('g')}else{arm=Date.now();del.textContent='Tocca ancora per eliminare'}};L.append(del);
+    mi.onclick=()=>{m.cur=Math.max(0,(+m.cur||0)-1);goalHist(g);save();renderLib()};pl.onclick=()=>{m.cur=(+m.cur||0)+1;goalHist(g);save();renderLib()};const tg=f('target','obiettivo','80px');tg.inputMode='decimal';r2.append(mi,cur,pl,el('span','lbl','di'),tg);
+    const bar=el('div','g-mb big'),fi=el('i');fi.style.width=Math.min(100,(+m.cur||0)/(+m.target||1)*100)+'%';bar.append(fi);const x=el('button','clr','Togli');x.onclick=()=>{g.metric=null;save();renderLib()};mb.append(r1,r2,bar);if((m.hist||[]).length>1)mb.append(spark(m.hist),el('span','lbl','Andamento: '+m.hist.length+' aggiornamenti'));mb.append(x)}
+  L.append(mb,remBox(g));let arm=0;const del=el('button','b sm g-del','Elimina obiettivo');del.onclick=()=>{if(Date.now()-arm<2500){toTrash('goal',g,g.name);goals=goals.filter(x=>x!==g);save();goSec('g')}else{arm=Date.now();del.textContent='Tocca ancora per eliminare'}};L.append(del);
   // destra: step e collegamenti
   const sb=el('div','g-box');const sd=g.steps.filter(s=>s.done).length;sb.append(el('h3','year first','Step · '+sd+'/'+g.steps.length));const sl=el('div','g-steps');
   for(const s of g.steps){const r=el('div','g-st'+(s.done?' done':''));const ck=el('button','g-ck'+(s.done?' on':''));ck.setAttribute('aria-label',s.done?'Segna da fare':'Segna fatto');
@@ -2714,6 +2722,60 @@ let exitArm=0;try{history.pushState({orbita:1},'')}catch(_){}
 addEventListener('popstate',()=>{if(closeTop()){history.pushState({orbita:1},'');return}if(exitArm>Date.now()){history.back();return}exitArm=Date.now()+2000;toast('Premi di nuovo Indietro per uscire');history.pushState({orbita:1},'')});
 // a schermo intero il tasto Esc resta all'app (per uscire dallo schermo intero: tienilo premuto o usa Riduci)
 document.addEventListener('fullscreenchange',()=>{try{if(fsOn()&&navigator.keyboard&&navigator.keyboard.lock)navigator.keyboard.lock(['Escape']).catch(()=>{});else if(navigator.keyboard&&navigator.keyboard.unlock)navigator.keyboard.unlock()}catch(_){}});
+// file assegnati ai progetti e alle attività: collega (scorciatoia), sposta o copia nella cartella del progetto
+const SHORT='application/vnd.google-apps.shortcut';
+const fileMode=()=>lsGet('orbita-file-modo','link');
+const FMODES={link:'Collega (scorciatoia)',move:'Sposta',copy:'Copia',ask:'Chiedi ogni volta'};
+var fileProj=lsGet('orbita-file-prog',{});
+function assignMenu(a,files){showMenu(a,m=>{m.append(el('span','lbl mlab','Assegna '+(files.length>1?files.length+' file':'“'+files[0].name.slice(0,30)+'”')+' a'));
+  for(const pr of inProjects())m.append(mItem(pr.name,()=>{const T=pr.items.filter(i=>i.type==='attivita'&&isOpen(pr,i));if(!T.length){hideMenu();assignFiles(files,pr,null,a);return}
+    showMenu(a,mm=>{mm.append(el('span','lbl mlab',pr.name),mItem('Al progetto',()=>{hideMenu();assignFiles(files,pr,null,a)}),el('span','lbl mlab','Oppure come allegato di un’attività'));for(const it of T.slice(0,25))mm.append(mItem(itemTitle(it),()=>{hideMenu();assignFiles(files,pr,it,a)}))})},{dot:pr.color}))})}
+function assignFiles(files,pr,it,anchor,mode){mode=mode||fileMode();if(mode==='ask'){showMenu(anchor||document.querySelector('.ex-acts')||document.body,m=>{m.append(el('span','lbl mlab','Come?'));for(const k of['link','move','copy'])m.append(mItem(FMODES[k],()=>{hideMenu();assignFiles(files,pr,it,anchor,k)}))});return}
+  (async()=>{let ok=0;try{const pf=await projFolder(pr);for(const f of files){try{let id=f.id;
+      if(mode==='move'){await gfetch(API+'/files/'+f.id+'?'+qs({addParents:pf,removeParents:(f.parents||[]).join(','),fields:'id'}),{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{}'})}
+      else if(mode==='copy'){const r=await (await gfetch(API+'/files/'+f.id+'/copy?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({parents:[pf]})})).json();id=r.id}
+      else if(!(f.parents||[]).includes(pf)){await gfetch(API+'/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.name,mimeType:SHORT,shortcutDetails:{targetId:f.id},parents:[pf]})})}
+      fileProj[f.id]=pr.id;if(it){it.files=it.files||[];if(!it.files.some(x=>x.id===f.id))it.files.push({id:f.id,name:f.name,mime:f.mimeType,link:f.webViewLink||('https://drive.google.com/open?id='+f.id)})}ok++}catch(_){}}}catch(_){}
+    lsSet('orbita-file-prog',fileProj);EXC.delete(pr.dfid);save();toast(ok?(ok+(ok===1?' file assegnato a ':' file assegnati a ')+pr.name+(it?' · '+itemTitle(it).slice(0,30):'')):'Assegnazione non riuscita');if(mode==='move')exLoad();else if(view==='lib')renderLib()})()}
+// sezione File nella pagina del progetto
+function projFilesBox(body,pr){const box=el('div','pf-box'),h=el('div','proj-h2');h.append(el('h3','year','File'));const op=el('button','b sm','Apri in Explorer');op.onclick=()=>exOpenProject(pr);h.append(op);box.append(h);const g=el('div','pf-g');box.append(g);body.append(box);
+  if(!tok){g.append(el('p','lbl','Collegati a Google per vedere i file del progetto.'));return}const show=L=>{g.innerHTML='';if(!L.length){g.append(el('p','lbl','Nessun file. Dall’Explorer selezionali e usa “Assegna a progetto”, oppure trascinali sul progetto.'));return}
+    for(const f of L.slice(0,12)){const b=el('button','pf-it');b.append(ficon(f,40),el('span',null,f.name));b.title=f.name;b.onclick=()=>exOpen(f);g.append(b)}if(L.length>12){const m=el('button','pf-it pf-more','+'+(L.length-12));m.onclick=()=>exOpenProject(pr);g.append(m)}};
+  const c=pr.dfid&&EXC.get(pr.dfid);if(c)show(c);else g.append(el('p','lbl','Carico i file…'));(async()=>{try{const id=await projFolder(pr),L=await exList("'"+id+"' in parents and trashed=false");EXC.set(id,L);if(box.isConnected)show(L)}catch(_){if(!c)g.innerHTML='<p class="lbl">Non riesco a leggere i file.</p>'}})()}
+// allegati nella scheda attività
+function taskFilesBox(main,pr,it){const box=el('div','tf-box'),h=el('div','g-lh');h.append(el('h3','year first','Allegati'),el('span','grow'));const add=el('button','b sm','+ Allega file');h.append(add);box.append(h);const L=el('div','tf-l');box.append(L);main.append(box);
+  const draw=()=>{L.innerHTML='';for(const f of it.files||[]){const r=el('div','tf-r');r.append(ficon({name:f.name,mimeType:f.mime},22));const a=el('a',null,f.name);a.href=f.link;a.target='_blank';a.rel='noopener';const x=el('button','clr','×');x.setAttribute('aria-label','Togli allegato');x.onclick=()=>{it.files=it.files.filter(z=>z!==f);save();draw()};r.append(a,x);L.append(r)}if(!(it.files||[]).length)L.append(el('p','lbl','Nessun allegato.'))};draw();
+  add.onclick=async e=>{const a0=e.currentTarget;if(!tok){toast('Collegati a Google per allegare file');return}showMenu(a0,m=>m.append(el('span','lbl mlab','Carico i file del progetto…')));try{const id=await projFolder(pr),F=(EXC.get(id)||await exList("'"+id+"' in parents and trashed=false")).filter(f=>f.mimeType!==FOLDER);EXC.set(id,F);
+    showMenu(a0,m=>{m.append(el('span','lbl mlab','File nella cartella del progetto'));if(!F.length)m.append(el('span','lbl mlab','Nessun file: aggiungili dall’Explorer.'));for(const f of F.slice(0,40))m.append(mItem(f.name,()=>{it.files=it.files||[];if(!it.files.some(x=>x.id===f.id))it.files.push({id:(f.shortcutDetails&&f.shortcutDetails.targetId)||f.id,name:f.name,mime:(f.shortcutDetails&&f.shortcutDetails.targetMimeType)||f.mimeType,link:f.webViewLink});hideMenu();save();draw()}));
+      m.append(el('div','msep'),mItem('Sfoglia tutto Drive…',()=>{hideMenu();closeTask();exGo({root:'root'});toast('Seleziona i file e usa “Assegna a progetto”')}))})}catch(_){showMenu(a0,m=>m.append(el('span','lbl mlab','Non riesco a leggere Drive.')))}}}
+// promemoria degli obiettivi: ogni giorno/settimana/mese chiede di aggiornare i numeri (attivabili per obiettivo e in Impostazioni)
+const REM_EVERY={day:'Ogni giorno',week:'Ogni settimana',month:'Ogni mese'};
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return isoD(x)}
+function remNext(g){const e=g.rem&&g.rem.every||'week';if(e==='day')return addDays(today(),1);if(e==='month'){const x=new Date(today());x.setMonth(x.getMonth()+1);return isoD(x)}return addDays(today(),7)}
+function goalHist(g){if(!g.metric)return;const H=g.metric.hist=g.metric.hist||[],v=+g.metric.cur||0,last=H[H.length-1];if(last&&last.d===today())last.v=v;else H.push({d:today(),v});if(H.length>120)H.splice(0,H.length-120)}
+const remOn=()=>lsGet('orbita-promemoria',true)!==false;
+const goalsDue=()=>remOn()?goals.filter(g=>g.rem&&g.rem.on&&goalPct(g)<100&&(g.rem.next||today())<=today()):[];
+function updGoalBadge(){const b=document.querySelector('.rail-b[data-sec=g]');if(!b)return;let n=b.querySelector('.rail-n');const c=goalsDue().length;if(!c){if(n)n.remove();return}if(!n){n=el('span','rail-n');b.append(n)}n.textContent=c}
+function remBox(g){const b=el('div','g-box');const h=el('div','g-lh');h.append(el('h3','year first','Promemoria'),el('span','grow'));const on=!!(g.rem&&g.rem.on);const t=el('button','b sm'+(on?' pri':''),on?'Attivo':'Spento');
+  t.onclick=()=>{g.rem=g.rem||{every:'week'};g.rem.on=!on;if(g.rem.on&&!g.rem.next)g.rem.next=today();save();renderLib()};h.append(t);b.append(h);
+  if(!on){b.append(el('p','lbl','Attivalo per ricevere, all’apertura di Orbita, una richiesta periodica di aggiornare questo obiettivo.'));return b}
+  const seg=el('div','seg in-seg');for(const[k,l]of Object.entries(REM_EVERY)){const x=el('button',(g.rem.every||'week')===k?'on':null,l);x.onclick=()=>{g.rem.every=k;save();renderLib()};seg.append(x)}b.append(seg);
+  b.append(el('span','lbl',(g.rem.next||today())<=today()?'Da aggiornare oggi':'Prossima richiesta: '+new Date(g.rem.next).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})));
+  if(!remOn())b.append(el('span','lbl g-warn','I promemoria sono spenti in Impostazioni.'));return b}
+function spark(H){const w=240,h=46,vs=H.map(x=>x.v),mn=Math.min(...vs),mx=Math.max(...vs),r=mx-mn||1,pts=H.map((x,i)=>[(i/(H.length-1))*w,h-4-((x.v-mn)/r)*(h-8)]);const s=el('div','g-spark');
+  s.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><polyline points="'+pts.map(p=>p.join(',')).join(' ')+'" style="fill:none;stroke:var(--vio);stroke-width:2;vector-effect:non-scaling-stroke"/></svg>';return s}
+let remShown=false;
+function remCheck(){if(remShown||view!=='lib'||tsEl||srchEl||vRec||document.querySelector('.sheet-bg:not([hidden])'))return;const g=goalsDue()[0];updGoalBadge();if(!g)return;remShown=true;
+  const bg=el('div','sheet-bg'),sh=el('div','sheet ct-sheet rem-sheet');bg.append(sh);document.body.append(bg);const close=()=>{animOut(bg,()=>bg.remove());remShown=false;updGoalBadge();if(view==='lib')renderLib();setTimeout(remCheck,800)};
+  const f=el('div','sh-form');sh.append(f);const hd=el('div','ct-hd');hd.append(ring(goalPct(g),64,g.color));const tx=el('div','ct-tx');tx.append(el('span','lbl','Aggiorna il tuo obiettivo'),el('b',null,g.name),el('span','g-due',dueTxt(g.due)));hd.append(tx);f.append(hd);
+  let val=null;if(g.metric){const m=g.metric,r=el('div','g-mr'),mi=el('button','b','−'),pl=el('button','b','+');val=el('input');val.type='number';val.inputMode='decimal';val.value=+m.cur||0;val.style.textAlign='center';
+    mi.onclick=()=>val.value=Math.max(0,(+val.value||0)-1);pl.onclick=()=>val.value=(+val.value||0)+1;r.append(el('span','lbl',(m.label||'Valore')+' attuale'),mi,val,pl,el('span','lbl','di '+m.target+' '+(m.unit||'')));f.append(r)}
+  const open=g.steps.filter(s=>!s.done),cks=[];if(open.length){f.append(el('span','lbl','Hai completato qualche step?'));for(const s of open.slice(0,8)){const l=el('label','rem-st'),c=el('input');c.type='checkbox';cks.push([s,c]);l.append(c,el('span',null,s.text));f.append(l)}}
+  const a=el('div','sh-act'),never=el('button','b','Non chiedere più'),later=el('button','b','Più tardi'),ok=el('button','b pri','Salva');
+  never.onclick=()=>{g.rem.on=false;save();close()};later.onclick=()=>{g.rem.next=addDays(today(),1);save();close()};
+  ok.onclick=()=>{if(val){g.metric.cur=+val.value||0;goalHist(g)}for(const[s,c]of cks)if(c.checked)s.done=true;g.rem.next=remNext(g);save();if(goalPct(g)>=100)toast('Obiettivo raggiunto!');else toast('Obiettivo aggiornato');close()};
+  a.append(never,el('span','grow'),later,ok);f.append(a)}
+setTimeout(remCheck,2500);setInterval(remCheck,30*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(remCheck,1200)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();else if(SY.dirty&&tok)syncNow()});
 window.addEventListener('online',syncNow);window.addEventListener('offline',()=>setSync('off'));
 setInterval(()=>{if(document.visibilityState==='visible'&&tok)syncNow()},60000);

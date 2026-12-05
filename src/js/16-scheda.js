@@ -58,7 +58,7 @@ function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsE
   B('+col','Aggiungi colonna alla tabella',()=>{const s=getSelection(),td=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement).closest('td');if(!td)return;const i=[...td.parentElement.children].indexOf(td);td.closest('table').querySelectorAll('tr').forEach(tr=>{const c=document.createElement('td');c.innerHTML='<br>';tr.children[i].after(c)});store()},'sm');
   B('⌫','Togli formattazione',()=>cmd('removeFormat'));
   main.append(tb,ed);
-  const ckBox=el('div','ck');main.append(ckBox);renderChecklists(ckBox,pr,it);
+  const ckBox=el('div','ck');main.append(ckBox);renderChecklists(ckBox,pr,it);taskFilesBox(main,pr,it);
   // note collegate (a destra)
   side.append(el('h4','ts-h','Note'));const list=el('div','ts-notes');
   const notes=pr.items.filter(n=>n.type==='nota'&&n.parent===it.id).sort((a,b)=>(a.ts||Date.parse(a.date))-(b.ts||Date.parse(b.date)));

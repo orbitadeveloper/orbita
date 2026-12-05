@@ -1,12 +1,12 @@
 // Explorer: file su Google Drive in stile Windows (viste, riquadri anteprima e dettagli, condivisione)
-const EXF='nextPageToken,files(id,name,mimeType,size,modifiedTime,createdTime,iconLink,thumbnailLink,webViewLink,webContentLink,starred,shared,owners(displayName,emailAddress),lastModifyingUser(displayName),parents)';
+const EXF='nextPageToken,files(id,name,mimeType,size,modifiedTime,createdTime,iconLink,thumbnailLink,webViewLink,webContentLink,starred,shared,shortcutDetails(targetId,targetMimeType),owners(displayName,emailAddress),lastModifyingUser(displayName),parents)';
 const FOLDER='application/vnd.google-apps.folder';
 var EX=Object.assign({view:'details',sort:'name',asc:true,prev:true,det:false},lsGet('orbita-explorer',{}));
 var EXS={loc:null,hist:[],fwd:[],items:[],sel:new Set(),load:false,err:null,q:'',path:[]};
 const exSave=()=>lsSet('orbita-explorer',{view:EX.view,sort:EX.sort,asc:EX.asc,prev:EX.prev,det:EX.det});
 const EXV=[['xl','Icone molto grandi'],['l','Icone grandi'],['m','Icone medie'],['s','Icone piccole'],['list','Elenco'],['details','Dettagli'],['tiles','Riquadri'],['content','Contenuto']];
 const ROOTS={progetti:'Progetti di Orbita',root:'Il mio Drive',recent:'Recenti',starred:'Speciali',shared:'Condivisi con me'};
-function ftype(f){const m=f.mimeType||'',n=(f.name||'').toLowerCase(),ext=(n.match(/\.([a-z0-9]{1,5})$/)||[])[1]||'';
+function ftype(f){if(f.mimeType===SHORT&&f.shortcutDetails)f=Object.assign({},f,{mimeType:f.shortcutDetails.targetMimeType});const m=f.mimeType||'',n=(f.name||'').toLowerCase(),ext=(n.match(/\.([a-z0-9]{1,5})$/)||[])[1]||'';
   if(m===FOLDER)return['folder','Cartella','#E8B04B'];if(m.endsWith('.document'))return['doc','Documento Google','#2F6FEA'];if(m.endsWith('.spreadsheet'))return['xls','Foglio Google','#1E8A4C'];if(m.endsWith('.presentation'))return['ppt','Presentazione Google','#E0691A'];
   if(m==='application/pdf'||ext==='pdf')return['pdf','PDF','#D93A2B'];if(m.startsWith('image/'))return['img','Immagine '+(ext.toUpperCase()||''),'#7B5CE0'];if(m.startsWith('video/'))return['vid','Video','#D4537E'];if(m.startsWith('audio/'))return['aud','Audio','#0F8A8A'];
   if(/zip|rar|7z|tar|gz/.test(m+ext))return['zip','Archivio','#6C778A'];if(/word|docx?$/.test(m+' '+ext))return['doc','Documento Word','#2F6FEA'];if(/sheet|excel|xlsx?$|csv$/.test(m+' '+ext))return['xls','Foglio di calcolo','#1E8A4C'];
@@ -51,7 +51,7 @@ const curFolderId=()=>EXS.loc&&(EXS.loc.id||EXS.loc.fid||(EXS.loc.root==='root'?
 function exSorted(){const k=EX.sort,s=EX.asc?1:-1,q=normMap(EXS.q).n;let a=EXS.items.slice();if(q)a=a.filter(f=>normMap(f.name).n.includes(q));
   return a.sort((x,y)=>{const fx=x.mimeType===FOLDER,fy=y.mimeType===FOLDER;if(fx!==fy&&EXS.loc.root!=='recent')return fx?-1:1;
     let r=k==='date'?String(x.modifiedTime).localeCompare(String(y.modifiedTime)):k==='size'?(+x.size||0)-(+y.size||0):k==='type'?ftype(x)[1].localeCompare(ftype(y)[1]):x.name.localeCompare(y.name,'it',{numeric:true,sensitivity:'base'});return r*s})}
-function exOpen(f){if(f.mimeType===FOLDER){const path=(EXS.loc.path||[]).concat([{...EXS.loc,name:exTitle()}]);exGo({id:f.id,name:f.name,path});return}if(f.webViewLink)window.open(f.webViewLink,'_blank','noopener')}
+function exOpen(f){if(f.mimeType===SHORT&&f.shortcutDetails){const t=f.shortcutDetails;if(t.targetMimeType===FOLDER){exGo({id:t.targetId,name:f.name,path:(EXS.loc.path||[]).concat([{...EXS.loc,name:exTitle()}])});return}window.open('https://drive.google.com/open?id='+t.targetId,'_blank','noopener');return}if(f.mimeType===FOLDER){const path=(EXS.loc.path||[]).concat([{...EXS.loc,name:exTitle()}]);exGo({id:f.id,name:f.name,path});return}if(f.webViewLink)window.open(f.webViewLink,'_blank','noopener')}
 function exTitle(){const L=EXS.loc;if(!L)return'Explorer';return L.name||ROOTS[L.root]||'Drive'}
 function exUp(){const p=EXS.loc&&EXS.loc.path;if(p&&p.length){const t=p[p.length-1];exGo(Object.assign({},t,{path:p.slice(0,-1)}))}}
 function exBack(){if(!EXS.hist.length)return;EXS.fwd.push(EXS.loc);EXS.loc=EXS.hist.pop();EXS.sel=new Set();exLoad()}
@@ -59,7 +59,7 @@ function exFwd(){if(!EXS.fwd.length)return;EXS.hist.push(EXS.loc);EXS.loc=EXS.fw
 const selFiles=()=>EXS.items.filter(f=>EXS.sel.has(f.id));
 function exPanel(P){P.append(el('h4',null,'Explorer'));const L=EXS.loc||{};
   for(const k of['progetti','root','recent','starred','shared'])P.append(pItem(ROOTS[k],null,!L.id&&!L.pr&&L.root===k,()=>exGo({root:k})));
-  if(projects.length){P.append(el('span','psep','Cartelle dei progetti'));for(const pr of projects)P.append(pItem(pr.name,null,L.pr===pr.id||(L.path&&L.path.length===1&&L.name===pr.name),()=>exOpenProject(pr),pr.color))}}
+  if(projects.length){P.append(el('span','psep','Cartelle dei progetti'));for(const pr of projects){const it=pItem(pr.name,null,L.pr===pr.id||(L.path&&L.path.length===1&&L.name===pr.name),()=>exOpenProject(pr),pr.color);it.dataset.prdrop=pr.id;P.append(it)}}}
 function renderExplorer(body,h1){h1.textContent='Explorer';if(!EXS.loc)EXS.loc={root:'progetti'};
   if(!tok){body.append(el('p','empty','Per vedere i file collegati a Google: tocca lo stato del salvataggio in alto e accedi con Google.'));return}
   // barra comandi
@@ -80,7 +80,7 @@ function renderExplorer(body,h1){h1.textContent='Explorer';if(!EXS.loc)EXS.loc={
   main.onclick=e=>{if(e.target===main||e.target.classList.contains('exg')){EXS.sel.clear();drawFiles()}};
   function drawActs(){acts.innerHTML='';const s=selFiles();if(!s.length)return;const one=s.length===1&&s[0];
     const a=(l,fn)=>{const b=el('button','b sm',l);b.onclick=fn;acts.append(b)};
-    if(one)a('Apri',()=>exOpen(one));a('Condividi',()=>exShare(s));if(one)a('Rinomina',()=>exRename(one));if(s.some(f=>f.mimeType!==FOLDER))a('Scarica',()=>s.filter(f=>f.mimeType!==FOLDER).forEach(exDownload));
+    if(one)a('Apri',()=>exOpen(one));{const b=el('button','b sm pri','Assegna a progetto');b.onclick=e=>assignMenu(e.currentTarget,s);acts.append(b)}a('Condividi',()=>exShare(s));if(one)a('Rinomina',()=>exRename(one));if(s.some(f=>f.mimeType!==FOLDER))a('Scarica',()=>s.filter(f=>f.mimeType!==FOLDER).forEach(exDownload));
     let arm=0;const d=el('button','b sm','Elimina');d.style.color='#C62828';d.onclick=()=>{if(Date.now()-arm<2500){exTrash(s)}else{arm=Date.now();d.textContent='Tocca ancora'}};acts.append(d)}
   function drawSide(){side.innerHTML='';const s=selFiles();if(!s.length){side.append(el('p','lbl',EX.prev?'Seleziona un file per vedere l’anteprima.':'Seleziona un elemento per vederne i dettagli.'));return}
     if(s.length>1){side.append(el('b',null,s.length+' elementi selezionati'),el('span','lbl',fsize(s.reduce((t,f)=>t+(+f.size||0),0))));return}
@@ -100,13 +100,13 @@ function renderExplorer(body,h1){h1.textContent='Explorer';if(!EXS.loc)EXS.loc={
       if(V==='tiles')tx.append(el('span','lbl',ftype(f)[1]),el('span','lbl',fsize(f.size)));
       if(V==='content'){tx.append(el('span','lbl',[ftype(f)[1],fsize(f.size)].filter(Boolean).join(' · ')));const r=el('span','ex-cr');r.append(el('span','lbl','Ultima modifica: '+fdate(f.modifiedTime)));it.append(tx,r);g.append(it);continue}
       it.append(tx);g.append(it)}main.append(g)}
-  function bindIt(n,f){n.tabIndex=0;n.classList.toggle('on',EXS.sel.has(f.id));n.title=f.name;
+  function bindIt(n,f){n.tabIndex=0;n.classList.toggle('on',EXS.sel.has(f.id));n.title=f.name;{const pid=fileProj[f.id]||fileProj[f.shortcutDetails&&f.shortcutDetails.targetId],pr=pid&&projects.find(p=>p.id===pid);if(pr){const d=el('span','pdot ex-bd');d.style.background=pr.color;d.title='Assegnato a '+pr.name;n.append(d)}if(f.mimeType===SHORT){const s0=el('span','ex-sc','↗');s0.title='Scorciatoia';n.append(s0)}}
     n.onclick=e=>{if(e.ctrlKey||e.metaKey){EXS.sel.has(f.id)?EXS.sel.delete(f.id):EXS.sel.add(f.id)}else if(e.shiftKey&&EXS.anchor){const L=exSorted(),a=L.findIndex(x=>x.id===EXS.anchor),b=L.findIndex(x=>x.id===f.id);for(let i=Math.min(a,b);i<=Math.max(a,b);i++)EXS.sel.add(L[i].id)}
       else{if(n._touch&&(f.mimeType===FOLDER||(EXS.sel.size===1&&EXS.sel.has(f.id)))){exOpen(f);return}EXS.sel=new Set([f.id])}EXS.anchor=f.id;drawFiles()};
-    n.onpointerdown=e=>{n._touch=e.pointerType==='touch'};n.ondblclick=()=>exOpen(f);
+    n.onpointerdown=e=>{n._touch=e.pointerType==='touch';if(e.button>0||!projects.length)return;const files=EXS.sel.has(f.id)?selFiles():[f];dragTo(e,files.length>1?files.length+' file':f.name.slice(0,30),'[data-prdrop]',pid=>{const pr=projects.find(p=>p.id===pid);if(pr)assignFiles(files,pr,null,n)})};n.ondblclick=()=>exOpen(f);
     n.oncontextmenu=e=>{e.preventDefault();if(!EXS.sel.has(f.id)){EXS.sel=new Set([f.id]);drawFiles()}const a=main.querySelector('.ex-it.on')||n;exMenu(a)};
     n.onkeydown=e=>{if(e.key==='Enter')exOpen(f);if(e.key==='Delete')exTrash(selFiles());if(e.key==='F2')exRename(f)}}
-  function exMenu(a){const s=selFiles(),one=s.length===1&&s[0];showMenu(a,m=>{if(one)m.append(mItem('Apri',()=>{hideMenu();exOpen(one)}));m.append(mItem('Condividi…',()=>{hideMenu();exShare(s)}));
+  function exMenu(a){const s=selFiles(),one=s.length===1&&s[0];showMenu(a,m=>{if(one)m.append(mItem('Apri',()=>{hideMenu();exOpen(one)}));m.append(mItem('Assegna a progetto…',()=>assignMenu(a,s)),mItem('Condividi…',()=>{hideMenu();exShare(s)}));
     if(one)m.append(mItem('Copia link',()=>{hideMenu();exCopy(one.webViewLink)}),mItem('Rinomina',()=>{hideMenu();exRename(one)}));if(s.some(f=>f.mimeType!==FOLDER))m.append(mItem('Scarica',()=>{hideMenu();s.filter(f=>f.mimeType!==FOLDER).forEach(exDownload)}));
     if(one&&one.webViewLink)m.append(mItem('Apri in Google Drive',()=>{hideMenu();window.open(one.webViewLink,'_blank','noopener')}));let arm=0;m.append(el('div','msep'),mItem('Sposta nel cestino di Drive',b=>{if(Date.now()-arm<2500){hideMenu();exTrash(s)}else{arm=Date.now();b.lastChild.textContent='Tocca ancora'}},{color:'#C62828'}))})}
   drawFiles()}

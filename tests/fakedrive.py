@@ -40,7 +40,12 @@ class Drive:
             if qs.get('orderBy','').startswith('modifiedTime desc'):L.sort(key=lambda x:x['modifiedTime'],reverse=True)
             return ok({'files':L[:int(qs.get('pageSize','100'))]})
         if path=='/drive/v3/files' and m=='POST':
-            meta=json.loads(req.post_data);f=s.add(meta['name'],meta.get('parents',['root']),mime=meta['mimeType']);return ok({'id':f['id']})
+            meta=json.loads(req.post_data);f=s.add(meta['name'],meta.get('parents',['root']),mime=meta['mimeType'])
+            if meta.get('shortcutDetails'):f['shortcutDetails']=dict(meta['shortcutDetails'],targetMimeType=s.f[meta['shortcutDetails']['targetId']]['mimeType'])
+            return ok({'id':f['id']})
+        mc=re.match(r'/drive/v3/files/([^/]+)/copy$',path)
+        if mc:
+            src=s.f[mc.group(1)];meta=json.loads(req.post_data or '{}');f=s.add(src['name'],meta.get('parents',src['parents']),mime=src['mimeType'],content=src['content']);return ok({'id':f['id']})
         m2=re.match(r'/drive/v3/files/([^/]+)/permissions(?:/([^/]+))?$',path)
         if m2:
             f=s.f.get(m2.group(1));P=f.setdefault('perms',[{'id':'own','type':'user','role':'owner','emailAddress':'test@x.it','displayName':'Test'}])
