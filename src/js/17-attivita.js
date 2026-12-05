@@ -164,7 +164,7 @@ function renderLib0(){const body=document.getElementById('libBody'),act=books.fi
   if(libTab==='ct'){renderContacts(body,h1);return}
   if(libTab.startsWith('g:')){const g=goals.find(x=>'g:'+x.id===libTab);if(g){renderGoal(body,h1,g);return}libTab='g';renderGoals(body,h1);return}
   if(libTab==='h'||libTab.startsWith('h:')){renderHelp(body,h1);return}
-  if(libTab==='s'){h1.textContent='Impostazioni';renderSettings(body);return}
+  if(libTab==='s'||libTab.startsWith('s:')){renderSettings(body,h1);return}
   if(libTab==='t'){h1.textContent='Cestino';renderTrash(body);return}
   if(libTab==='x'){renderExplorer(body,h1);return}
   if(libTab==='p'){h1.textContent='Dashboard';renderDashboard(body);return}

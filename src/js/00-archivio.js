@@ -41,7 +41,7 @@ async function stLoad(){let d=null,raw=null,kv={};try{raw=localStorage.getItem(K
       trash:(m.trash||[]).map(t=>{if(t.kind!=='book')return t;const c=Object.assign({},t,{data:kv['book:'+t.bid]||null});delete c.bid;return c}).filter(t=>t.kind!=='book'||t.data)})}
     else if(raw){d=JSON.parse(raw);ST.migrated=true;await idbTx(s=>{s.put(raw,'backup:localStorage');s.put(Date.now(),'backup:quando')},'readwrite')}}
   catch(e){console.warn('archivio non disponibile',e);ST.mode='ls';ST.db=null;try{d=JSON.parse(raw||'null')}catch(_){}}
-  load(d);const nc=compactAll();
+  load(d);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(v=>{if(!v)navigator.storage.persist().catch(()=>{})})}catch(_){}const nc=compactAll();
   if(ST.migrated||nc){for(const b of bookPool())ST.dirty.add(b.id);stDetect(true);await ST.chain;
     if(ST.migrated&&ST.mode==='idb'){try{const r=await idbTx(s=>s.get('meta'));if(r.result)localStorage.removeItem(KEY)}catch(_){}}}
   else{for(const b of bookPool())if(kv['book:'+b.id]||ST.mode!=='idb')ST.sig[b.id]=bookSig(b);ST.meta=JSON.stringify(metaObj());ST.ov=(bk&&bk.id||'')+'|'+view;

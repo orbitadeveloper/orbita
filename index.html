@@ -775,6 +775,22 @@ html[data-theme=hud] .vc{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur
 .dm-cv{display:block;max-width:100%}.dm-pp{position:absolute;right:6px;bottom:6px;width:30px;min-width:30px!important;height:30px!important;padding:0!important;border-radius:50%!important;background:var(--panel)!important;border:1px solid var(--line)!important;font-size:11px;opacity:.85}
 /* colori personalizzati */
 .sw-plus{background:conic-gradient(#E5484D,#F5A524,#30A46C,#0091FF,#8E4EC6,#E5484D)!important;color:#fff;font:700 15px var(--fb);display:flex;align-items:center;justify-content:center;text-shadow:0 1px 2px rgba(0,0,0,.5);padding:0;border:0}
+/* impostazioni */
+.st-tabs{display:none;gap:6px;flex-wrap:wrap;margin-bottom:8px}@media (max-width:899px){.st-tabs{display:flex}}
+.st-sub{margin:0 0 14px}
+.st-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 18px 10px;margin:0 0 14px;max-width:900px}
+.st-h{margin:12px 0 4px;font-size:15px}
+.st-card>.lbl{margin:4px 0 10px}
+.st-r{display:flex;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--line)}.st-h+.st-r{border-top:0}
+.st-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.st-tx b{font-size:14px;font-weight:600}.st-tx span{font-size:13px;color:var(--mute);line-height:1.4}
+.st-ctl{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:60%}
+.st-seg{flex-wrap:wrap}.st-seg button{height:34px;padding:0 12px;font-size:13px;white-space:nowrap}
+.tg{width:50px;height:30px;border-radius:15px;border:1px solid var(--line);background:var(--panel);position:relative;cursor:pointer;padding:0;flex:none;transition:background .2s}
+.tg i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mute);transition:transform .2s,background .2s}
+.tg.on{background:var(--vio);border-color:var(--vio)}.tg.on i{transform:translateX(20px);background:#fff}
+.st-sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}.st-sw .sw{display:inline-block}
+.st-card .thg{margin:6px 0 10px}
+@media (max-width:700px){.st-r{flex-direction:column;align-items:stretch}.st-ctl{max-width:none;justify-content:flex-start}.st-seg{overflow-x:auto}}
 </style>
 </head>
 <body>
@@ -969,7 +985,7 @@ async function stLoad(){let d=null,raw=null,kv={};try{raw=localStorage.getItem(K
       trash:(m.trash||[]).map(t=>{if(t.kind!=='book')return t;const c=Object.assign({},t,{data:kv['book:'+t.bid]||null});delete c.bid;return c}).filter(t=>t.kind!=='book'||t.data)})}
     else if(raw){d=JSON.parse(raw);ST.migrated=true;await idbTx(s=>{s.put(raw,'backup:localStorage');s.put(Date.now(),'backup:quando')},'readwrite')}}
   catch(e){console.warn('archivio non disponibile',e);ST.mode='ls';ST.db=null;try{d=JSON.parse(raw||'null')}catch(_){}}
-  load(d);const nc=compactAll();
+  load(d);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(v=>{if(!v)navigator.storage.persist().catch(()=>{})})}catch(_){}const nc=compactAll();
   if(ST.migrated||nc){for(const b of bookPool())ST.dirty.add(b.id);stDetect(true);await ST.chain;
     if(ST.migrated&&ST.mode==='idb'){try{const r=await idbTx(s=>s.get('meta'));if(r.result)localStorage.removeItem(KEY)}catch(_){}}}
   else{for(const b of bookPool())if(kv['book:'+b.id]||ST.mode!=='idb')ST.sig[b.id]=bookSig(b);ST.meta=JSON.stringify(metaObj());ST.ov=(bk&&bk.id||'')+'|'+view;
@@ -1489,7 +1505,7 @@ window.addEventListener('resize',()=>{if(bar.classList.contains('placed')){const
 const isPhone=()=>window.innerWidth<=600;
 var panelOpen=isPhone()?false:lsGet('orbita-pannello',window.innerWidth>=900);
 libTab=lsGet('orbita-sezione','a');
-var trashSec=lsGet('orbita-cestino-sez','a');const secTab=s=>['a','p','s','in','g','tm','ct','h'].includes(s)?s:'x';const secOf=t=>t==='h'||t.startsWith('h:')?'h':t==='in'?'in':t==='tm'?'tm':t==='ct'?'ct':t==='g'||t.startsWith('g:')?'g':t==='t'?trashSec:t==='a'||t==='r'?'a':t==='x'?'x':t==='s'?'s':'p';
+var trashSec=lsGet('orbita-cestino-sez','a');const secTab=s=>['a','p','s','in','g','tm','ct','h'].includes(s)?s:'x';const secOf=t=>t==='h'||t.startsWith('h:')?'h':t==='in'?'in':t==='tm'?'tm':t==='ct'?'ct':t==='g'||t.startsWith('g:')?'g':t==='t'?trashSec:t==='a'||t==='r'?'a':t==='x'?'x':t==='s'||t.startsWith('s:')?'s':'p';
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function goSec(t){if(t!==libTab)secAnim=true;if(t==='t'&&libTab!=='t'){trashSec=secOf(libTab);lsSet('orbita-cestino-sez',trashSec)}libTab=t;lsSet('orbita-sezione',t);if(window.innerWidth<700)panelOpen=false;renderLib()}
 // telefono: pulsante ☰ nell'intestazione per aprire le voci della sezione
@@ -1519,7 +1535,7 @@ function renderPanel(){const P=document.getElementById('panel'),sec=secOf(libTab
   if(sec==='tm'){tmPanel(P);return}
   if(sec==='ct'){ctPanel(P);return}
   if(sec==='h'){helpPanel(P);return}
-  if(sec==='s'){P.append(el('h4',null,'Impostazioni'),pItem('Tema',null,libTab==='s',()=>goSec('s')));return}
+  if(sec==='s'){setPanel(P);return}
   exPanel(P)}
 // trascrizione della scrittura a mano in testo
 var natRec=null,natTried=false,trQueue=[],trBusy=false;
@@ -2059,7 +2075,7 @@ function renderLib0(){const body=document.getElementById('libBody'),act=books.fi
   if(libTab==='ct'){renderContacts(body,h1);return}
   if(libTab.startsWith('g:')){const g=goals.find(x=>'g:'+x.id===libTab);if(g){renderGoal(body,h1,g);return}libTab='g';renderGoals(body,h1);return}
   if(libTab==='h'||libTab.startsWith('h:')){renderHelp(body,h1);return}
-  if(libTab==='s'){h1.textContent='Impostazioni';renderSettings(body);return}
+  if(libTab==='s'||libTab.startsWith('s:')){renderSettings(body,h1);return}
   if(libTab==='t'){h1.textContent='Cestino';renderTrash(body);return}
   if(libTab==='x'){renderExplorer(body,h1);return}
   if(libTab==='p'){h1.textContent='Dashboard';renderDashboard(body);return}
@@ -2201,19 +2217,49 @@ applyTheme(lsGet('orbita-tema','orbita'));
 function themePrev(t){const p=el('div','thp');p.style.background=t.c[0];p.style.border='1px solid '+t.c[4];const r=el('i');r.style.background=t.c[1];r.style.border='1px solid '+t.c[4];
   const col=el('div'),h=el('b');h.style.background=t.c[3];h.style.width='55%';h.style.opacity='.85';const box=el('span');box.style.background=t.c[1];box.style.border='1px solid '+t.c[4];
   [40,70,30,90,55].forEach((v,i)=>{const e=el('em');e.style.height=v+'%';e.style.background=i===3?t.c[2]:(t.k||t.c[2]);if(i!==3)e.style.opacity='.75';box.append(e)});col.append(h,box);p.append(r,col);return p}
-function renderSettings(body){const cur=lsGet('orbita-tema','orbita');
-  body.append(el('h3','year first','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 05/12/2026 14:36'),el('span','grow'));
-  const up=el('button','b sm','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};ap.append(up);body.append(ap);
-body.append(el('h3','year','Tema'),el('p',null,'Le pagine delle agende restano sempre bianche, per leggere bene l’inchiostro.'));
-  const g=el('div','thg');for(const t of THEMES){const c=el('button','thc'+(t.id===cur?' on':''));c.append(themePrev(t),el('strong',null,t.n),el('small',null,t.d));
-    c.onclick=()=>{lsSet('orbita-tema',t.id);applyTheme(t.id);renderLib()};g.append(c)}body.append(g);
-  body.append(el('h3','year','File assegnati ai progetti'));{const r=el('div','dash-top');r.append(el('span','lbl','Cosa succede al file quando lo assegni a un progetto dall’Explorer.'),el('span','grow'));for(const[k,l]of Object.entries(FMODES)){const b=el('button','b sm'+(fileMode()===k?' pri':''),l);b.onclick=()=>{lsSet('orbita-file-modo',k);renderLib()};r.append(b)}body.append(r)}
-  body.append(el('h3','year','Barra degli strumenti'));{const r=el('div','dash-top'),on=lsGet('orbita-barra-compatta',false)===true;r.append(el('span','lbl','Mentre scrivi la barra può ridursi ai soli strumenti principali e tornare completa dopo qualche secondo. Spento: la disposizione dei tasti resta sempre la stessa.'),el('span','grow'));const b=el('button','b sm'+(on?' pri':''),on?'Si riduce mentre scrivi':'Sempre completa');b.onclick=()=>{lsSet('orbita-barra-compatta',!on);if(on)setCompact(false);renderLib()};r.append(b);body.append(r)}
-  body.append(el('h3','year','Guida e suggerimenti'));{const r=el('div','dash-top'),on=helpOn();r.append(el('span','lbl','Alla prima visita di ogni sezione compare un breve suggerimento. Il pulsante “?” in alto mostra sempre l’aiuto della pagina.'),el('span','grow'));const b=el('button','b sm'+(on?' pri':''),on?'Attivi':'Spenti');b.onclick=()=>{lsSet('orbita-suggerimenti',!on);renderLib()};const rv=el('button','b sm','Rivedi i suggerimenti');rv.onclick=()=>{lsSet('orbita-suggerimenti-visti',{});lsSet('orbita-suggerimenti',true);toast('I suggerimenti ricompariranno in ogni sezione');renderLib()};const g=el('button','b sm','Apri la Guida');g.onclick=()=>goSec('h');r.append(b,rv,g);body.append(r)}
-  body.append(el('h3','year','Promemoria degli obiettivi'));{const r=el('div','dash-top'),on=lsGet('orbita-promemoria',true)!==false;r.append(el('span','lbl','Ti chiede periodicamente di aggiornare i numeri degli obiettivi che hanno il promemoria attivo.'),el('span','grow'));const b=el('button','b sm'+(on?' pri':''),on?'Attivi':'Spenti');b.onclick=()=>{lsSet('orbita-promemoria',!on);renderLib()};r.append(b);body.append(r)}
-  body.append(el('h3','year','Animazioni'));const an=el('div','dash-top');an.append(el('span','lbl','Aperture e chiusure di finestre e menu, cambio sezione, sfoglio delle pagine.'),el('span','grow'));
-  for(const[k,l]of[['holo','Olografiche (HUD)'],['classic','Classiche'],[false,'Spente']]){const b=el('button','b sm'+((k===false?'off':k)===animMode()?' pri':''),l);b.onclick=()=>{lsSet('orbita-anim',k);applyAnimPref();secAnim=true;renderLib()};an.append(b)}body.append(an);
-}
+// impostazioni divise per argomento; il pannello a sinistra porta alle pagine
+const SETS=[{id:'aspetto',t:'Aspetto',d:'Tema e animazioni'},{id:'scrittura',t:'Agenda e scrittura',d:'Barra degli strumenti e colori della penna'},
+ {id:'drive',t:'Account e Drive',d:'Collegamento Google, salvataggio, file nei progetti'},{id:'avvisi',t:'Avvisi e guida',d:'Promemoria e suggerimenti'},
+ {id:'dati',t:'Dati e spazio',d:'Archivio sul tablet, copie e esportazione'},{id:'info',t:'Informazioni',d:'Versione e aggiornamenti'}];
+const setCur=()=>{const k=libTab.startsWith('s:')?libTab.slice(2):'aspetto';return SETS.find(x=>x.id===k)?k:'aspetto'};
+function setPanel(P){P.append(el('h4',null,'Impostazioni'));for(const x of SETS)P.append(pItem(x.t,null,setCur()===x.id,()=>goSec('s:'+x.id)))}
+// mattoni: riga con titolo, spiegazione e comando; interruttore; scelta a segmenti
+function sRow(box,title,desc,...ctl){const r=el('div','st-r'),tx=el('div','st-tx');tx.append(el('b',null,title));if(desc)tx.append(el('span',null,desc));r.append(tx);const c=el('div','st-ctl');c.append(...ctl.filter(Boolean));r.append(c);box.append(r);return r}
+function sSwitch(on,fn,label){const b=el('button','tg'+(on?' on':''));b.setAttribute('role','switch');b.setAttribute('aria-checked',on?'true':'false');b.setAttribute('aria-label',label||'');b.append(el('i'));b.onclick=()=>{fn(!on);renderLib()};return b}
+function sSeg(opts,cur,fn){const g=el('div','seg st-seg');for(const[k,l]of opts){const b=el('button',(k===cur?'on':''),l);b.onclick=()=>{fn(k);renderLib()};g.append(b)}return g}
+function sCard(body,title){const c=el('section','st-card');if(title)c.append(el('h3','st-h',title));body.append(c);return c}
+function renderSettings(body,h1){const k=setCur(),S=SETS.find(x=>x.id===k);h1.textContent='Impostazioni';
+  const tabs=el('div','st-tabs');for(const x of SETS){const b=el('button','b sm'+(x.id===k?' pri':''),x.t);b.onclick=()=>goSec('s:'+x.id);tabs.append(b)}body.append(tabs,el('p','lbl st-sub',S.d));
+  if(k==='aspetto'){const cur=lsGet('orbita-tema','orbita'),c=sCard(body,'Tema');c.append(el('p','lbl','Le pagine delle agende restano sempre chiare, per leggere bene l’inchiostro.'));
+    const g=el('div','thg');for(const t of THEMES){const b=el('button','thc'+(t.id===cur?' on':''));b.append(themePrev(t),el('strong',null,t.n),el('small',null,t.d));b.onclick=()=>{lsSet('orbita-tema',t.id);applyTheme(t.id);renderLib()};g.append(b)}c.append(g);
+    const a=sCard(body,'Animazioni');sRow(a,'Stile delle animazioni','Aperture e chiusure di finestre e menu, cambio sezione, sfoglio delle pagine. Spente: più veloce sui dispositivi lenti.',
+      sSeg([['holo','Olografiche'],['classic','Classiche'],['off','Spente']],animMode(),v=>{lsSet('orbita-anim',v==='off'?false:v);applyAnimPref();secAnim=true}))}
+  if(k==='scrittura'){const c=sCard(body,'Barra degli strumenti');
+    sRow(c,'Riduci la barra mentre scrivi','La barra mostra solo gli strumenti principali mentre scrivi e torna completa dopo qualche secondo. Spento: i tasti restano sempre al loro posto.',sSwitch(lsGet('orbita-barra-compatta',false)===true,v=>{lsSet('orbita-barra-compatta',v);if(!v)setCompact(false)},'Riduci la barra mentre scrivi'));
+    sRow(c,'Posizione','Tieni premuto un punto vuoto della barra e trascinala; avvicinala a un bordo per agganciarla.',(()=>{const b=el('button','b sm','Rimetti al suo posto');b.onclick=()=>{try{localStorage.removeItem(BKEY);localStorage.removeItem(OKEY)}catch(_){}setDock(null);bar.classList.remove('placed','vert');bar.style.left='';bar.style.top='';toast('Barra riportata alla posizione iniziale')};return b})());
+    const p=sCard(body,'Colori della penna');p.append(el('p','lbl','I colori fissi più quelli che aggiungi con il “+” nella barra (fino a 6).'));const sw=el('div','st-sw');
+    for(const x of COLORS){const d=el('span','sw');d.style.background=x;sw.append(d)}for(const x of penCust){const d=el('button','sw cust');d.style.background=x;d.title='Togli';d.setAttribute('aria-label','Togli colore '+x);d.onclick=()=>{penCust=penCust.filter(y=>y!==x);lsSet('orbita-penne',penCust);penColorsDraw();renderLib()};sw.append(d)}
+    const add=el('button','sw sw-plus','+');add.setAttribute('aria-label','Aggiungi un colore');add.onclick=()=>askColor('#5B5BD6',n=>{if(!penCust.includes(n)&&!COLORS.includes(n)){penCust.push(n);if(penCust.length>6)penCust.shift();lsSet('orbita-penne',penCust);penColorsDraw()}renderLib()});sw.append(add);p.append(sw);
+    if(penCust.length)p.append(el('p','lbl','Tocca un colore aggiunto per toglierlo.'))}
+  if(k==='drive'){const c=sCard(body,'Account Google');const who=profile&&profile.email?profile.name+' · '+profile.email:(gisState==='ok'?'Non collegato':'Account di prova: i dati restano sul tablet');
+    const lg=el('button','b sm pri',tok?'Ricollega':'Collega Google');lg.onclick=()=>document.getElementById('lgGo').click();const lo=el('button','b sm','Esci');lo.onclick=()=>document.getElementById('logout').click();
+    sRow(c,who,tok?'Collegato: i dati si salvano su Google Drive, cartella Orbita.':'Collegati per salvare su Drive e usare Explorer, file e schemi.',lg,logged()?lo:null);
+    const s=sCard(body,'Salvataggio');const st0=(document.querySelector('#syncLib span')||{}).textContent||'';const sv=el('button','b sm','Salva ora');sv.onclick=()=>{syncNow();toast('Salvataggio avviato')};
+    sRow(s,'Stato',st0+(SY.updatedAt?' · ultima modifica '+new Date(SY.updatedAt).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''),tok?sv:null);
+    sRow(s,'Copie di sicurezza','Ogni giorno una copia completa in Orbita › Copie su Drive; si tengono le ultime 14.',SY.cpId&&tok?(()=>{const b=el('button','b sm','Apri Copie');b.onclick=()=>{exGo({id:SY.cpId,name:'Copie',path:[]})};return b})():null);
+    const f=sCard(body,'File assegnati ai progetti');sRow(f,'Quando assegni un file dall’Explorer','Collega crea una scorciatoia nella cartella del progetto (consigliato): il file resta dov’è.',sSeg(Object.entries(FMODES).map(([a,b])=>[a,b.replace(' (scorciatoia)','')]),fileMode(),v=>lsSet('orbita-file-modo',v)))}
+  if(k==='avvisi'){const c=sCard(body,'Promemoria degli obiettivi');sRow(c,'Richieste periodiche','Ti chiede di aggiornare i numeri degli obiettivi con il promemoria attivo. La frequenza si sceglie in ogni obiettivo.',sSwitch(lsGet('orbita-promemoria',true)!==false,v=>lsSet('orbita-promemoria',v),'Promemoria degli obiettivi'));
+    const g=sCard(body,'Guida');sRow(g,'Suggerimenti alla prima visita','Un breve consiglio la prima volta che apri ogni sezione.',sSwitch(helpOn(),v=>lsSet('orbita-suggerimenti',v),'Suggerimenti'));
+    const rv=el('button','b sm','Rivedi i suggerimenti');rv.onclick=()=>{lsSet('orbita-suggerimenti-visti',{});lsSet('orbita-suggerimenti',true);toast('I suggerimenti ricompariranno in ogni sezione');renderLib()};const og=el('button','b sm','Apri la Guida');og.onclick=()=>goSec('h');
+    sRow(g,'Rivedi','Fa ricomparire tutti i suggerimenti, anche quelli già chiusi.',rv,og)}
+  if(k==='dati'){const c=sCard(body,'Sul tablet');const pages=bookPool().reduce((t,b)=>t+written(b).length,0),items=projects.reduce((t,p)=>t+p.items.length,0);
+    sRow(c,'Contenuto',books.length+' agende · '+pages+' pagine scritte · '+projects.length+' progetti · '+items+' note e attività');
+    const sp=sRow(c,'Spazio usato','Calcolo…');if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{const mb=x=>(x/1048576).toFixed(x<1048576*10?1:0)+' MB';sp.querySelector('.st-tx span').textContent=mb(e.usage||0)+' su '+mb(e.quota||0)+' disponibili · archivio '+(ST.mode==='idb'?'interno (IndexedDB)':'di riserva')});
+    const pr=sRow(c,'Protezione dei dati','Controllo…');if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(v=>{pr.querySelector('.st-tx span').textContent=v?'Archivio protetto: il browser non lo cancella per liberare spazio.':'Il browser potrebbe liberare spazio cancellando l’archivio se il tablet è pieno. Le copie su Drive restano.';if(!v&&navigator.storage.persist){const b=el('button','b sm','Proteggi');b.onclick=()=>navigator.storage.persist().then(ok=>{toast(ok?'Archivio protetto':'Il browser non ha concesso la protezione: installa l’app per ottenerla');renderLib()});pr.querySelector('.st-ctl').append(b)}});
+    const x=sCard(body,'Esportazione');const ex=el('button','b sm','Scarica copia completa');ex.onclick=()=>{const blob=new Blob([JSON.stringify({app:'Orbita',v:2,copy:today(),books,projects,folders,goals,contacts,invoices,biz,voice,trash})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Orbita copia '+today()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
+    sRow(x,'Copia sul dispositivo','Un file con tutti i tuoi dati (agende, progetti, contatti…), da conservare dove vuoi.',ex)}
+  if(k==='info'){const c=sCard(body,'Orbita');const up=el('button','b sm pri','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};
+    sRow(c,'Versione','Aggiornata al 05/12/2026 15:19. Le novità arrivano da sole; il pulsante le scarica subito.',up);const nv=el('button','b sm','Novità');nv.onclick=()=>goSec('h:new');sRow(c,'Cosa c’è di nuovo','Le ultime funzioni aggiunte, nella Guida.',nv)}}
 // cestino: ciò che elimini resta qui 30 giorni
 const TRASH_DAYS=30;
 function toTrash(kind,data,title,ctx){const t={tid:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,title:title||'',at:Date.now(),data,ctx:ctx||{}};trash.unshift(t);toast((kind==='book'?'Agenda':kind==='goal'?'Obiettivo':kind==='project'?'Progetto':kind==='folder'?'Cartella':'Elemento')+' spostato nel cestino',()=>{restoreTrash(t);renderLib()});return t}
@@ -3045,7 +3091,7 @@ const HELP=[
  {id:'accesso',ch:'start',sec:['s'],t:'Collegare Google Drive',w:'Orbita salva tutto sul tuo Google Drive, nella cartella “Orbita”. Senza collegamento funziona lo stesso, ma i dati restano solo sul dispositivo.',
   s:['Al primo avvio scegli “Accedi con Google”.','In alto a destra vedi lo stato: “Salvato su Drive” con l’ora dell’ultimo salvataggio.','Se compare “Riconnetti Google”, toccalo e conferma l’accesso.']},
  {id:'installa',ch:'start',sec:['s'],t:'Installarla come app',w:'Orbita si installa sul tablet come un’app vera: si apre a tutto schermo e si aggiorna da sola.',
-  s:['In Chrome apri il menu ⋮ e scegli “Installa app” o “Aggiungi a schermata Home”.','Per avere subito l’ultima versione: Impostazioni › Controlla aggiornamenti.','“Espandi” nel menu porta a tutto schermo; Indietro o Esc ne escono.']},
+  s:['In Chrome apri il menu ⋮ e scegli “Installa app” o “Aggiungi a schermata Home”.','Per avere subito l’ultima versione: Impostazioni › Informazioni › Controlla aggiornamenti.','“Espandi” nel menu porta a tutto schermo; Indietro o Esc ne escono.']},
  // agenda
  {id:'agende',ch:'agenda',sec:['a'],t:'Le agende',w:'Ogni agenda è un quaderno con copertina, colore e tipo di carta. Puoi averne quante vuoi e archiviare quelle finite.',
   s:['“+ Nuova agenda” nel pannello ne crea una.','Tieni premuta un’agenda per rinominarla, cambiarne colore e carta, archiviarla o eliminarla.','Le agende eliminate restano 30 giorni nel Cestino.']},
@@ -3112,19 +3158,20 @@ const HELP=[
   s:['Ctrl+K cerca · Ctrl+Z annulla · Ctrl+Y ripeti.','Esc chiude menu e finestre (non l’app); Indietro fa lo stesso.','Nell’Explorer: Invio apre, Canc elimina, F2 rinomina, Backspace torna su, doppio clic apre.']},
  // impostazioni
  {id:'temi',ch:'set',sec:['s'],t:'Temi e animazioni',w:'Scegli l’aspetto: Orbita, HUD, Oro, Chiaro o Plancia, e il tipo di animazioni.',
-  s:['Impostazioni › Tema.','Animazioni: olografiche, classiche o spente (più veloce sui dispositivi lenti).']},
+  s:['Impostazioni › Aspetto.','Animazioni: olografiche, classiche o spente (più veloce sui dispositivi lenti).']},
  {id:'filemodo',ch:'set',sec:['s','x'],t:'Come vengono assegnati i file',w:'Quando assegni un file a un progetto, Orbita può collegarlo, spostarlo o copiarlo.',
   s:['Collega: crea una scorciatoia nella cartella del progetto (consigliato).','Sposta: il file va nella cartella del progetto.','Copia: ne fa una copia; Chiedi ogni volta: decidi tu di volta in volta.']},
  {id:'guidaset',ch:'set',sec:['s'],t:'Suggerimenti e guida',w:'Alla prima visita di ogni sezione compare un suggerimento. Il pulsante “?” in alto mostra sempre l’aiuto della pagina.',
-  s:['Impostazioni › Guida: accendi o spegni i suggerimenti.','“Rivedi i suggerimenti” li fa ricomparire tutti.']},
+  s:['Impostazioni › Avvisi e guida: accendi o spegni i suggerimenti.','“Rivedi i suggerimenti” li fa ricomparire tutti.']},
  // dati
  {id:'dati',ch:'data',sec:['s'],t:'Dove sono i tuoi dati',w:'I dati stanno nell’archivio interno del tablet e sul tuo Google Drive, cartella Orbita.',
-  s:['Su Drive: “Orbita indice.json” e la cartella Agende, un file per agenda.','Ogni giorno Orbita fa una copia in Orbita › Copie e tiene le ultime 14.','Se lo stesso dato cambia su due dispositivi, la versione in conflitto finisce in Copie: niente va perso.']},
+  s:['Su Drive: “Orbita indice.json” e la cartella Agende, un file per agenda.','Ogni giorno Orbita fa una copia in Orbita › Copie e tiene le ultime 14.','Se lo stesso dato cambia su due dispositivi, la versione in conflitto finisce in Copie: niente va perso.','Impostazioni › Dati e spazio: spazio usato, protezione dell’archivio e “Scarica copia completa” per tenere un file con tutti i dati.']},
  {id:'offline',ch:'data',sec:['s'],t:'Senza connessione',w:'Orbita funziona anche offline: salva sul tablet e invia a Drive appena torna la rete.',
   s:['In alto vedi “Offline · salvato sul tablet” o “Modifiche da salvare”.','Al ritorno della rete il salvataggio riparte da solo.']},
  // novità
+ {id:'n-imp',ch:'new',sec:[],t:'Impostazioni riordinate',w:'Divise per argomento, con interruttori, stato del salvataggio, spazio usato e copia completa scaricabile.',s:[]},
  {id:'n-colori',ch:'new',sec:[],t:'Colori personalizzati',w:'Il “+” colorato accanto alle tavolozze (penna, progetti, agende, obiettivi, stati) apre il selettore libero.',s:[]},
- {id:'n-barra',ch:'new',sec:[],t:'Barra degli strumenti stabile',w:'La barra non si riduce più da sola mentre scrivi: se ti piaceva, riattivala in Impostazioni › Barra degli strumenti.',s:[]},
+ {id:'n-barra',ch:'new',sec:[],t:'Barra degli strumenti stabile',w:'La barra non si riduce più da sola mentre scrivi: se ti piaceva, riattivala in Impostazioni › Agenda e scrittura.',s:[]},
  {id:'n-guida',ch:'new',sec:[],t:'Guida con animazioni',w:'Nuova sezione Guida, pulsante “?” in ogni pagina e suggerimenti alla prima visita.',s:[]},
  {id:'n-schemi',ch:'new',sec:[],t:'Schemi nelle note',w:'Testo e disegni vengono separati; gli schemi restano collegati all’agenda e salvati in PNG su Drive.',s:[]},
  {id:'n-rilascio',ch:'new',sec:[],t:'Trascina file da altre app',w:'Rilascia i file su Explorer, progetti e attività per caricarli su Drive.',s:[]},
@@ -3140,7 +3187,7 @@ const TIPS={a:['Tocca un’agenda per aprirla; tienila premuta per le opzioni.',
  tm:['Le ore registrate con ▶ finiscono qui, raggruppate per cliente.'],
  ct:['I contatti diventano clienti dei progetti e assegnatari delle attività.'],
  x:['Seleziona un file e usa “Assegna a progetto”, o trascinalo su un progetto a sinistra.'],
- s:['Qui scegli tema, animazioni e come assegnare i file.']};
+ s:['Le impostazioni sono divise per argomento nel pannello a sinistra: aspetto, scrittura, Drive, avvisi, dati.']};
 const helpOn=()=>lsGet('orbita-suggerimenti',true)!==false;
 // chiave della pagina corrente per il pannello "?" e i suggerimenti
 function helpKey(){if(view==='pages')return'pg';if(view!=='lib')return'a';const t=libTab;if(t.startsWith('p:'))return'pr';if(t==='h'||t.startsWith('h:'))return'h';if(t==='r')return'a';if(t.startsWith('dl:'))return'p';if(t.startsWith('g:'))return'g';return secOf(t)}

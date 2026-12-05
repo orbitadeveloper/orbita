@@ -702,3 +702,19 @@ html[data-theme=hud] .vc{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur
 .dm-cv{display:block;max-width:100%}.dm-pp{position:absolute;right:6px;bottom:6px;width:30px;min-width:30px!important;height:30px!important;padding:0!important;border-radius:50%!important;background:var(--panel)!important;border:1px solid var(--line)!important;font-size:11px;opacity:.85}
 /* colori personalizzati */
 .sw-plus{background:conic-gradient(#E5484D,#F5A524,#30A46C,#0091FF,#8E4EC6,#E5484D)!important;color:#fff;font:700 15px var(--fb);display:flex;align-items:center;justify-content:center;text-shadow:0 1px 2px rgba(0,0,0,.5);padding:0;border:0}
+/* impostazioni */
+.st-tabs{display:none;gap:6px;flex-wrap:wrap;margin-bottom:8px}@media (max-width:899px){.st-tabs{display:flex}}
+.st-sub{margin:0 0 14px}
+.st-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 18px 10px;margin:0 0 14px;max-width:900px}
+.st-h{margin:12px 0 4px;font-size:15px}
+.st-card>.lbl{margin:4px 0 10px}
+.st-r{display:flex;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--line)}.st-h+.st-r{border-top:0}
+.st-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.st-tx b{font-size:14px;font-weight:600}.st-tx span{font-size:13px;color:var(--mute);line-height:1.4}
+.st-ctl{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:60%}
+.st-seg{flex-wrap:wrap}.st-seg button{height:34px;padding:0 12px;font-size:13px;white-space:nowrap}
+.tg{width:50px;height:30px;border-radius:15px;border:1px solid var(--line);background:var(--panel);position:relative;cursor:pointer;padding:0;flex:none;transition:background .2s}
+.tg i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mute);transition:transform .2s,background .2s}
+.tg.on{background:var(--vio);border-color:var(--vio)}.tg.on i{transform:translateX(20px);background:#fff}
+.st-sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}.st-sw .sw{display:inline-block}
+.st-card .thg{margin:6px 0 10px}
+@media (max-width:700px){.st-r{flex-direction:column;align-items:stretch}.st-ctl{max-width:none;justify-content:flex-start}.st-seg{overflow-x:auto}}

@@ -22,7 +22,7 @@ const HELP=[
  {id:'accesso',ch:'start',sec:['s'],t:'Collegare Google Drive',w:'Orbita salva tutto sul tuo Google Drive, nella cartella “Orbita”. Senza collegamento funziona lo stesso, ma i dati restano solo sul dispositivo.',
   s:['Al primo avvio scegli “Accedi con Google”.','In alto a destra vedi lo stato: “Salvato su Drive” con l’ora dell’ultimo salvataggio.','Se compare “Riconnetti Google”, toccalo e conferma l’accesso.']},
  {id:'installa',ch:'start',sec:['s'],t:'Installarla come app',w:'Orbita si installa sul tablet come un’app vera: si apre a tutto schermo e si aggiorna da sola.',
-  s:['In Chrome apri il menu ⋮ e scegli “Installa app” o “Aggiungi a schermata Home”.','Per avere subito l’ultima versione: Impostazioni › Controlla aggiornamenti.','“Espandi” nel menu porta a tutto schermo; Indietro o Esc ne escono.']},
+  s:['In Chrome apri il menu ⋮ e scegli “Installa app” o “Aggiungi a schermata Home”.','Per avere subito l’ultima versione: Impostazioni › Informazioni › Controlla aggiornamenti.','“Espandi” nel menu porta a tutto schermo; Indietro o Esc ne escono.']},
  // agenda
  {id:'agende',ch:'agenda',sec:['a'],t:'Le agende',w:'Ogni agenda è un quaderno con copertina, colore e tipo di carta. Puoi averne quante vuoi e archiviare quelle finite.',
   s:['“+ Nuova agenda” nel pannello ne crea una.','Tieni premuta un’agenda per rinominarla, cambiarne colore e carta, archiviarla o eliminarla.','Le agende eliminate restano 30 giorni nel Cestino.']},
@@ -89,19 +89,20 @@ const HELP=[
   s:['Ctrl+K cerca · Ctrl+Z annulla · Ctrl+Y ripeti.','Esc chiude menu e finestre (non l’app); Indietro fa lo stesso.','Nell’Explorer: Invio apre, Canc elimina, F2 rinomina, Backspace torna su, doppio clic apre.']},
  // impostazioni
  {id:'temi',ch:'set',sec:['s'],t:'Temi e animazioni',w:'Scegli l’aspetto: Orbita, HUD, Oro, Chiaro o Plancia, e il tipo di animazioni.',
-  s:['Impostazioni › Tema.','Animazioni: olografiche, classiche o spente (più veloce sui dispositivi lenti).']},
+  s:['Impostazioni › Aspetto.','Animazioni: olografiche, classiche o spente (più veloce sui dispositivi lenti).']},
  {id:'filemodo',ch:'set',sec:['s','x'],t:'Come vengono assegnati i file',w:'Quando assegni un file a un progetto, Orbita può collegarlo, spostarlo o copiarlo.',
   s:['Collega: crea una scorciatoia nella cartella del progetto (consigliato).','Sposta: il file va nella cartella del progetto.','Copia: ne fa una copia; Chiedi ogni volta: decidi tu di volta in volta.']},
  {id:'guidaset',ch:'set',sec:['s'],t:'Suggerimenti e guida',w:'Alla prima visita di ogni sezione compare un suggerimento. Il pulsante “?” in alto mostra sempre l’aiuto della pagina.',
-  s:['Impostazioni › Guida: accendi o spegni i suggerimenti.','“Rivedi i suggerimenti” li fa ricomparire tutti.']},
+  s:['Impostazioni › Avvisi e guida: accendi o spegni i suggerimenti.','“Rivedi i suggerimenti” li fa ricomparire tutti.']},
  // dati
  {id:'dati',ch:'data',sec:['s'],t:'Dove sono i tuoi dati',w:'I dati stanno nell’archivio interno del tablet e sul tuo Google Drive, cartella Orbita.',
-  s:['Su Drive: “Orbita indice.json” e la cartella Agende, un file per agenda.','Ogni giorno Orbita fa una copia in Orbita › Copie e tiene le ultime 14.','Se lo stesso dato cambia su due dispositivi, la versione in conflitto finisce in Copie: niente va perso.']},
+  s:['Su Drive: “Orbita indice.json” e la cartella Agende, un file per agenda.','Ogni giorno Orbita fa una copia in Orbita › Copie e tiene le ultime 14.','Se lo stesso dato cambia su due dispositivi, la versione in conflitto finisce in Copie: niente va perso.','Impostazioni › Dati e spazio: spazio usato, protezione dell’archivio e “Scarica copia completa” per tenere un file con tutti i dati.']},
  {id:'offline',ch:'data',sec:['s'],t:'Senza connessione',w:'Orbita funziona anche offline: salva sul tablet e invia a Drive appena torna la rete.',
   s:['In alto vedi “Offline · salvato sul tablet” o “Modifiche da salvare”.','Al ritorno della rete il salvataggio riparte da solo.']},
  // novità
+ {id:'n-imp',ch:'new',sec:[],t:'Impostazioni riordinate',w:'Divise per argomento, con interruttori, stato del salvataggio, spazio usato e copia completa scaricabile.',s:[]},
  {id:'n-colori',ch:'new',sec:[],t:'Colori personalizzati',w:'Il “+” colorato accanto alle tavolozze (penna, progetti, agende, obiettivi, stati) apre il selettore libero.',s:[]},
- {id:'n-barra',ch:'new',sec:[],t:'Barra degli strumenti stabile',w:'La barra non si riduce più da sola mentre scrivi: se ti piaceva, riattivala in Impostazioni › Barra degli strumenti.',s:[]},
+ {id:'n-barra',ch:'new',sec:[],t:'Barra degli strumenti stabile',w:'La barra non si riduce più da sola mentre scrivi: se ti piaceva, riattivala in Impostazioni › Agenda e scrittura.',s:[]},
  {id:'n-guida',ch:'new',sec:[],t:'Guida con animazioni',w:'Nuova sezione Guida, pulsante “?” in ogni pagina e suggerimenti alla prima visita.',s:[]},
  {id:'n-schemi',ch:'new',sec:[],t:'Schemi nelle note',w:'Testo e disegni vengono separati; gli schemi restano collegati all’agenda e salvati in PNG su Drive.',s:[]},
  {id:'n-rilascio',ch:'new',sec:[],t:'Trascina file da altre app',w:'Rilascia i file su Explorer, progetti e attività per caricarli su Drive.',s:[]},
@@ -117,7 +118,7 @@ const TIPS={a:['Tocca un’agenda per aprirla; tienila premuta per le opzioni.',
  tm:['Le ore registrate con ▶ finiscono qui, raggruppate per cliente.'],
  ct:['I contatti diventano clienti dei progetti e assegnatari delle attività.'],
  x:['Seleziona un file e usa “Assegna a progetto”, o trascinalo su un progetto a sinistra.'],
- s:['Qui scegli tema, animazioni e come assegnare i file.']};
+ s:['Le impostazioni sono divise per argomento nel pannello a sinistra: aspetto, scrittura, Drive, avvisi, dati.']};
 const helpOn=()=>lsGet('orbita-suggerimenti',true)!==false;
 // chiave della pagina corrente per il pannello "?" e i suggerimenti
 function helpKey(){if(view==='pages')return'pg';if(view!=='lib')return'a';const t=libTab;if(t.startsWith('p:'))return'pr';if(t==='h'||t.startsWith('h:'))return'h';if(t==='r')return'a';if(t.startsWith('dl:'))return'p';if(t.startsWith('g:'))return'g';return secOf(t)}

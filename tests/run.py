@@ -468,9 +468,33 @@ def t_colori(b):
     check('guida: ogni animazione esiste',E(pg,"HELP.filter(h=>h.demo).every(h=>DEMO[h.demo])"))
     check('colori: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_impostazioni(b):
+    c,pg=page(b);E(pg,SEED)
+    E(pg,"goSec('s')");pg.wait_for_timeout(300)
+    check('impostazioni: categorie nel pannello',pg.locator('#panel .pi').count()==E(pg,"SETS.length"))
+    vuote=[]
+    for k in E(pg,"SETS.map(x=>x.id)"):
+        E(pg,"goSec('s:%s')"%k);pg.wait_for_timeout(250)
+        if pg.locator('.st-card').count()<1:vuote.append(k)
+    check('impostazioni: ogni pagina ha contenuto',not vuote,vuote)
+    E(pg,"goSec('s:aspetto')");pg.wait_for_timeout(200);pg.locator('.st-seg button',has_text='Classiche').click();pg.wait_for_timeout(200)
+    check('impostazioni: animazioni',E(pg,"animMode()")=='classic')
+    pg.locator('.thc',has_text='Plancia').click();pg.wait_for_timeout(200);check('impostazioni: tema',E(pg,"document.documentElement.dataset.theme")=='plancia')
+    E(pg,"goSec('s:scrittura')");pg.wait_for_timeout(200);pg.locator('.tg').first.click();pg.wait_for_timeout(200)
+    check('impostazioni: interruttore barra',E(pg,"lsGet('orbita-barra-compatta',false)") is True and pg.locator('.tg.on').count()==1)
+    E(pg,"goSec('s:drive')");pg.wait_for_timeout(200);pg.locator('.st-seg button',has_text='Copia').click();pg.wait_for_timeout(200)
+    check('impostazioni: modo dei file',E(pg,"fileMode()")=='copy')
+    E(pg,"goSec('s:avvisi')");pg.wait_for_timeout(200);pg.locator('.tg').first.click();pg.wait_for_timeout(200)
+    check('impostazioni: promemoria spenti',E(pg,"lsGet('orbita-promemoria',true)") is False)
+    E(pg,"goSec('s:dati')");pg.wait_for_timeout(600)
+    check('impostazioni: spazio usato',' MB' in pg.locator('.st-card').first.inner_text())
+    with pg.expect_download() as d:pg.click('text=Scarica copia completa')
+    check('impostazioni: copia scaricata',d.value.suggested_filename.startswith('Orbita copia'))
+    check('impostazioni: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida,t_colori)
+    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida,t_colori,t_impostazioni)
     for t in [x for x in ALL if not os.environ.get('ONLY') or x.__name__ in os.environ['ONLY'].split(',')]:
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))
