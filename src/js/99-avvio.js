@@ -11,7 +11,7 @@ document.addEventListener('click',()=>{document.getElementById('acctMenu').hidde
 document.getElementById('logout').onclick=async()=>{if(SY.dirty&&tok){try{await syncNow()}catch(_){}}
   try{if(tok&&window.google&&google.accounts)google.accounts.oauth2.revoke(tok,()=>{})}catch(_){}
   tok=null;lsSet(TKEY,null);lsSet(LKEY,0);document.getElementById('acctMenu').hidden=true;setSync('local');bk=null;setView('login')};
-stLoad().then(()=>{if(purgeTrash())stDetect(true);updUndo();updAccount();
+stLoad().then(()=>{diaryBook();purgeTrash();stDetect(true);updUndo();updAccount();
 new ResizeObserver(resize).observe(stage);resize();setView(logged()?(view==='login'?'lib':view):'login');
 setSync(tok?'pending':(logged()&&gisState!=='fail'?'reauth':'local'));if(tok)syncNow();
 histReset();window.orbitaReady=true});

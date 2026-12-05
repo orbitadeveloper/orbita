@@ -10,15 +10,15 @@ function compactStroke(s){if(!s||!Array.isArray(s.pts)||s._c)return false;const 
   if(!o.length&&s.pts.length)o.push(s.pts[0]);const ch=o.length!==s.pts.length||o.some((q,i)=>q[0]!==s.pts[i][0]||q[1]!==s.pts[i][1]);s.pts=o;return ch}
 function compactAll(){let n=0;for(const b of bookPool())for(const p of b.pages)for(const s of p.strokes)if(compactStroke(s))n++;return n}
 const bookSig=b=>JSON.stringify(b,(k,v)=>k==='strokes'&&Array.isArray(v)?v.length+':'+(v.length?v[v.length-1].id:''):v);
-function metaObj(){return{order:books.map(b=>b.id),projects,folders,goals,contacts,invoices,biz,voice,trash:trash.map(t=>t.kind==='book'?Object.assign({},t,{data:null,bid:t.data.id}):t)}}
-function lsWrite(){try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,voice,trash,open:bk&&bk.id,view}));return true}catch(_){return false}}
+function metaObj(){return{order:books.map(b=>b.id),projects,folders,goals,contacts,invoices,biz,voice,appts,trash:trash.map(t=>t.kind==='book'?Object.assign({},t,{data:null,bid:t.data.id}):t)}}
+function lsWrite(){try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,voice,appts,trash,open:bk&&bk.id,view}));return true}catch(_){return false}}
 // confronta lo stato con l'ultimo salvato; scrive le agende cambiate e l'indice. silent: non segna da sincronizzare
 function stDetect(silent,jr){clearTimeout(ST.t);ST.t=0;const pool=bookPool(),ids=new Set(),put=[];let ch=false;
   for(const b of pool){ids.add(b.id);const g=bookSig(b);if(ST.dirty.has(b.id)||g!==ST.sig[b.id]){ST.sig[b.id]=g;ST.rev[b.id]=(ST.rev[b.id]||0)+1;put.push(b);ch=true}}
   const del=Object.keys(ST.sig).filter(id=>!ids.has(id));for(const id of del){delete ST.sig[id];ch=true}ST.dirty.clear();
   const m=metaObj(),ms=JSON.stringify(m),ov=(bk&&bk.id||'')+'|'+view;if(ms!==ST.meta){ST.meta=ms;ch=true}
   if(ch||ov!==ST.ov){ST.ov=ov;stWrite(put,del,Object.assign(m,{open:bk&&bk.id,view}),jr)}
-  if(ch&&!silent){markData();for(const b of put)figCheckBook(b.id)}return ch}
+  if(ch&&!silent){markData();for(const b of put)figCheckBook(b.id);if(put.some(b=>b.diary))apSoon()}return ch}
 const JKEY='orbita-diario';
 function stWrite(put,del,meta,jr){if(ST.mode!=='idb'){lsWrite();return}
   // in chiusura: copia sincrona delle modifiche, nel caso la scrittura nell'archivio venga interrotta

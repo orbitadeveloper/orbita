@@ -2,7 +2,7 @@
 const sideEl=document.getElementById('side'),overEl=document.getElementById('over');let thumbT=0;
 let showSide=(()=>{try{const v=localStorage.getItem('orbita-miniature');return v===null?window.innerWidth>=600:v==='1'}catch(_){return true}})();
 function lastPage(){let n=-1;bk.pages.forEach((p,i)=>{if(pageHas(p))n=i});return n}
-function pageCount(){let n=Math.max(lastPage()+1,fp+per,1);if(per===2&&n%2)n++;return n}
+function pageCount(){if(bk&&bk.diary)return Math.max(bk.pages.length,1);let n=Math.max(lastPage()+1,fp+per,1);if(per===2&&n%2)n++;return n}
 function drawThumb(cv,i,w){const h=Math.round(w*PH/PW),d=window.devicePixelRatio||1;cv.width=Math.round(w*d);cv.height=Math.round(h*d);cv.style.width=w+'px';cv.style.height=h+'px';
   const c=cv.getContext('2d'),k=d*w/PW;c.setTransform(k,0,0,k,0,0);c.fillStyle='#FFFEFA';c.fillRect(0,0,PW,PH);
   const P0=bk.pages[i];if(P0&&(P0.bg||P0.imgs))drawMedia(c,P0);else if((PAPERS[bk.paper||0][0])!=='blank'){c.strokeStyle='#E3E7EF';c.lineWidth=2;c.beginPath();for(let y=96;y<=PH-48;y+=30){c.moveTo(32,y);c.lineTo(PW-32,y)}c.stroke()}
@@ -24,6 +24,7 @@ document.getElementById('navLbl').onclick=()=>{if(view==='cover'){setView('pages
 document.getElementById('overClose').onclick=()=>{overEl.hidden=true};
 function updNav(){const lbl=document.getElementById('navLbl');if(!bk)return;
   if(view==='cover'){lbl.textContent='Copertina';document.getElementById('sideTgl').hidden=true;return}
+  if(bk.diary){const a=bk.pages[fp],b2=per===2&&bk.pages[fp+1],f=x=>x&&x.date?fmtDate(x.date,{weekday:'short',day:'numeric',month:'short'}):'';lbl.textContent=b2&&b2.date!==a.date?f(a)+' – '+f(b2):f(a);return}
   lbl.textContent=per===2?'Pagine '+(fp+1)+'–'+(fp+2):'Pagina '+(fp+1);document.getElementById('sideTgl').hidden=false}
 document.getElementById('cvEdit').onclick=e=>{e.stopPropagation();openSheet(bk)};
 document.getElementById('cvBook').addEventListener('click',()=>setView('pages'));

@@ -8,6 +8,16 @@ import os,sys
 D=os.path.dirname(os.path.abspath(__file__));S=os.path.join(D,'src')
 def read(p):return open(p,encoding='utf-8').read()
 def parts(sub):d=os.path.join(S,sub);return ''.join(read(os.path.join(d,f)) for f in sorted(os.listdir(d)) if not f.startswith('.'))
+
+# controllo: nomi dichiarati due volte nei moduli JS (bloccherebbero l'avvio dell'app)
+import re,sys
+_seen={}
+for _f in sorted(os.listdir(os.path.join(S,'js'))):
+    for _n,_l in enumerate(read(os.path.join(S,'js',_f)).split('\n'),1):
+        for _m in re.finditer(r'^(?:async\s+)?(?:const|let|function)\s+([A-Za-z_$][\w$]*)',_l):
+            _k=_m.group(1)
+            if _k in _seen:sys.exit('Nome dichiarato due volte: %s (%s e %s:%d)'%(_k,_seen[_k],_f,_n))
+            _seen[_k]='%s:%d'%(_f,_n)
 import datetime,re
 try:
     from zoneinfo import ZoneInfo;VER=datetime.datetime.now(ZoneInfo('Europe/Rome')).strftime('%d/%m/%Y %H:%M')

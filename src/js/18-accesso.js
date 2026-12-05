@@ -28,7 +28,7 @@ async function onToken(r){if(!r||r.error||!r.access_token){setSync(logged()?'rea
   tok=r.access_token;tokExp=Date.now()+((r.expires_in||3600)-60)*1000;lsSet(TKEY,{tok,exp:tokExp});
   try{const u=await (await gfetch('https://www.googleapis.com/oauth2/v3/userinfo')).json();
     const p={name:u.given_name||u.name||u.email,email:u.email};
-    if(SY.owner&&SY.owner!==p.email){books=[newBook()];projects=[];folders=[];trash=[];bk=null;Object.assign(SY,{folderId:null,agId:null,cpId:null,ids:{},mods:{},sent:{},v2:false,copyDay:null,fileId:null,remoteMod:null,dirty:false,updatedAt:0})}
+    if(SY.owner&&SY.owner!==p.email){books=[newBook()];projects=[];folders=[];trash=[];appts=[];bk=null;Object.assign(SY,{folderId:null,agId:null,cpId:null,ids:{},mods:{},sent:{},v2:false,copyDay:null,fileId:null,remoteMod:null,dirty:false,updatedAt:0})}
     SY.owner=p.email;saveSY();stDetect(true);profile=p;lsSet(PKEY,p)}catch(_){}
   lsSet(LKEY,1);updAccount();if(view==='login'){bk=null;setView('lib')}syncNow()}
 async function gfetch(url,opt){opt=opt||{};if(!tok||Date.now()>tokExp){tok=null;setSync('reauth');throw new Error('token')}

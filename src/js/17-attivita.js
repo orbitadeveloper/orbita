@@ -144,7 +144,7 @@ function itemCard(it,pr){return noteCard(pr||projects.find(p=>p.items.includes(i
 let delPrArm=0;
 function renderProject(body,pr){body.append(crumbs(pr));const h=el('div','proj-h');
 
-  body.append(el('h3','year first','Attività · '+openCount(pr)+' aperte'));taskTable(pr,body);
+  {const hh=el('div','proj-h2');hh.append(el('h3','year first','Attività · '+openCount(pr)+' aperte'));hh.append(sSeg([['table','Tabella'],['kanban','Kanban']],pr.view==='kanban'?'kanban':'table',v=>{pr.view=v;save()}));body.append(hh)}if(pr.view==='kanban')kanban(pr,body);else taskTable(pr,body);
   const showLk=lsGet('orbita-note-collegate',false),all=pr.items.filter(i=>i.type==='nota'),no=showLk?all:all.filter(i=>!i.parent||!pr.items.some(x=>x.id===i.parent)),nh=el('div','proj-h2');nh.append(el('h3','year','Note · '+no.length));
   const lkN=all.length-no.length+(showLk?all.filter(i=>i.parent&&pr.items.some(x=>x.id===i.parent)).length:0),tl=el('button','chip'+(showLk?' on':''),'Mostra anche collegate'+(lkN?' ('+lkN+')':''));tl.onclick=()=>{lsSet('orbita-note-collegate',!showLk);renderLib()};
   const an=el('button','b sm','+ Aggiungi nota');an.onclick=()=>{const n=newItem(pr,'nota','');n.ts=Date.now();save();renderLib();setTimeout(()=>{const t=document.querySelector('.items .it-txt');if(t)editText(t,n,true)},40)};nh.append(an,tl);body.append(nh);
@@ -153,7 +153,7 @@ function renderLib(){const LB=document.getElementById('lib'),sy=LB.scrollTop,tw=
 function renderLib0(){const body=document.getElementById('libBody'),act=books.filter(b=>!b.archived),arc=books.filter(b=>b.archived);body.innerHTML='';
   if(libTab.startsWith('p:')&&!projects.find(p=>'p:'+p.id===libTab))libTab='p';
   renderPanel();const hMore=document.getElementById('hMore');hMore.hidden=true;const h1=document.querySelector('.lib-h h1'),hint=document.getElementById('libHint');hint.hidden=libTab!=='a';
-  if(libTab==='a'){h1.textContent='Le tue agende';body.append(grid(act,true));return}
+  if(libTab==='a'){h1.textContent='Le tue agende';body.append(grid([...act].sort((a,b)=>(b.diary?1:0)-(a.diary?1:0)),true));return}
   if(libTab==='r'){h1.textContent='Archivio';
     if(!arc.length){body.append(el('p','empty','Nessuna agenda archiviata. Per archiviarne una, tienila premuta e scegli Archivia.'));return}
     const years=[...new Set(arc.map(bookYear))].sort().reverse();for(const y of years){body.append(el('h3','year',y),grid(arc.filter(b=>bookYear(b)===y),false))}return}
@@ -164,13 +164,14 @@ function renderLib0(){const body=document.getElementById('libBody'),act=books.fi
   if(libTab==='ct'){renderContacts(body,h1);return}
   if(libTab.startsWith('g:')){const g=goals.find(x=>'g:'+x.id===libTab);if(g){renderGoal(body,h1,g);return}libTab='g';renderGoals(body,h1);return}
   if(libTab==='h'||libTab.startsWith('h:')){renderHelp(body,h1);return}
+  if(libTab==='cal'){renderCal(body,h1);return}
   if(libTab==='s'||libTab.startsWith('s:')){renderSettings(body,h1);return}
   if(libTab==='t'){h1.textContent='Cestino';renderTrash(body);return}
   if(libTab==='x'){renderExplorer(body,h1);return}
   if(libTab==='p'){h1.textContent='Dashboard';renderDashboard(body);return}
   const pr=projects.find(p=>'p:'+p.id===libTab);h1.textContent='';const dt=el('span','pdot big');dt.style.background=pr.color;h1.append(el('span','h1k','Progetto'),el('span','h1t',pr.name),dt);{const c=contacts.find(x=>x.id===pr.client);if(c){const cb=el('button','b sm h1f h1c');cb.append(ctAvatar(c,18),el('span',null,c.name));cb.onclick=()=>ctEdit(c);h1.append(cb)}}const fb=el('button','b sm h1f','File su Drive');fb.onclick=()=>exOpenProject(pr);h1.append(fb);
   hMore.hidden=false;hMore.onclick=e=>projMenu(e.currentTarget,pr);renderProject(body,pr)}
-function projMenu(a,pr){let arm=0;showMenu(a,m=>{{const c=contacts.find(x=>x.id===pr.client);m.append(mItem('Cliente: '+(c?c.name:'nessuno')+'…',()=>clientMenu(a,pr,renderLib),c?{dot:c.color}:undefined))}m.append(mItem('Rinomina',()=>{hideMenu();const t=document.querySelector('.lib-h .h1t'),i=el('input','pname');i.value=pr.name;i.maxLength=50;t.replaceWith(i);i.focus();i.select();
+function projMenu(a,pr){let arm=0;showMenu(a,m=>{{const c=contacts.find(x=>x.id===pr.client);m.append(mItem('Cliente: '+(c?c.name:'nessuno')+'…',()=>clientMenu(a,pr,renderLib),c?{dot:c.color}:undefined))}m.append(mItem('Esporta in PDF',()=>{hideMenu();exportProject(pr)}));m.append(mItem('Rinomina',()=>{hideMenu();const t=document.querySelector('.lib-h .h1t'),i=el('input','pname');i.value=pr.name;i.maxLength=50;t.replaceWith(i);i.focus();i.select();
       const ok=()=>{pr.name=i.value.trim()||pr.name;save();renderLib()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')i.blur();if(e.key==='Escape'){i.onblur=null;renderLib()}}}));
   const cs=el('div','mcol');for(const c of COVERS){const b=el('button','sw'+(c===pr.color?' on':''));b.style.background=c;b.setAttribute('aria-label','Colore progetto');b.onclick=()=>{pr.color=c;hideMenu();save();renderLib()};cs.append(b)}colorPlus(cs,'sw',COVERS,pr.color,c=>{pr.color=c;hideMenu();save();renderLib()});
   m.append(el('span','lbl mlab','Colore'),cs,el('div','msep'));

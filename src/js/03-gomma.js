@@ -24,6 +24,7 @@ stage.addEventListener('pointerdown',e=>{
     if(st.penOnly){swipe={x:e.clientX,y:e.clientY,id:e.pointerId,t:Date.now()};tpan={x:e.clientX,y:e.clientY,tx:Z.tx,ty:Z.ty};return}
   }
   const h=hit(e);if(!h)return;
+  if(auListen&&auTap(h.pg,h.q))return;
   if(st.tool==='sort'){sortTapAt(e);return}
   stage.setPointerCapture(e.pointerId);const q=h.q;
   const penBtn=e.pointerType==='pen'&&((e.buttons&34)||e.button===2||e.button===5);
@@ -78,7 +79,7 @@ function end(e){
     if(poly.length>4){sel=page(pg).strokes.filter(s=>{const n=s.pts.filter(p=>inPoly(p[0],p[1],poly)).length;return n>s.pts.length*.6}).map(s=>s.id);selPg=pg}redraw();return}
   snap();const s=snapped||cur;
   if(s.t==='shape'){if(Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1])<4){cur=null;snapped=null;undoStack.pop();updUndo();drawLive();return}s.pts=shapePts(s)}
-  const P=page(s.pg);delete s.pid;delete s.hold;delete s.pg;if(!P.date)P.date=today();compactStroke(s);P.strokes.push(s);
+  const P=page(s.pg);delete s.pid;delete s.hold;delete s.pg;if(!P.date)P.date=today();compactStroke(s);if(auRec&&auRec.book===bk.id)s.au={r:auRec.id,t:Date.now()-auRec.t0};P.strokes.push(s);
   cur=null;snapped=null;redraw();save()}
 stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
 stage.addEventListener('wheel',e=>{e.preventDefault();if(view!=='pages')return;

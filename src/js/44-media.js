@@ -2,7 +2,7 @@
 // e su Drive in Orbita › Media; nelle agende resta solo il riferimento {m:id}
 const MC=new Map(),MLOAD=new Set();
 const mid=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-async function mediaPut(blob){const id=mid();if(ST.db)await idbTx(s=>s.put(blob,'media:'+id),'readwrite');else MC.set(id,{blob});await mediaDecode(id,blob);return id}
+async function mediaPut(blob){const id=mid();if(ST.db)await idbTx(s=>s.put(blob,'media:'+id),'readwrite');else MC.set(id,{blob});if(/^image\//.test(blob.type||'image/'))await mediaDecode(id,blob);return id}
 async function mediaBlob(id){const c=MC.get(id);if(c&&c.blob)return c.blob;if(ST.db){const r=await idbTx(s=>s.get('media:'+id));if(r.result)return r.result}return await mediaFetch(id)}
 async function mediaDecode(id,blob){let img;try{img=await createImageBitmap(blob)}catch(_){img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(blob)})}
   MC.set(id,Object.assign(MC.get(id)||{},{img,blob}));mediaTrim();return img}
@@ -11,11 +11,11 @@ function mediaTrim(){if(MC.size<=60)return;for(const[k,v]of MC){if(MC.size<=50)b
 function mediaImg(id){const c=MC.get(id);if(c&&c.img){MC.delete(id);MC.set(id,c);return c.img}if(!MLOAD.has(id)){MLOAD.add(id);
     mediaBlob(id).then(b=>b?mediaDecode(id,b):null).then(i=>{MLOAD.delete(id);if(i&&view==='pages'){redraw();schedThumbs()}}).catch(()=>MLOAD.delete(id))}return null}
 // riferimenti usati nelle agende (anche nel cestino)
-function mediaRefs(){const r=new Set();for(const b of bookPool())for(const p of b.pages){if(p.bg)r.add(p.bg.m);for(const i of p.imgs||[])r.add(i.m)}return r}
+function mediaRefs(){const r=new Set();for(const b of bookPool()){for(const a of b.audio||[])if(!a.del)r.add(a.m)}for(const b of bookPool())for(const p of b.pages){if(p.bg)r.add(p.bg.m);for(const i of p.imgs||[])r.add(i.m)}return r}
 // Drive: carica i file nuovi, scarica quelli che mancano su questo dispositivo
 async function mediaFolder(){if(!SY.mediaId)SY.mediaId=await mkFolder('Media',SY.folderId);return SY.mediaId}
 async function mediaSync(){if(!tok||!SY.folderId||!ST.db)return;SY.media=SY.media||{};for(const id of mediaRefs()){if(SY.media[id])continue;
-    try{const r=await idbTx(s=>s.get('media:'+id)),b=r.result;if(!b)continue;const f=await upFile(new File([b],id+(b.type==='image/png'?'.png':'.jpg'),{type:b.type||'image/jpeg'}),await mediaFolder());
+    try{const r=await idbTx(s=>s.get('media:'+id)),b=r.result;if(!b)continue;const ext=/png/.test(b.type)?'.png':/audio\/mp4/.test(b.type)?'.m4a':/audio/.test(b.type)?'.webm':'.jpg',f=await upFile(new File([b],id+ext,{type:b.type||'image/jpeg'}),await mediaFolder());
       await gfetch(API+'/files/'+f.id+'?fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({appProperties:{orbitaMedia:id}})});SY.media[id]=f.id;saveSY()}catch(_){}}}
 async function mediaFetch(id){if(!tok)return null;try{let fid=SY.media&&SY.media[id];
     if(!fid){const f=await findOne("appProperties has { key='orbitaMedia' and value='"+id+"' } and trashed=false");fid=f&&f.id;if(fid){SY.media=SY.media||{};SY.media[id]=fid;saveSY()}}
@@ -33,7 +33,7 @@ function pickFile(accept,capture){return new Promise(ok=>{const i=document.creat
 // inserisci: menu dalla barra in basso dell'agenda
 function insertMenu(a){showMenu(a,m=>{m.append(el('span','lbl mlab','Inserisci nella pagina'),
   mItem('Foto o immagine…',()=>{hideMenu();insertImages()}),mItem('Scatta una foto',()=>{hideMenu();insertImages('environment')}),
-  mItem('Scansiona un documento',()=>{hideMenu();scanDoc()}),el('div','msep'),mItem('Pagine da un PDF…',()=>{hideMenu();insertPdf()}))})}
+  mItem('Scansiona un documento',()=>{hideMenu();scanDoc()}),el('div','msep'),mItem('Pagine da un PDF…',()=>{hideMenu();insertPdf()}),el('div','msep'),mItem('Esporta in PDF…',()=>exportMenu(a)))})}
 async function insertImages(cap){const F=await pickFile('image/*',cap);if(!F.length)return;let pg=fp;const P=page(pg);snap();
   for(const f of F){try{const b=await shrink(f,1800,.86),id=await mediaPut(b),im=MC.get(id).img,w=PW*.6,h=w*im.height/im.width,n=(P.imgs||[]).length;
     (P.imgs=P.imgs||[]).push({id:'g'+Date.now().toString(36)+n,m:id,x:(PW-w)/2+n*16,y:Math.max(90,(PH-h)/2)+n*16,w,h:Math.min(h,PH-100)})}catch(_){toast('Immagine non leggibile')}}

@@ -4,6 +4,7 @@ const HELP_CH=[
  {id:'start',t:'Primi passi',d:'Come è fatta Orbita e da dove cominciare.'},
  {id:'agenda',t:'Agenda e penna',d:'Scrivere, disegnare, correggere e sfogliare.'},
  {id:'conv',t:'Da appunti a note e attività',d:'Trasformare quello che scrivi a mano in lavoro organizzato.'},
+ {id:'diary',t:'Diario e calendario',d:'Una pagina per giorno, appuntamenti, Google Calendar.'},
  {id:'proj',t:'Progetti e attività',d:'Dashboard, cartelle, schede attività, stati e colonne.'},
  {id:'in',t:'Raccolta',d:'Tutto quello che aspetta di essere smistato.'},
  {id:'goal',t:'Obiettivi',d:'Traguardi misurabili e promemoria.'},
@@ -32,6 +33,12 @@ const HELP=[
   s:['Tieni premuto un punto vuoto della barra e trascinala.','Avvicinala a un bordo: si aggancia e diventa verticale o orizzontale.','Il pulsante con le due frecce cambia l’orientamento.']},
  {id:'sfoglia',ch:'agenda',sec:['pg'],t:'Sfogliare le pagine',w:'Le pagine si girano come un quaderno; su schermo largo ne vedi due affiancate.',
   s:['Usa le frecce in basso o scorri con un dito verso destra o sinistra.','Tocca “Pagine 3–4” per vedere tutte le miniature e saltare a una pagina.','Due dita per ingrandire e spostarti nella pagina.']},
+ {id:'foto',ch:'agenda',sec:['pg'],t:'Foto, scansioni e PDF',w:'Nelle pagine puoi mettere foto, documenti scansionati e pagine di PDF, e scriverci sopra.',
+  s:['Pulsante immagine nella barra in basso: foto, scatta, scansiona, pagine da PDF.','Scansione: sposta i quattro angoli sui bordi del foglio, scegli “Documento” e aggiungi la pagina.','Per spostare o ridimensionare una foto: lazo e tocca la foto.','“+ Agenda da un PDF” nel pannello Agenda crea un’agenda dalle pagine del PDF.']},
+ {id:'audio',ch:'agenda',sec:['pg'],t:'Registrare mentre scrivi',w:'Il microfono nella barra in basso registra l’audio della riunione; ogni tratto che scrivi ricorda il momento.',
+  s:['Tocca il microfono per iniziare, di nuovo per fermare.','Le cuffie aprono il lettore: ▶ riascolta; i tratti non ancora scritti in quel momento restano chiari.','“Tocca un tratto” e poi tocca una parola: l’audio riparte da quando l’hai scritta.']},
+ {id:'esporta',ch:'agenda',sec:['pg','pr'],t:'Esportare in PDF',w:'Pagine, agende intere e progetti diventano un PDF da mandare a un cliente.',
+  s:['Agenda: pulsante immagine › “Esporta in PDF…” › pagine aperte o tutta l’agenda.','Progetto: menu ⋯ › “Esporta in PDF”: attività per stato, note e schemi.']},
  {id:'lazo',ch:'agenda',sec:['pg'],demo:'lasso',t:'Selezionare, spostare e copiare',w:'Con il lazo selezioni tratti per spostarli, copiarli, cambiarne colore o cancellarli.',
   s:['Scegli il lazo e circonda i tratti.','Trascina la selezione per spostarla, oppure usa il menu che compare.','Annulla e Ripeti della barra valgono per la scrittura.']},
  // conversione
@@ -43,13 +50,23 @@ const HELP=[
   s:['Tocca lo schema per vederlo a tutto schermo; due dita o doppio tocco per ingrandire.','“Modifica nell’agenda” apre la pagina; poi “← Torna all’attività”.','Una copia PNG si salva da sola su Drive: cartella del progetto › Schemi.','Anche se cancelli l’agenda, lo schema resta nell’attività.']},
  {id:'ritaglio',ch:'conv',sec:['pr'],t:'Ritaglio e trascrizione',w:'Ogni nota nata dall’agenda conserva il ritaglio originale.',
   s:['“Mostra ritaglio” nella scheda o “Originale” nella nota lo fa vedere.','“Vai all’agenda” apre la pagina con il blocco evidenziato.','Menu ⋯ › Ritrascrivi rifà la trascrizione.']},
+ // diario e calendario
+ {id:'diario',ch:'diary',sec:['pg','a','cal'],t:'Il Diario',w:'Un’agenda sempre presente con una pagina per ogni giorno. Non si può eliminare.',
+  s:['Menu Agenda › “Diario · oggi”, oppure tocca la sua copertina.','A destra della pagina i cavalierini: tocca un mese, poi un giorno. “Oggi” torna al giorno corrente.','Le frecce sfogliano i giorni; “+” aggiunge un’altra pagina allo stesso giorno.','Un puntino sul giorno: c’è qualcosa di scritto (viola) o un appuntamento (rosso).']},
+ {id:'appdiario',ch:'diary',sec:['pg','cal'],t:'Appuntamenti scritti a mano',w:'Scrivi un orario nel diario (“ore 15 riunione Rossi”, “dalle 9 alle 11 sopralluogo”, “domani 10:30 dentista”): accanto alla riga compare una proposta.',
+  s:['✓ la aggiunge al calendario; ✕ la scarta.','Tocca il testo della proposta per correggere titolo, giorno e orari prima di salvarla.','Una volta aggiunto, l’etichetta verde apre l’appuntamento.']},
+ {id:'calendario',ch:'diary',sec:['cal'],t:'Il Calendario',w:'Mese, settimana e giorno: appuntamenti, scadenze delle attività e giorni del diario.',
+  s:['“+ Appuntamento” o tocca un’ora nella vista settimana.','Trascina un appuntamento o una scadenza su un altro giorno per spostarli.','Toccando un giorno vedi il dettaglio e “Apri la pagina del diario”.']},
+ {id:'gcal',ch:'diary',sec:['cal','s'],t:'Google Calendar',w:'Gli appuntamenti di Orbita vanno sul tuo calendario Google e quelli presi lì compaiono in Orbita.',
+  s:['Calendario › “Collega Google Calendar”, oppure Impostazioni › Account e Drive.','Google chiede il permesso di gestire gli eventi: accetta.','La sincronizzazione è automatica a ogni salvataggio; “Sincronizza ora” la forza.']},
  // progetti
  {id:'dash',ch:'proj',sec:['p'],t:'La dashboard',w:'La dashboard riassume i progetti con riquadri che puoi spostare, ridimensionare e scegliere.',
   s:['“Modifica layout” per spostare, ridimensionare e nascondere i riquadri; “Fatto” per finire.','Tocca i numeri in alto per aprire l’elenco completo (attività scadute, di oggi, ecc.).']},
  {id:'cartelle',ch:'proj',sec:['p'],demo:'drag',t:'Cartelle e progetti',w:'I progetti si organizzano in cartelle, come sul computer.',
   s:['Scrivi il nome in “+ Nuovo progetto” e premi Invio.','Trascina un progetto su una cartella per spostarlo (col dito: tieni premuto un attimo, poi trascina).','Menu ⋯ del progetto: rinomina, colore, cliente, archivia, elimina.']},
- {id:'attivita',ch:'proj',sec:['pr'],t:'Attività e tabella',w:'Le attività del progetto sono in una tabella divisa per stato.',
-  s:['“+ Aggiungi attività” a sinistra: scrivi e tocca fuori per crearla.','Trascina la maniglia ⠿ per riordinare; trascina le intestazioni per spostare le colonne.','“Colonne” sceglie quali vedere; “Gestisci stati” crea i tuoi stati.']},
+ {id:'attivita',ch:'proj',sec:['pr'],t:'Attività: tabella e Kanban',w:'Le attività del progetto si vedono in tabella o a colonne (Kanban), divise per stato.',
+  s:['“+ Aggiungi attività” a sinistra: scrivi e tocca fuori per crearla.','Trascina la maniglia ⠿ per riordinare; trascina le intestazioni per spostare le colonne.','“Colonne” sceglie quali vedere; “Gestisci stati” crea i tuoi stati.','Kanban: trascina una scheda in un’altra colonna per cambiarne lo stato.']},
+ {id:'ricorrenti',ch:'proj',sec:['pr','cal'],t:'Attività ricorrenti',w:'Un’attività può ripetersi ogni giorno, settimana, mese o anno.',s:['Nella scheda attività: “Ripeti” e scegli la frequenza.','Quando la completi nasce subito la successiva, con la nuova scadenza.']},
  {id:'scheda',ch:'proj',sec:['pr'],t:'La scheda attività',w:'Tocca un’attività per aprirne la scheda completa.',
   s:['Stato, scadenza, durata, assegnatari (anche più di uno), Importante e Urgente.','Descrizione con grassetto, elenchi e tabelle; liste di controllo; allegati.','A destra le note collegate: scrivine una o collega una nota del progetto.','Il timer ▶ conta il tempo impiegato.']},
  {id:'note',ch:'proj',sec:['pr'],t:'Le note del progetto',w:'Le note raccolgono idee e appunti del progetto. Quelle collegate a un’attività compaiono nella sua scheda.',
@@ -100,6 +117,9 @@ const HELP=[
  {id:'offline',ch:'data',sec:['s'],t:'Senza connessione',w:'Orbita funziona anche offline: salva sul tablet e invia a Drive appena torna la rete.',
   s:['In alto vedi “Offline · salvato sul tablet” o “Modifiche da salvare”.','Al ritorno della rete il salvataggio riparte da solo.']},
  // novità
+ {id:'n-audio',ch:'new',sec:[],t:'Audio collegato e PDF',w:'Registra mentre scrivi e riascolta toccando i tratti; esporta pagine e progetti in PDF.',s:[]},
+ {id:'n-diario',ch:'new',sec:[],t:'Diario, Calendario e Kanban',w:'Diario con cavalierini, appuntamenti scritti a mano, calendario con Google, Kanban e attività ricorrenti.',s:[]},
+ {id:'n-foto',ch:'new',sec:[],t:'Foto, scansioni e PDF',w:'Inserisci immagini e documenti nelle pagine e scrivici sopra.',s:[]},
  {id:'n-imp',ch:'new',sec:[],t:'Impostazioni riordinate',w:'Divise per argomento, con interruttori, stato del salvataggio, spazio usato e copia completa scaricabile.',s:[]},
  {id:'n-colori',ch:'new',sec:[],t:'Colori personalizzati',w:'Il “+” colorato accanto alle tavolozze (penna, progetti, agende, obiettivi, stati) apre il selettore libero.',s:[]},
  {id:'n-barra',ch:'new',sec:[],t:'Barra degli strumenti stabile',w:'La barra non si riduce più da sola mentre scrivi: se ti piaceva, riattivala in Impostazioni › Agenda e scrittura.',s:[]},
@@ -118,10 +138,11 @@ const TIPS={a:['Tocca un’agenda per aprirla; tienila premuta per le opzioni.',
  tm:['Le ore registrate con ▶ finiscono qui, raggruppate per cliente.'],
  ct:['I contatti diventano clienti dei progetti e assegnatari delle attività.'],
  x:['Seleziona un file e usa “Assegna a progetto”, o trascinalo su un progetto a sinistra.'],
+ cal:['Qui vedi appuntamenti e scadenze; trascinali per spostarli. Collega Google Calendar per averli anche sul telefono.'],
  s:['Le impostazioni sono divise per argomento nel pannello a sinistra: aspetto, scrittura, Drive, avvisi, dati.']};
 const helpOn=()=>lsGet('orbita-suggerimenti',true)!==false;
 // chiave della pagina corrente per il pannello "?" e i suggerimenti
-function helpKey(){if(view==='pages')return'pg';if(view!=='lib')return'a';const t=libTab;if(t.startsWith('p:'))return'pr';if(t==='h'||t.startsWith('h:'))return'h';if(t==='r')return'a';if(t.startsWith('dl:'))return'p';if(t.startsWith('g:'))return'g';return secOf(t)}
+function helpKey(){if(view==='pages')return'pg';if(view!=='lib')return'a';const t=libTab;if(t.startsWith('p:'))return'pr';if(t==='h'||t.startsWith('h:'))return'h';if(t==='cal')return'cal';if(t==='r')return'a';if(t.startsWith('dl:'))return'p';if(t.startsWith('g:'))return'g';return secOf(t)}
 // pagina Guida
 function helpCard(h,open){const c=el('article','hp-c'+(open?' open':''));c.id='hp-'+h.id;const hd=el('button','hp-h');hd.append(el('span','hp-t',h.t),el('span','hp-ch','▾'));c.append(hd);
   const bd=el('div','hp-b');bd.append(el('p','hp-w',h.w));if(h.demo){const d=el('div','hp-demo');d.dataset.demo=h.demo;bd.append(d)}
@@ -140,7 +161,7 @@ function helpPanel(P){P.append(el('h4',null,'Guida'),pItem('Tutti i capitoli',nu
 var helpPn=null;
 function helpPanelClose(){if(helpPn){const n=helpPn;helpPn=null;animOut(n,()=>n.remove())}}
 function helpToggle(){if(helpPn){helpPanelClose();return}const k=helpKey(),L=HELP.filter(h=>h.sec.includes(k)),pn=el('aside','hp-pn');helpPn=pn;
-  const hd=el('div','hp-pnh');hd.append(el('b',null,'Aiuto · '+({a:'Agenda',pg:'Pagine dell’agenda',p:'Progetti',pr:'Progetto',in:'Raccolta',g:'Obiettivi',tm:'Tempo',ct:'Contatti',x:'Explorer',s:'Impostazioni',t:'Cestino',h:'Guida'}[k]||'Orbita')));
+  const hd=el('div','hp-pnh');hd.append(el('b',null,'Aiuto · '+({a:'Agenda',pg:'Pagine dell’agenda',p:'Progetti',pr:'Progetto',in:'Raccolta',g:'Obiettivi',tm:'Tempo',ct:'Contatti',x:'Explorer',s:'Impostazioni',t:'Cestino',h:'Guida',cal:'Calendario'}[k]||'Orbita')));
   const x=el('button','b','✕');x.setAttribute('aria-label','Chiudi aiuto');x.onclick=helpPanelClose;hd.append(el('span','grow'),x);pn.append(hd);
   const bd=el('div','hp-pnb');(L.length?L:HELP.filter(h=>h.ch==='start')).forEach((h,i)=>{const c=helpCard(h,i===0);const a=el('button','b sm hp-more','Apri nella Guida ›');a.onclick=()=>openHelp(h.id);c.querySelector('.hp-b').append(a);bd.append(c)});
   pn.append(bd);document.body.append(pn)}

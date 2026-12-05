@@ -1,6 +1,6 @@
 // promemoria degli obiettivi: ogni giorno/settimana/mese chiede di aggiornare i numeri (attivabili per obiettivo e in Impostazioni)
 const REM_EVERY={day:'Ogni giorno',week:'Ogni settimana',month:'Ogni mese'};
-function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return isoD(x)}
+function addDays(d,n){const[y,m,g]=String(d).slice(0,10).split('-').map(Number);return isoD(new Date(y,m-1,g+n))}
 function remNext(g){const e=g.rem&&g.rem.every||'week';if(e==='day')return addDays(today(),1);if(e==='month'){const x=new Date(today());x.setMonth(x.getMonth()+1);return isoD(x)}return addDays(today(),7)}
 function goalHist(g){if(!g.metric)return;const H=g.metric.hist=g.metric.hist||[],v=+g.metric.cur||0,last=H[H.length-1];if(last&&last.d===today())last.v=v;else H.push({d:today(),v});if(H.length>120)H.splice(0,H.length-120)}
 const remOn=()=>lsGet('orbita-promemoria',true)!==false;

@@ -28,7 +28,7 @@ function drawPage(sl){const c=bctx,pg=page(sl.pg),k=L.k;
   c.fillStyle='#8A90A0';c.font='500 13px Inter,sans-serif';c.fillText(String(sl.pg+1),ox,PH-20);
   if(per===2){const gx=sl.side==='l'?PW:0,gr=c.createLinearGradient(gx,0,sl.side==='l'?PW-36:36,0);gr.addColorStop(0,'rgba(20,22,29,.13)');gr.addColorStop(1,'rgba(20,22,29,0)');c.fillStyle=gr;c.fillRect(sl.side==='l'?PW-36:0,0,36,PH)}
   if(pg.bg||pg.imgs)drawMedia(c,pg);
-  for(const s of pg.strokes)drawStroke(c,s,0);
+  if(auPlay){for(const s of pg.strokes){c.globalAlpha=auAlpha(s);drawStroke(c,s,0)}c.globalAlpha=1}else for(const s of pg.strokes)drawStroke(c,s,0);
   drawAsgBars(c,sl.pg);
   c.restore()}
 
@@ -52,7 +52,7 @@ function drawStroke(c,s,oy){
     c.lineWidth=s.w*(.4+p[i][2]*.9);c.beginPath();c.moveTo(px,py);c.quadraticCurveTo(p[i][0],p[i][1],mx,my);c.stroke();px=mx;py=my}
   c.restore()}
 
-function redraw(){bctx.clearRect(0,0,W,H);if(view==='pages'&&bk)for(const sl of slots())drawPage(sl);drawLive()}
+function redraw(){bctx.clearRect(0,0,W,H);if(view==='pages'&&bk)for(const sl of slots())drawPage(sl);drawLive();diaryTabs();apDraw()}
 function withPg(pg,fn){const sl=slotOf(pg);if(!sl)return false;lctx.save();lctx.translate(sl.x,sl.y);lctx.scale(L.k,L.k);fn();lctx.restore();return true}
 function drawLive(){lctx.clearRect(0,0,W,H);if(view!=='pages'){selBar.classList.remove('show');return}
   if(cur&&(cur.t==='pen'||cur.t==='hl'||cur.t==='shape'))withPg(cur.pg,()=>drawStroke(lctx,snapped||cur,0));
