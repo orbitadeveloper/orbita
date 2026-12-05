@@ -654,9 +654,17 @@ html[data-theme=hud] .vc{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur
 .flags{display:inline-flex;gap:2px}.flags .flag{padding:0 6px}.flag.imp.on{color:#E8890C}.flag.imp.on svg{fill:#E8890C}.flag.imp:not(.on){color:var(--line2)}.flag.imp:not(.on) svg{fill:none}
 .avs{display:inline-flex}.avs>*{margin-left:-6px;box-shadow:0 0 0 2px var(--card)}.avs>*:first-child{margin-left:0}.av2.more{background:var(--line2)!important;color:var(--ink);font-size:10px}
 .mdone{margin:6px 4px 2px}
-.ex-it{position:relative}.ex-bd{position:absolute;top:6px;right:6px;width:10px;height:10px;box-shadow:0 0 0 2px var(--card)}.ex-sc{position:absolute;left:6px;top:4px;font:700 12px var(--fb);color:var(--vio)}.ex-dr .ex-bd{position:static}
+.ex-it{position:relative}.ex-bd{position:absolute;top:6px;right:6px;width:10px;height:10px;box-shadow:0 0 0 2px var(--card)}.ex-sc{position:absolute;left:6px;top:4px;font:700 12px var(--fb);color:var(--vio)}.ex-dr .ex-bd{top:50%;right:8px;margin-top:-5px}.ex-dr .ex-sc{left:2px;top:50%;margin-top:-8px}
 .pf-box{margin-top:18px}.pf-g{display:flex;flex-wrap:wrap;gap:8px}.pf-it{display:flex;flex-direction:column;align-items:center;gap:6px;width:104px;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:500 11px var(--fb);cursor:pointer}
 .pf-it span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-more{justify-content:center;font-size:16px}
 .tf-box{margin-top:14px;display:flex;flex-direction:column;gap:6px}.tf-l{display:flex;flex-direction:column;gap:4px}.tf-r{display:flex;align-items:center;gap:8px}.tf-r a{flex:1;color:var(--ink);text-decoration:none;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tf-r a:hover{color:var(--vio-d)}
 .g-spark{height:46px;margin-top:6px}.g-spark svg{width:100%;height:100%}.g-warn{color:#D93A2B}
 .rem-sheet .g-mr input{width:90px;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font:600 16px var(--fn)}.rem-st{display:flex;align-items:center;gap:8px;font-size:14px}
+/* menu contestuali: larghi quanto serve, voci lunghe su due righe senza sovrapposizioni */
+.mpop{min-width:260px;max-width:min(440px,calc(100vw - 16px))}
+.mpop .b.mi{width:100%;height:auto!important;min-height:36px;padding:7px 10px;text-align:left;line-height:1.3;align-items:center}
+.mpop .b.mi>span:last-child{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.mpop .b.mi .pdot{flex:none}
+.mpop .mlab{display:block;padding:6px 10px 2px;line-height:1.3}
+/* rilascio di file da altre app */
+.fdrop{outline:2px dashed var(--vio)!important;outline-offset:-4px;background:color-mix(in srgb,var(--vio) 10%,transparent)!important}

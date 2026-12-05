@@ -727,12 +727,20 @@ html[data-theme=hud] .vc{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur
 .flags{display:inline-flex;gap:2px}.flags .flag{padding:0 6px}.flag.imp.on{color:#E8890C}.flag.imp.on svg{fill:#E8890C}.flag.imp:not(.on){color:var(--line2)}.flag.imp:not(.on) svg{fill:none}
 .avs{display:inline-flex}.avs>*{margin-left:-6px;box-shadow:0 0 0 2px var(--card)}.avs>*:first-child{margin-left:0}.av2.more{background:var(--line2)!important;color:var(--ink);font-size:10px}
 .mdone{margin:6px 4px 2px}
-.ex-it{position:relative}.ex-bd{position:absolute;top:6px;right:6px;width:10px;height:10px;box-shadow:0 0 0 2px var(--card)}.ex-sc{position:absolute;left:6px;top:4px;font:700 12px var(--fb);color:var(--vio)}.ex-dr .ex-bd{position:static}
+.ex-it{position:relative}.ex-bd{position:absolute;top:6px;right:6px;width:10px;height:10px;box-shadow:0 0 0 2px var(--card)}.ex-sc{position:absolute;left:6px;top:4px;font:700 12px var(--fb);color:var(--vio)}.ex-dr .ex-bd{top:50%;right:8px;margin-top:-5px}.ex-dr .ex-sc{left:2px;top:50%;margin-top:-8px}
 .pf-box{margin-top:18px}.pf-g{display:flex;flex-wrap:wrap;gap:8px}.pf-it{display:flex;flex-direction:column;align-items:center;gap:6px;width:104px;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:500 11px var(--fb);cursor:pointer}
 .pf-it span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-more{justify-content:center;font-size:16px}
 .tf-box{margin-top:14px;display:flex;flex-direction:column;gap:6px}.tf-l{display:flex;flex-direction:column;gap:4px}.tf-r{display:flex;align-items:center;gap:8px}.tf-r a{flex:1;color:var(--ink);text-decoration:none;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tf-r a:hover{color:var(--vio-d)}
 .g-spark{height:46px;margin-top:6px}.g-spark svg{width:100%;height:100%}.g-warn{color:#D93A2B}
 .rem-sheet .g-mr input{width:90px;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font:600 16px var(--fn)}.rem-st{display:flex;align-items:center;gap:8px;font-size:14px}
+/* menu contestuali: larghi quanto serve, voci lunghe su due righe senza sovrapposizioni */
+.mpop{min-width:260px;max-width:min(440px,calc(100vw - 16px))}
+.mpop .b.mi{width:100%;height:auto!important;min-height:36px;padding:7px 10px;text-align:left;line-height:1.3;align-items:center}
+.mpop .b.mi>span:last-child{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.mpop .b.mi .pdot{flex:none}
+.mpop .mlab{display:block;padding:6px 10px 2px;line-height:1.3}
+/* rilascio di file da altre app */
+.fdrop{outline:2px dashed var(--vio)!important;outline-offset:-4px;background:color-mix(in srgb,var(--vio) 10%,transparent)!important}
 </style>
 </head>
 <body>
@@ -2151,7 +2159,7 @@ function themePrev(t){const p=el('div','thp');p.style.background=t.c[0];p.style.
   const col=el('div'),h=el('b');h.style.background=t.c[3];h.style.width='55%';h.style.opacity='.85';const box=el('span');box.style.background=t.c[1];box.style.border='1px solid '+t.c[4];
   [40,70,30,90,55].forEach((v,i)=>{const e=el('em');e.style.height=v+'%';e.style.background=i===3?t.c[2]:(t.k||t.c[2]);if(i!==3)e.style.opacity='.75';box.append(e)});col.append(h,box);p.append(r,col);return p}
 function renderSettings(body){const cur=lsGet('orbita-tema','orbita');
-  body.append(el('h3','year first','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 05/12/2026 13:06'),el('span','grow'));
+  body.append(el('h3','year first','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 05/12/2026 13:08'),el('span','grow'));
   const up=el('button','b sm','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};ap.append(up);body.append(ap);
 body.append(el('h3','year','Tema'),el('p',null,'Le pagine delle agende restano sempre bianche, per leggere bene l’inchiostro.'));
   const g=el('div','thg');for(const t of THEMES){const c=el('button','thc'+(t.id===cur?' on':''));c.append(themePrev(t),el('strong',null,t.n),el('small',null,t.d));
@@ -2776,7 +2784,12 @@ const SHORT='application/vnd.google-apps.shortcut';
 const fileMode=()=>lsGet('orbita-file-modo','link');
 const FMODES={link:'Collega (scorciatoia)',move:'Sposta',copy:'Copia',ask:'Chiedi ogni volta'};
 var fileProj=lsGet('orbita-file-prog',{});
-function assignMenu(a,files){showMenu(a,m=>{m.append(el('span','lbl mlab','Assegna '+(files.length>1?files.length+' file':'“'+files[0].name.slice(0,30)+'”')+' a'));
+// a quali progetti è legato un file (anche tramite la sua scorciatoia)
+const fTarget=f=>(f.mimeType===SHORT&&f.shortcutDetails&&f.shortcutDetails.targetId)||f.id;
+function fileProjs(f){const ids=new Set([fileProj[f.id],fileProj[fTarget(f)]].filter(Boolean));for(const pr of projects)if(pr.dfid&&(f.parents||[]).includes(pr.dfid))ids.add(pr.id);return projects.filter(p=>ids.has(p.id))}
+function assignMenu(a,files){const linked=[...new Set(files.flatMap(fileProjs))];showMenu(a,m=>{
+  if(linked.length){m.append(el('span','lbl mlab','Già assegnato a'));for(const pr of linked)m.append(mItem('Togli da '+pr.name,()=>{hideMenu();unassignFiles(files,pr)},{dot:pr.color,color:'var(--red,#ff6b6b)'}));m.append(el('div','msep'))}
+  m.append(el('span','lbl mlab','Assegna '+(files.length>1?files.length+' file':'“'+files[0].name.slice(0,30)+'”')+' a'));
   for(const pr of inProjects())m.append(mItem(pr.name,()=>{const T=pr.items.filter(i=>i.type==='attivita'&&isOpen(pr,i));if(!T.length){hideMenu();assignFiles(files,pr,null,a);return}
     showMenu(a,mm=>{mm.append(el('span','lbl mlab',pr.name),mItem('Al progetto',()=>{hideMenu();assignFiles(files,pr,null,a)}),el('span','lbl mlab','Oppure come allegato di un’attività'));for(const it of T.slice(0,25))mm.append(mItem(itemTitle(it),()=>{hideMenu();assignFiles(files,pr,it,a)}))})},{dot:pr.color}))})}
 function assignFiles(files,pr,it,anchor,mode){mode=mode||fileMode();if(mode==='ask'){showMenu(anchor||document.querySelector('.ex-acts')||document.body,m=>{m.append(el('span','lbl mlab','Come?'));for(const k of['link','move','copy'])m.append(mItem(FMODES[k],()=>{hideMenu();assignFiles(files,pr,it,anchor,k)}))});return}
@@ -2786,14 +2799,25 @@ function assignFiles(files,pr,it,anchor,mode){mode=mode||fileMode();if(mode==='a
       else if(!(f.parents||[]).includes(pf)){await gfetch(API+'/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.name,mimeType:SHORT,shortcutDetails:{targetId:f.id},parents:[pf]})})}
       fileProj[f.id]=pr.id;if(it){it.files=it.files||[];if(!it.files.some(x=>x.id===f.id))it.files.push({id:f.id,name:f.name,mime:f.mimeType,link:f.webViewLink||('https://drive.google.com/open?id='+f.id)})}ok++}catch(_){}}}catch(_){}
     lsSet('orbita-file-prog',fileProj);EXC.delete(pr.dfid);save();toast(ok?(ok+(ok===1?' file assegnato a ':' file assegnati a ')+pr.name+(it?' · '+itemTitle(it).slice(0,30):'')):'Assegnazione non riuscita');if(mode==='move')exLoad();else if(view==='lib')renderLib()})()}
+// togli dal progetto: elimina la scorciatoia e gli allegati; un file spostato o copiato resta dov'è
+function unassignFiles(files,pr){(async()=>{let ok=0,kept=0;let sc=[];
+  try{if(pr.dfid)sc=await exList("'"+pr.dfid+"' in parents and trashed=false and mimeType='"+SHORT+"'")}catch(_){}
+  for(const f of files){const t=fTarget(f);try{
+      if(f.mimeType===SHORT&&(f.parents||[]).includes(pr.dfid))await trashFile(f.id);
+      else{for(const x of sc)if(x.shortcutDetails&&x.shortcutDetails.targetId===t)await trashFile(x.id);if((f.parents||[]).includes(pr.dfid))kept++}
+      for(const k of[f.id,t])if(fileProj[k]===pr.id)delete fileProj[k];
+      for(const it of pr.items)if(it.files)it.files=it.files.filter(x=>x.id!==t&&x.id!==f.id);ok++}catch(_){}}
+  lsSet('orbita-file-prog',fileProj);if(pr.dfid)EXC.delete(pr.dfid);save();
+  toast(ok?(ok===1?'File tolto da ':ok+' file tolti da ')+pr.name+(kept?' · il file resta nella cartella del progetto: spostalo dall’Explorer':''):'Operazione non riuscita');
+  if(EXS&&EXS.loc)exLoad();else if(view==='lib')renderLib()})()}
 // sezione File nella pagina del progetto
-function projFilesBox(body,pr){const box=el('div','pf-box'),h=el('div','proj-h2');h.append(el('h3','year','File'));const op=el('button','b sm','Apri in Explorer');op.onclick=()=>exOpenProject(pr);h.append(op);box.append(h);const g=el('div','pf-g');box.append(g);body.append(box);
-  if(!tok){g.append(el('p','lbl','Collegati a Google per vedere i file del progetto.'));return}const show=L=>{g.innerHTML='';if(!L.length){g.append(el('p','lbl','Nessun file. Dall’Explorer selezionali e usa “Assegna a progetto”, oppure trascinali sul progetto.'));return}
+function projFilesBox(body,pr){const box=el('div','pf-box');box.dataset.pr=pr.id;const h=el('div','proj-h2');h.append(el('h3','year','File'));const op=el('button','b sm','Apri in Explorer');op.onclick=()=>exOpenProject(pr);h.append(op);box.append(h);const g=el('div','pf-g');box.append(g);body.append(box);
+  if(!tok){g.append(el('p','lbl','Collegati a Google per vedere i file del progetto.'));return}const show=L=>{g.innerHTML='';if(!L.length){g.append(el('p','lbl','Nessun file. Dall’Explorer usa “Assegna a progetto”, oppure trascina qui i file da un’altra app.'));return}
     for(const f of L.slice(0,12)){const b=el('button','pf-it');b.append(ficon(f,40),el('span',null,f.name));b.title=f.name;b.onclick=()=>exOpen(f);g.append(b)}if(L.length>12){const m=el('button','pf-it pf-more','+'+(L.length-12));m.onclick=()=>exOpenProject(pr);g.append(m)}};
   const c=pr.dfid&&EXC.get(pr.dfid);if(c)show(c);else g.append(el('p','lbl','Carico i file…'));(async()=>{try{const id=await projFolder(pr),L=await exList("'"+id+"' in parents and trashed=false");EXC.set(id,L);if(box.isConnected)show(L)}catch(_){if(!c)g.innerHTML='<p class="lbl">Non riesco a leggere i file.</p>'}})()}
 // allegati nella scheda attività
 function taskFilesBox(main,pr,it){const box=el('div','tf-box'),h=el('div','g-lh');h.append(el('h3','year first','Allegati'),el('span','grow'));const add=el('button','b sm','+ Allega file');h.append(add);box.append(h);const L=el('div','tf-l');box.append(L);main.append(box);
-  const draw=()=>{L.innerHTML='';for(const f of it.files||[]){const r=el('div','tf-r');r.append(ficon({name:f.name,mimeType:f.mime},22));const a=el('a',null,f.name);a.href=f.link;a.target='_blank';a.rel='noopener';const x=el('button','clr','×');x.setAttribute('aria-label','Togli allegato');x.onclick=()=>{it.files=it.files.filter(z=>z!==f);save();draw()};r.append(a,x);L.append(r)}if(!(it.files||[]).length)L.append(el('p','lbl','Nessun allegato.'))};draw();
+  const draw=()=>{L.innerHTML='';for(const f of it.files||[]){const r=el('div','tf-r');r.append(ficon({name:f.name,mimeType:f.mime},22));const a=el('a',null,f.name);a.href=f.link;a.target='_blank';a.rel='noopener';const x=el('button','clr','×');x.setAttribute('aria-label','Togli allegato');x.onclick=()=>{it.files=it.files.filter(z=>z!==f);save();draw()};r.append(a,x);L.append(r)}if(!(it.files||[]).length)L.append(el('p','lbl','Nessun allegato. Puoi anche trascinare qui i file da un’altra app.'))};draw();box._draw=draw;
   add.onclick=async e=>{const a0=e.currentTarget;if(!tok){toast('Collegati a Google per allegare file');return}showMenu(a0,m=>m.append(el('span','lbl mlab','Carico i file del progetto…')));try{const id=await projFolder(pr),F=(EXC.get(id)||await exList("'"+id+"' in parents and trashed=false")).filter(f=>f.mimeType!==FOLDER);EXC.set(id,F);
     showMenu(a0,m=>{m.append(el('span','lbl mlab','File nella cartella del progetto'));if(!F.length)m.append(el('span','lbl mlab','Nessun file: aggiungili dall’Explorer.'));for(const f of F.slice(0,40))m.append(mItem(f.name,()=>{it.files=it.files||[];if(!it.files.some(x=>x.id===f.id))it.files.push({id:(f.shortcutDetails&&f.shortcutDetails.targetId)||f.id,name:f.name,mime:(f.shortcutDetails&&f.shortcutDetails.targetMimeType)||f.mimeType,link:f.webViewLink});hideMenu();save();draw()}));
       m.append(el('div','msep'),mItem('Sfoglia tutto Drive…',()=>{hideMenu();closeTask();exGo({root:'root'});toast('Seleziona i file e usa “Assegna a progetto”')}))})}catch(_){showMenu(a0,m=>m.append(el('span','lbl mlab','Non riesco a leggere Drive.')))}}}
@@ -2825,6 +2849,35 @@ function remCheck(){if(remShown||view!=='lib'||tsEl||srchEl||vRec||document.quer
   ok.onclick=()=>{if(val){g.metric.cur=+val.value||0;goalHist(g)}for(const[s,c]of cks)if(c.checked)s.done=true;g.rem.next=remNext(g);save();if(goalPct(g)>=100)toast('Obiettivo raggiunto!');else toast('Obiettivo aggiornato');close()};
   a.append(never,el('span','grow'),later,ok);f.append(a)}
 setTimeout(remCheck,2500);setInterval(remCheck,30*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(remCheck,1200)});
+// file trascinati da altre app (gestore file, Gmail, desktop): caricati su Drive nel punto in cui si rilasciano
+async function upFile(file,parent){const meta={name:file.name||'File',parents:[parent||'root']},type=file.type||'application/octet-stream',F='id,name,mimeType,size,modifiedTime,webViewLink,parents,iconLink';
+  if(file.size<=5*1024*1024){const b='orbita'+Date.now()+Math.random().toString(36).slice(2),head='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: '+type+'\r\n\r\n';
+    return (await gfetch(UP+'/files?uploadType=multipart&fields='+F,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:new Blob([head,file,'\r\n--'+b+'--'])})).json()}
+  const r=await gfetch(UP+'/files?uploadType=resumable&fields='+F,{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':type},body:JSON.stringify(meta)});
+  const loc=r.headers.get('Location');if(!loc)throw new Error('upload');return (await gfetch(loc,{method:'PUT',headers:{'Content-Type':type},body:file})).json()}
+// dove si può rilasciare: progetto nell'Explorer, sezione File del progetto, allegati della scheda, elenco dell'Explorer
+function dropTarget(t){if(!t||!t.closest)return null;let n;
+  if(n=t.closest('[data-prdrop]')){const pr=projects.find(p=>p.id===n.dataset.prdrop);if(pr)return{n,pr}}
+  if(n=t.closest('.tf-box')){const ids=tsEl&&tsEl._ids,pr=ids&&projects.find(p=>p.id===ids[0]),it=pr&&pr.items.find(i=>i.id===ids[1]);if(it)return{n,pr,it}}
+  if(n=t.closest('.pf-box')){const id=n.dataset.pr,p=projects.find(x=>x.id===id);if(p)return{n,pr:p}}
+  if(n=t.closest('.ex-main')){const id=curFolderId();if(id)return{n,folder:id}}
+  return null}
+const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
+let dropOn=null;
+function dropMark(n){if(dropOn===n)return;if(dropOn)dropOn.classList.remove('fdrop');dropOn=n;if(n)n.classList.add('fdrop')}
+document.addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();const d=dropTarget(e.target);e.dataTransfer.dropEffect=d?'copy':'none';dropMark(d&&d.n)});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)dropMark(null)});
+document.addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();dropMark(null);const files=[...e.dataTransfer.files];if(!files.length)return;
+  const d=dropTarget(e.target);if(!d){toast('Rilascia i file nell’Explorer o su un progetto');return}if(!tok){toast('Collegati a Google per caricare i file');return}dropUpload(files,d)});
+async function dropUpload(files,d){const tot=files.length;let ok=0;toast('Carico '+(tot===1?'“'+files[0].name.slice(0,40)+'”':tot+' file')+'…');
+  try{const parent=d.folder||await projFolder(d.pr);
+    for(const f of files){try{const r=await upFile(f,parent);ok++;
+      if(d.pr){fileProj[r.id]=d.pr.id;if(d.it){d.it.files=d.it.files||[];d.it.files.push({id:r.id,name:r.name||f.name,mime:r.mimeType||f.type,link:r.webViewLink||('https://drive.google.com/open?id='+r.id)})}}}catch(_){}}
+    lsSet('orbita-file-prog',fileProj);EXC.delete(parent);if(d.pr)save()}catch(_){}
+  toast(ok?(ok===1?'File caricato':ok+' file caricati')+(d.pr?' in '+d.pr.name:' su Drive'):'Caricamento non riuscito');
+  if(EXS.loc&&view==='lib'&&document.querySelector('.ex-main'))exLoad();
+  if(d.it&&d.n._draw)d.n._draw();
+  else if(d.pr&&view==='lib'&&!document.querySelector('.ex-main'))renderLib()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();else if(SY.dirty&&tok)syncNow()});
 window.addEventListener('online',syncNow);window.addEventListener('offline',()=>setSync('off'));
 setInterval(()=>{if(document.visibilityState==='visible'&&tok)syncNow()},60000);

@@ -357,9 +357,30 @@ def t_archivio(b):
     check('archivio: 200 pagine ricaricate',E(pg,"books[0].pages.length")==200 and E(pg,"projects[0].name")=='Q')
     check('archivio: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_rilascio(b):
+    D_=Drive();c,pg=page(b,D_);wait_sync(pg)
+    E(pg,"projects.push(newProject('Rossi'));newItem(projects[0],'attivita','Preventivo con un titolo molto lungo da andare a capo senza sovrapporsi alle altre voci del menu');newItem(projects[0],'attivita','Secondo');save()")
+    D_.add('a.pdf',['root'],mime='application/pdf',content='x')
+    E(pg,"exGo({root:'root'})");pg.wait_for_timeout(800);E(pg,"document.querySelectorAll('.sheet-bg').forEach(x=>x.remove());remShown=true")
+    pg.locator('.ex-it',has_text='a.pdf').click();pg.wait_for_timeout(150);pg.click('.ex-acts >> text=Assegna a progetto');pg.wait_for_timeout(150);pg.click('#mPop >> text=Rossi');pg.wait_for_timeout(200)
+    r=E(pg,"(()=>{const L=[...document.querySelectorAll('#mPop .mi')].map(x=>x.getBoundingClientRect());let ov=false;for(let i=1;i<L.length;i++)if(L[i].top<L[i-1].bottom-1)ov=true;return [document.getElementById('mPop').offsetWidth,ov]})()")
+    check('menu: largo e voci senza sovrapposizioni',r[0]>=260 and not r[1],r)
+    pg.click('#mPop >> text=Al progetto');pg.wait_for_timeout(900)
+    check('file: scorciatoia creata',any(x['mimeType']=='application/vnd.google-apps.shortcut' and not x.get('trashed') for x in D_.f.values()))
+    pg.locator('.ex-it',has_text='a.pdf').click();pg.wait_for_timeout(150);pg.click('.ex-acts >> text=Assegna a progetto');pg.wait_for_timeout(200)
+    pg.click('#mPop >> text=Togli da Rossi');pg.wait_for_timeout(1000)
+    check('file: tolto dal progetto',all(x.get('trashed') for x in D_.f.values() if x['mimeType']=='application/vnd.google-apps.shortcut') and E(pg,"Object.keys(fileProj).length")==0)
+    # rilascio da un'altra app sulla cartella del progetto nell'Explorer
+    E(pg,"(()=>{const t=document.querySelector('[data-prdrop]');const dt=new DataTransfer();dt.items.add(new File(['ciao'],'da fuori.txt',{type:'text/plain'}));t.dispatchEvent(new DragEvent('dragover',{dataTransfer:dt,bubbles:true}));window._fd=t.classList.contains('fdrop');t.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true}))})()")
+    pg.wait_for_timeout(1200)
+    up=[x for x in D_.f.values() if x['name']=='da fuori.txt']
+    check('rilascio: evidenzia la destinazione',E(pg,"window._fd"))
+    check('rilascio: file caricato nella cartella del progetto',len(up)==1 and E(pg,"projects[0].dfid") in up[0]['parents'] and E(pg,"fileProj[%r]"%up[0]['id'])==E(pg,"projects[0].id"),up)
+    check('rilascio: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio)
+    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio)
     for t in [x for x in ALL if not os.environ.get('ONLY') or x.__name__ in os.environ['ONLY'].split(',')]:
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))
