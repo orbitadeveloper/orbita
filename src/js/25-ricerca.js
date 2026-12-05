@@ -5,7 +5,7 @@ function srchIndex(){const R=[];const fpath=id=>{const out=[];let f=folders.find
   for(const f of folders)R.push({k:'folder',t:f.name,s:fpath(f.parent),go:()=>{let x=f;while(x){x.open=true;x=folders.find(y=>y.id===x.parent)}save();goSec('p')}});
   for(const pr of projects){R.push({k:'project',t:pr.name,s:fpath(pr.folder),dot:pr.color,go:()=>goSec('p:'+pr.id)});
     for(const it of pr.items){const par=it.parent&&pr.items.find(x=>x.id===it.parent);
-      const body=[(it.text||'').split('\n').slice(1).join(' '),it.html?descPlain(it):'',...(it.checklists||[]).flatMap(c=>[c.name,...c.items.map(x=>x.text)]),it.who||''].filter(Boolean).join(' · ');
+      const body=[(it.text||'').split('\n').slice(1).join(' '),it.html?descPlain(it):'',...(it.checklists||[]).flatMap(c=>[c.name,...c.items.map(x=>x.text)]),whoList(it).join(' ')].filter(Boolean).join(' · ');
       const st=it.type==='attivita'&&sts(pr).find(s=>s.id===it.status);
       R.push({k:it.type==='nota'?'note':'task',t:itemTitle(it),s:body,where:pr.name+(par?' › '+itemTitle(par):''),dot:pr.color,st,date:it.due||it.date,done:st&&st.closed,
         go:()=>{if(it.type==='attivita'){goSec('p:'+pr.id);openTask(pr,it)}else if(par){goSec('p:'+pr.id);openTask(pr,par)}else{goSec('p:'+pr.id);setTimeout(()=>{const n=document.querySelector('[data-iid="'+it.id+'"]');if(n){n.scrollIntoView({block:'center',behavior:'smooth'});n.classList.add('hit');setTimeout(()=>n.classList.remove('hit'),2200)}},60)}}})}}

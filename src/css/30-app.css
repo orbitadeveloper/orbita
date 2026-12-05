@@ -651,3 +651,6 @@ html[data-theme=hud] .vc{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur
 .col-dr{cursor:grab;touch-action:none}
 .ed-act{display:flex;align-items:center;gap:6px;margin-top:6px}.ed-act .lbl{font-size:11px}
 .pk-l{display:flex;flex-direction:column;gap:2px;max-height:50vh;overflow:auto}.pk-r{display:flex;align-items:center;gap:10px;padding:8px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.pk-r:hover{background:var(--soft)}.pk-r b{font:600 14px var(--fb)}
+.flags{display:inline-flex;gap:2px}.flags .flag{padding:0 6px}.flag.imp.on{color:#E8890C}.flag.imp.on svg{fill:#E8890C}.flag.imp:not(.on){color:var(--line2)}.flag.imp:not(.on) svg{fill:none}
+.avs{display:inline-flex}.avs>*{margin-left:-6px;box-shadow:0 0 0 2px var(--card)}.avs>*:first-child{margin-left:0}.av2.more{background:var(--line2)!important;color:var(--ink);font-size:10px}
+.mdone{margin:6px 4px 2px}
