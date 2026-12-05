@@ -2,7 +2,7 @@
 const isPhone=()=>window.innerWidth<=600;
 var panelOpen=isPhone()?false:lsGet('orbita-pannello',window.innerWidth>=900);
 libTab=lsGet('orbita-sezione','a');
-var trashSec=lsGet('orbita-cestino-sez','a');const secTab=s=>['a','p','s','in','g','tm','ct'].includes(s)?s:'x';const secOf=t=>t==='in'?'in':t==='tm'?'tm':t==='ct'?'ct':t==='g'||t.startsWith('g:')?'g':t==='t'?trashSec:t==='a'||t==='r'?'a':t==='x'?'x':t==='s'?'s':'p';
+var trashSec=lsGet('orbita-cestino-sez','a');const secTab=s=>['a','p','s','in','g','tm','ct','h'].includes(s)?s:'x';const secOf=t=>t==='h'||t.startsWith('h:')?'h':t==='in'?'in':t==='tm'?'tm':t==='ct'?'ct':t==='g'||t.startsWith('g:')?'g':t==='t'?trashSec:t==='a'||t==='r'?'a':t==='x'?'x':t==='s'?'s':'p';
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function goSec(t){if(t!==libTab)secAnim=true;if(t==='t'&&libTab!=='t'){trashSec=secOf(libTab);lsSet('orbita-cestino-sez',trashSec)}libTab=t;lsSet('orbita-sezione',t);if(window.innerWidth<700)panelOpen=false;renderLib()}
 // telefono: pulsante ☰ nell'intestazione per aprire le voci della sezione
@@ -31,5 +31,6 @@ function renderPanel(){const P=document.getElementById('panel'),sec=secOf(libTab
   if(sec==='g'){goalPanel(P);return}
   if(sec==='tm'){tmPanel(P);return}
   if(sec==='ct'){ctPanel(P);return}
+  if(sec==='h'){helpPanel(P);return}
   if(sec==='s'){P.append(el('h4',null,'Impostazioni'),pItem('Tema',null,libTab==='s',()=>goSec('s')));return}
   exPanel(P)}

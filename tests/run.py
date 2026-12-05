@@ -18,6 +18,7 @@ def page(b,drive=None,touch=False):
     c=b.new_context(viewport={'width':1280,'height':800},has_touch=touch)
     if drive:c.route('**/*googleapis.com/**',lambda r,q:drive.handle(r,q))
     c.route('**/accounts.google.com/**',lambda r,q:r.abort())
+    c.add_init_script("if(localStorage.getItem('orbita-suggerimenti')===null)localStorage.setItem('orbita-suggerimenti','false')")
     pg=c.new_page();pg.errs=[];pg.on('pageerror',lambda e:pg.errs.append(str(e)))
     if drive:pg.add_init_script("if(!localStorage.getItem('orbita-accesso')){localStorage.setItem('orbita-token',JSON.stringify({tok:'x',exp:Date.now()+3e6}));localStorage.setItem('orbita-accesso','1');localStorage.setItem('orbita-sync',JSON.stringify({owner:'test@x.it'}))}")
     pg.goto(URL);pg.wait_for_timeout(300)
@@ -420,9 +421,35 @@ def t_schemi(b):
     check('schema: converti come solo testo',not E(pg,"hasFig("+it+")"))
     check('schemi: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_guida(b):
+    c,pg=page(b);E(pg,SEED)
+    E(pg,"goSec('h')");pg.wait_for_timeout(300)
+    check('guida: capitoli',pg.locator('.hp-chb').count()==E(pg,"HELP_CH.length"))
+    pg.locator('.hp-chb',has_text='Explorer e file').click();pg.wait_for_timeout(300)
+    check('guida: capitolo con argomenti',pg.locator('.hp-c').count()>=3 and pg.locator('.hp-c.open').count()>=1)
+    pg.fill('.hp-q','schema');pg.wait_for_timeout(200)
+    check('guida: ricerca',pg.locator('.hp-c').count()>=1 and 'chema' in pg.locator('.hp-out').inner_text())
+    miss=[]
+    for sec in ['a','in','p','g','tm','ct','x','s']:
+        E(pg,"goSec('%s')"%sec);pg.wait_for_timeout(200);pg.click('#hHelp');pg.wait_for_timeout(250)
+        if pg.locator('.hp-pn .hp-c').count()<1:miss.append(sec)
+        pg.click('.hp-pn [aria-label="Chiudi aiuto"]');pg.wait_for_timeout(250)
+    E(pg,"goSec('p:'+projects[0].id)");pg.wait_for_timeout(200);pg.click('#hHelp');pg.wait_for_timeout(250)
+    if pg.locator('.hp-pn .hp-c').count()<1:miss.append('pr')
+    pg.locator('.hp-pn .hp-more').first.click();pg.wait_for_timeout(400)
+    check('guida: “?” in ogni sezione',not miss,miss)
+    check('guida: Apri nella Guida porta all’argomento',E(pg,"libTab").startswith('h:') and pg.locator('.hp-pn').count()==0)
+    E(pg,"bk=books[0];setView('pages')");pg.wait_for_timeout(300);pg.click('#navHelp');pg.wait_for_timeout(250)
+    check('guida: “?” nell’agenda',pg.locator('.hp-pn .hp-c').count()>=3)
+    pg.keyboard.press('Escape');pg.wait_for_timeout(200);E(pg,"helpPanelClose();setView('lib');lsSet('orbita-suggerimenti',true);goSec('g')");pg.wait_for_timeout(1200)
+    check('suggerimento alla prima visita',pg.locator('.hp-tip').count()==1)
+    pg.click('.hp-tip >> text=Ho capito');pg.wait_for_timeout(300);E(pg,"goSec('a');goSec('g')");pg.wait_for_timeout(1200)
+    check('suggerimento non ricompare',pg.locator('.hp-tip').count()==0)
+    check('guida: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi)
+    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida)
     for t in [x for x in ALL if not os.environ.get('ONLY') or x.__name__ in os.environ['ONLY'].split(',')]:
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))
