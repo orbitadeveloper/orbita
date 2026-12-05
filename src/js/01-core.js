@@ -24,11 +24,11 @@ const fmtDate=(iso,o)=>{const[y,m,d]=iso.split('-').map(Number);return new Date(
 function newBook(){const n=books.length;return{id:'b'+Date.now().toString(36)+n,title:'Agenda '+(n+1),color:COVERS[n%COVERS.length],paper:0,pages:[],fp:0,created:today()}}
 function page(i){while(bk.pages.length<=i)bk.pages.push({strokes:[],date:null});return bk.pages[i]}
 function written(b){return b.pages.filter(p=>p.strokes.length)}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.books&&d.books.length){books=d.books;projects=d.projects||[];folders=d.folders||[];goals=d.goals||[];contacts=d.contacts||[];invoices=d.invoices||[];biz=d.biz||{};voice=d.voice||[];trash=d.trash||[];bk=books.find(b=>b.id===d.open)||null;view=bk?(d.view==='pages'?'pages':'cover'):'lib'}}catch(e){}
+function load(d){try{if(d&&d.books&&(d.books.length||d.order)){books=d.books;projects=d.projects||[];folders=d.folders||[];goals=d.goals||[];contacts=d.contacts||[];invoices=d.invoices||[];biz=d.biz||{};voice=d.voice||[];trash=d.trash||[];bk=books.find(b=>b.id===d.open)||null;view=bk?(d.view==='pages'?'pages':'cover'):'lib'}}catch(e){}
   if(!books.length)books=[newBook()];
-  for(const b of books)for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
+  for(const b of bookPool())for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
   if(bk)fp=bk.fp||0}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,voice,trash,open:bk&&bk.id,view}))}catch(e){}schedThumbs();markData();histRecord()}
+function save(){stSoon();schedThumbs();histRecord()}
 function snap(){undoStack.push(JSON.stringify(bk.pages));if(undoStack.length>60)undoStack.shift();redoStack=[];updUndo()}
 function updUndo(){document.getElementById('undo').disabled=!undoStack.length;document.getElementById('redo').disabled=!redoStack.length}
 

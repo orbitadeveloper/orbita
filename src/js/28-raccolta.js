@@ -2,7 +2,7 @@
 var inFilter=lsGet('orbita-raccolta-filtro',''),inType=lsGet('orbita-raccolta-tipo','attivita'),inRecent=lsGet('orbita-raccolta-recenti',[]),inCache={k:null,n:0};
 function inboxItems(){const keep=bk,kd=[PW,PH],out=[];for(const b of books.filter(b=>!b.archived)){bk=b;pageDims();b.pages.forEach((p,i)=>{if(!p.strokes.length)return;
   for(const x of detectBlocks(i))if(!x.asg&&!x.ign)out.push({b,i,ids:x.ids,ss:p.strokes.filter(s=>x.ids.includes(s.id)),date:p.date})})}bk=keep;PW=kd[0];PH=kd[1];if(keep)pageDims();return out}
-function inboxCount(){if(inCache.k!==lastBody){inCache={k:lastBody,n:inboxItems().length}}return inCache.n+voice.length}
+function inboxCount(){if(inCache.k!==ST.ver){inCache={k:ST.ver,n:inboxItems().length}}return inCache.n+voice.length}
 function updInboxBadge(){const b=document.querySelector('.rail-b[data-sec=in]');if(!b)return;let n=b.querySelector('.rail-n');const c=inboxCount();if(!c){if(n)n.remove();return}if(!n){n=el('span','rail-n');b.append(n)}if(n.textContent!==String(c)){n.textContent=c>99?'99+':c;if(animOn())n.animate([{transform:'scale(1.5)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.9,.3,1.4)'})}}
 function inClip(ss){const bb=sbox(ss.flatMap(s=>s.pts)),pad=12;return{w:bb.x1-bb.x0+pad*2,h:bb.y1-bb.y0+pad*2,strokes:JSON.parse(JSON.stringify(ss)).map(s=>shiftS(s,pad-bb.x0,pad-bb.y0))}}
 function inPanel(P){P.append(el('h4',null,'Raccolta'));const all=inboxItems();P.append(pItem('Tutto da smistare',(all.length+voice.length)||null,!inFilter,()=>{inFilter='';lsSet('orbita-raccolta-filtro','');secAnim=true;renderLib()}));

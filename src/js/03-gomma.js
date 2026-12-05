@@ -78,7 +78,7 @@ function end(e){
     if(poly.length>4){sel=page(pg).strokes.filter(s=>{const n=s.pts.filter(p=>inPoly(p[0],p[1],poly)).length;return n>s.pts.length*.6}).map(s=>s.id);selPg=pg}redraw();return}
   snap();const s=snapped||cur;
   if(s.t==='shape'){if(Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1])<4){cur=null;snapped=null;undoStack.pop();updUndo();drawLive();return}s.pts=shapePts(s)}
-  const P=page(s.pg);delete s.pid;delete s.hold;delete s.pg;if(!P.date)P.date=today();P.strokes.push(s);
+  const P=page(s.pg);delete s.pid;delete s.hold;delete s.pg;if(!P.date)P.date=today();compactStroke(s);P.strokes.push(s);
   cur=null;snapped=null;redraw();save()}
 stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
 stage.addEventListener('wheel',e=>{e.preventDefault();if(view!=='pages')return;

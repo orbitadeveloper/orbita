@@ -335,9 +335,31 @@ def t_file_obiettivi(b):
     check('promemoria: valore salvato e prossima data',E(pg,"goals[0].metric.cur")==4 and E(pg,"goals[0].rem.next>today()") and E(pg,"goals[0].metric.hist.length")==1)
     check('file e promemoria: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_archivio(b):
+    # vecchio salvataggio in localStorage: passa nell'archivio interno con copia di sicurezza
+    c=b.new_context(viewport={'width':1280,'height':800});pg=c.new_page();pg.errs=[];pg.on('pageerror',lambda e:pg.errs.append(str(e)))
+    old='{"books":[{"id":"bold","title":"Vecchia","color":"#333","paper":0,"fp":0,"pages":[{"strokes":[{"id":1,"pts":[[1.234567,2.345678,0.512345],[1.234567,2.345678,0.5],[5.55,6.66,0.7]]}],"date":"2026-01-01"}]}],"projects":[{"id":"pold","name":"Progetto vecchio","items":[]}],"folders":[],"trash":[]}'
+    c.add_init_script("if(!sessionStorage.getItem('fatto')){sessionStorage.setItem('fatto','1');localStorage.setItem('orbita-agende-v1',%r)}"%old)
+    pg.goto(URL);pg.wait_for_timeout(600)
+    check('archivio: dati migrati',E(pg,"books[0].title+'|'+projects[0].name")=='Vecchia|Progetto vecchio')
+    check('archivio: tratti alleggeriti',E(pg,"JSON.stringify(books[0].pages[0].strokes[0].pts)")=='[[1.2,2.3,0.51],[5.6,6.7,0.7]]',E(pg,"JSON.stringify(books[0].pages[0].strokes[0].pts)"))
+    check('archivio: vecchio spazio liberato e copia conservata',E(pg,"localStorage.getItem(KEY)")is None and pg.evaluate("E(`idbTx(s=>s.get('backup:localStorage')).then(r=>!!r.result)`)"))
+    pg.reload();pg.wait_for_timeout(500)
+    check('archivio: dopo il riavvio i dati restano',E(pg,"projects[0].name")=='Progetto vecchio')
+    # molte pagine: salvataggio veloce
+    E(pg,"""(()=>{const b=books[0];for(let i=0;i<200;i++){const st=[];for(let k=0;k<120;k++){const pts=[];for(let j=0;j<40;j++)pts.push([r1(Math.random()*800),r1(Math.random()*1100),.5]);st.push({id:++uid,pts,c:'#000',w:2})}b.pages[i]={strokes:st,date:'2026-02-01'}}save();stDetect()})()""")
+    pg.wait_for_timeout(1500)
+    ms=E(pg,"(()=>{const t=performance.now();for(let i=0;i<20;i++){projects[0].name='P'+i;save()}return (performance.now()-t)/20})()")
+    check('archivio: salvataggio rapido con 200 pagine',ms<15,'%.1f ms'%ms)
+    ms=E(pg,"(()=>{const t=performance.now();projects[0].name='Q';save();stDetect();return performance.now()-t})()")
+    check('archivio: controllo modifiche rapido',ms<400,'%.1f ms'%ms)
+    pg.wait_for_timeout(800);pg.reload();pg.wait_for_timeout(1500)
+    check('archivio: 200 pagine ricaricate',E(pg,"books[0].pages.length")==200 and E(pg,"projects[0].name")=='Q')
+    check('archivio: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi)
+    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio)
     for t in [x for x in ALL if not os.environ.get('ONLY') or x.__name__ in os.environ['ONLY'].split(',')]:
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))

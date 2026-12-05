@@ -2,9 +2,11 @@
 var IDX_NAME='Orbita indice.json';
 const stamp=()=>new Date().toLocaleString('it-IT').replace(/[/:]/g,'-');
 function hsh(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+':'+s.length}
-function dataStr(){return JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,voice,trash})}
-function markData(){const body=dataStr();if(lastBody===null){lastBody=body;return}if(body===lastBody)return;
-  lastBody=body;SY.dirty=true;SY.updatedAt=Date.now();saveSY();setSync(tok?'pending':(logged()&&gisState==='ok'?'reauth':'local'));clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
+function markData(){SY.dirty=true;SY.updatedAt=Date.now();saveSY();setSync(tok?'pending':(logged()&&gisState==='ok'?'reauth':'local'));clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
+// impronta per unità, ricalcolata solo se l'agenda è cambiata
+var HC={};
+function uHash(k,o){if(k==='index')return hsh(JSON.stringify(o));const id=k.slice(2),v=ST.rev[id]||0,c=HC[k];
+  if(c&&c.v===v&&c.x===o._trash)return c.h;const h=hsh(JSON.stringify(o));HC[k]={v,x:o._trash,h};return h}
 function units(){const u={index:{app:'Orbita',v:2,owner:SY.owner,order:books.map(b=>b.id),projects,folders,goals,contacts,invoices,biz,voice,trash:trash.map(t=>t.kind==='book'?Object.assign({},t,{data:null,bid:t.data.id}):t)}};
   for(const b of books)u['b:'+b.id]=b;for(const t of trash)if(t.kind==='book')u['b:'+t.data.id]=Object.assign({},t.data,{_trash:t.tid});return u}
 const stripU=o=>{const c=Object.assign({},o);delete c.updatedAt;return c};
@@ -31,8 +33,7 @@ async function migrate(){const rem=await listRemote();
       SY.dirty=true}}
   SY.v2=true;SY.fileId=null;SY.remoteMod=null;saveSY()}
 function applyAll(o){books=Array.isArray(o.books)&&o.books.length?o.books:[newBook()];projects=o.projects||[];folders=o.folders||[];goals=o.goals||[];contacts=o.contacts||[];invoices=o.invoices||[];biz=o.biz||{};voice=o.voice||[];trash=o.trash||[];afterRemote()}
-function afterRemote(){setTimeout(histReset,0);if(!books.length)books=[newBook()];bk=bk&&books.find(b=>b.id===bk.id)||null;lastBody=dataStr();
-  try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,voice,trash,open:bk&&bk.id,view}))}catch(_){}
+function afterRemote(){setTimeout(histReset,0);if(!books.length)books=[newBook()];bk=bk&&books.find(b=>b.id===bk.id)||null;ST.ver++;stDetect(true);
   for(const b of books.concat(trash.filter(t=>t.kind==='book').map(t=>t.data)))for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
   if((view==='pages'||view==='cover')&&!bk)setView('lib');else if(view==='lib')renderLib();else if(view==='pages'){layout();redraw();updNav();renderSide()}else if(view==='cover')renderCover()}
 function mergeRemote(dl,applied,gone,isDirty,keepLocalNew){const pool={};for(const b of books)pool[b.id]=b;for(const t of trash)if(t.kind==='book')pool[t.data.id]=t.data;
@@ -47,9 +48,9 @@ function mergeRemote(dl,applied,gone,isDirty,keepLocalNew){const pool={};for(con
 async function pushUnit(k,obj){const ix=k==='index',name=ix?IDX_NAME:((obj.title||'Agenda').replace(/[\\/]/g,'-')+(obj._trash?' (nel cestino)':'')+'.json');
   const meta={name};if(!SY.ids[k])meta.appProperties={orbita:k};
   const r=await putJson(SY.ids[k],meta,ix?Object.assign({},obj,{updatedAt:SY.updatedAt||Date.now()}):obj,ix?SY.folderId:SY.agId);
-  SY.ids[k]=r.id;SY.mods[k]=r.modifiedTime;SY.sent[k]=hsh(JSON.stringify(obj));saveSY()}
-async function syncUnits(){const rem=await listRemote(),prev=Object.assign({},SY.mods),first=!Object.keys(prev).length;let loc=units();
-  const isDirty=k=>!!loc[k]&&hsh(JSON.stringify(loc[k]))!==SY.sent[k];const dl={},conf=new Set();
+  SY.ids[k]=r.id;SY.mods[k]=r.modifiedTime;SY.sent[k]=uHash(k,obj);saveSY()}
+async function syncUnits(){const rem=await listRemote(),prev=Object.assign({},SY.mods),first=!Object.keys(prev).length;stFlush();let loc=units();
+  const isDirty=k=>!!loc[k]&&uHash(k,loc[k])!==SY.sent[k];const dl={},conf=new Set();
   for(const[k,r]of Object.entries(rem)){SY.ids[k]=r.id;if(prev[k]!==r.mod)dl[k]=await getJson(r.id)}
   const firstConf=first&&SY.dirty&&Object.keys(dl).length>0;
   if(firstConf){await createJson('Orbita su Drive prima dell’unione ('+stamp()+').json',dl,SY.cpId);for(const k in dl)conf.add(k)}

@@ -882,6 +882,54 @@ html[data-theme=hud] .vc{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur
 
 <script>
 {
+// archivio sul dispositivo: IndexedDB, un record per agenda e uno per tutto il resto; si scrive solo ciò che cambia
+var ST={db:null,dirty:new Set(),sig:{},meta:'',ov:'',rev:{},t:0,ver:0,chain:Promise.resolve(),mode:'idb',migrated:false};
+function idbOpen(){return new Promise((ok,ko)=>{try{if(!window.indexedDB)return ko(new Error('idb'));const r=indexedDB.open('orbita',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}})}
+function idbTx(fn,mode){return new Promise((ok,ko)=>{const tx=ST.db.transaction('kv',mode||'readonly'),res=fn(tx.objectStore('kv'));tx.oncomplete=()=>ok(res);tx.onerror=tx.onabort=()=>ko(tx.error)})}
+// tratti più leggeri: coordinate a 1 decimale, pressione a 2, niente punti doppi
+const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;
+function compactStroke(s){if(!s||!Array.isArray(s.pts)||s._c)return false;const o=[];let l=null;
+  for(const p of s.pts){const q=p.length>2?[r1(p[0]),r1(p[1]),r2(p[2])]:[r1(p[0]),r1(p[1])];if(l&&q[0]===l[0]&&q[1]===l[1])continue;o.push(q);l=q}
+  if(!o.length&&s.pts.length)o.push(s.pts[0]);const ch=o.length!==s.pts.length||o.some((q,i)=>q[0]!==s.pts[i][0]||q[1]!==s.pts[i][1]);s.pts=o;return ch}
+function compactAll(){let n=0;for(const b of bookPool())for(const p of b.pages)for(const s of p.strokes)if(compactStroke(s))n++;return n}
+const bookSig=b=>JSON.stringify(b,(k,v)=>k==='strokes'&&Array.isArray(v)?v.length+':'+(v.length?v[v.length-1].id:''):v);
+function metaObj(){return{order:books.map(b=>b.id),projects,folders,goals,contacts,invoices,biz,voice,trash:trash.map(t=>t.kind==='book'?Object.assign({},t,{data:null,bid:t.data.id}):t)}}
+function lsWrite(){try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,voice,trash,open:bk&&bk.id,view}));return true}catch(_){return false}}
+// confronta lo stato con l'ultimo salvato; scrive le agende cambiate e l'indice. silent: non segna da sincronizzare
+function stDetect(silent,jr){clearTimeout(ST.t);ST.t=0;const pool=bookPool(),ids=new Set(),put=[];let ch=false;
+  for(const b of pool){ids.add(b.id);const g=bookSig(b);if(ST.dirty.has(b.id)||g!==ST.sig[b.id]){ST.sig[b.id]=g;ST.rev[b.id]=(ST.rev[b.id]||0)+1;put.push(b);ch=true}}
+  const del=Object.keys(ST.sig).filter(id=>!ids.has(id));for(const id of del){delete ST.sig[id];ch=true}ST.dirty.clear();
+  const m=metaObj(),ms=JSON.stringify(m),ov=(bk&&bk.id||'')+'|'+view;if(ms!==ST.meta){ST.meta=ms;ch=true}
+  if(ch||ov!==ST.ov){ST.ov=ov;stWrite(put,del,Object.assign(m,{open:bk&&bk.id,view}),jr)}
+  if(ch&&!silent)markData();return ch}
+const JKEY='orbita-diario';
+function stWrite(put,del,meta,jr){if(ST.mode!=='idb'){lsWrite();return}
+  // in chiusura: copia sincrona delle modifiche, nel caso la scrittura nell'archivio venga interrotta
+  if(jr)try{localStorage.setItem(JKEY,JSON.stringify({meta,put,del}))}catch(_){try{localStorage.setItem(JKEY,JSON.stringify({meta,put:[],del}))}catch(_){}}
+  // la transazione parte subito (IndexedDB le esegue in ordine): così regge anche a una chiusura immediata
+  let p;try{p=idbTx(s=>{for(const b of put)s.put(b,'book:'+b.id);for(const id of del)s.delete('book:'+id);s.put(meta,'meta')},'readwrite')}catch(e){p=Promise.reject(e)}
+  if(jr)p=p.then(()=>{try{localStorage.removeItem(JKEY)}catch(_){}});
+  ST.chain=Promise.all([ST.chain,p.catch(e=>{console.warn('archivio',e);lsWrite()})])}
+function stSoon(){if(bk)ST.dirty.add(bk.id);ST.ver++;clearTimeout(ST.t);ST.t=setTimeout(stDetect,500)}
+function stFlush(){if(ST.t||ST.dirty.size)stDetect(false,true)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stFlush()});
+window.addEventListener('pagehide',stFlush);
+// avvio: legge l'archivio; la prima volta sposta i dati dal vecchio salvataggio, tenendone una copia di sicurezza
+async function stLoad(){let d=null,raw=null,kv={};try{raw=localStorage.getItem(KEY)}catch(_){}
+  try{ST.db=await idbOpen();let J=null;try{J=JSON.parse(localStorage.getItem(JKEY)||'null')}catch(_){}
+    if(J&&J.meta)await idbTx(s=>{for(const b of J.put||[])s.put(b,'book:'+b.id);for(const id of J.del||[])s.delete('book:'+id);s.put(J.meta,'meta')},'readwrite');
+    try{localStorage.removeItem(JKEY)}catch(_){}
+    const r=await idbTx(s=>({k:s.getAllKeys(),v:s.getAll()}));r.k.result.forEach((k,i)=>kv[k]=r.v.result[i]);
+    if(kv.meta){const m=kv.meta;d=Object.assign({},m,{books:(m.order||[]).map(id=>kv['book:'+id]).filter(Boolean),
+      trash:(m.trash||[]).map(t=>{if(t.kind!=='book')return t;const c=Object.assign({},t,{data:kv['book:'+t.bid]||null});delete c.bid;return c}).filter(t=>t.kind!=='book'||t.data)})}
+    else if(raw){d=JSON.parse(raw);ST.migrated=true;await idbTx(s=>{s.put(raw,'backup:localStorage');s.put(Date.now(),'backup:quando')},'readwrite')}}
+  catch(e){console.warn('archivio non disponibile',e);ST.mode='ls';ST.db=null;try{d=JSON.parse(raw||'null')}catch(_){}}
+  load(d);const nc=compactAll();
+  if(ST.migrated||nc){for(const b of bookPool())ST.dirty.add(b.id);stDetect(true);await ST.chain;
+    if(ST.migrated&&ST.mode==='idb'){try{const r=await idbTx(s=>s.get('meta'));if(r.result)localStorage.removeItem(KEY)}catch(_){}}}
+  else{for(const b of bookPool())if(kv['book:'+b.id]||ST.mode!=='idb')ST.sig[b.id]=bookSig(b);ST.meta=JSON.stringify(metaObj());ST.ov=(bk&&bk.id||'')+'|'+view;
+    if(ST.mode==='idb'&&(!kv.meta||bookPool().some(b=>!ST.sig[b.id])))stDetect(true)}}
 const COLORS=['#14161D','#2F5BEA','#D93A2B','#1E8A4C','#7B5CE0'];
 const SIZES=[{n:'Fine',w:1.6},{n:'Media',w:2.8},{n:'Spessa',w:4.6}];
 const SHAPES={line:'Linea',arrow:'Freccia',rect:'Rett.',ellipse:'Ellisse'};
@@ -908,11 +956,11 @@ const fmtDate=(iso,o)=>{const[y,m,d]=iso.split('-').map(Number);return new Date(
 function newBook(){const n=books.length;return{id:'b'+Date.now().toString(36)+n,title:'Agenda '+(n+1),color:COVERS[n%COVERS.length],paper:0,pages:[],fp:0,created:today()}}
 function page(i){while(bk.pages.length<=i)bk.pages.push({strokes:[],date:null});return bk.pages[i]}
 function written(b){return b.pages.filter(p=>p.strokes.length)}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.books&&d.books.length){books=d.books;projects=d.projects||[];folders=d.folders||[];goals=d.goals||[];contacts=d.contacts||[];invoices=d.invoices||[];biz=d.biz||{};voice=d.voice||[];trash=d.trash||[];bk=books.find(b=>b.id===d.open)||null;view=bk?(d.view==='pages'?'pages':'cover'):'lib'}}catch(e){}
+function load(d){try{if(d&&d.books&&(d.books.length||d.order)){books=d.books;projects=d.projects||[];folders=d.folders||[];goals=d.goals||[];contacts=d.contacts||[];invoices=d.invoices||[];biz=d.biz||{};voice=d.voice||[];trash=d.trash||[];bk=books.find(b=>b.id===d.open)||null;view=bk?(d.view==='pages'?'pages':'cover'):'lib'}}catch(e){}
   if(!books.length)books=[newBook()];
-  for(const b of books)for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
+  for(const b of bookPool())for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
   if(bk)fp=bk.fp||0}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,voice,trash,open:bk&&bk.id,view}))}catch(e){}schedThumbs();markData();histRecord()}
+function save(){stSoon();schedThumbs();histRecord()}
 function snap(){undoStack.push(JSON.stringify(bk.pages));if(undoStack.length>60)undoStack.shift();redoStack=[];updUndo()}
 function updUndo(){document.getElementById('undo').disabled=!undoStack.length;document.getElementById('redo').disabled=!redoStack.length}
 
@@ -1091,7 +1139,7 @@ function end(e){
     if(poly.length>4){sel=page(pg).strokes.filter(s=>{const n=s.pts.filter(p=>inPoly(p[0],p[1],poly)).length;return n>s.pts.length*.6}).map(s=>s.id);selPg=pg}redraw();return}
   snap();const s=snapped||cur;
   if(s.t==='shape'){if(Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1])<4){cur=null;snapped=null;undoStack.pop();updUndo();drawLive();return}s.pts=shapePts(s)}
-  const P=page(s.pg);delete s.pid;delete s.hold;delete s.pg;if(!P.date)P.date=today();P.strokes.push(s);
+  const P=page(s.pg);delete s.pid;delete s.hold;delete s.pg;if(!P.date)P.date=today();compactStroke(s);P.strokes.push(s);
   cur=null;snapped=null;redraw();save()}
 stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
 stage.addEventListener('wheel',e=>{e.preventDefault();if(view!=='pages')return;
@@ -2003,8 +2051,8 @@ async function onToken(r){if(!r||r.error||!r.access_token){setSync(logged()?'rea
   tok=r.access_token;tokExp=Date.now()+((r.expires_in||3600)-60)*1000;lsSet(TKEY,{tok,exp:tokExp});
   try{const u=await (await gfetch('https://www.googleapis.com/oauth2/v3/userinfo')).json();
     const p={name:u.given_name||u.name||u.email,email:u.email};
-    if(SY.owner&&SY.owner!==p.email){books=[newBook()];projects=[];folders=[];trash=[];bk=null;lastBody=dataStr();Object.assign(SY,{folderId:null,agId:null,cpId:null,ids:{},mods:{},sent:{},v2:false,copyDay:null,fileId:null,remoteMod:null,dirty:false,updatedAt:0})}
-    SY.owner=p.email;saveSY();profile=p;lsSet(PKEY,p)}catch(_){}
+    if(SY.owner&&SY.owner!==p.email){books=[newBook()];projects=[];folders=[];trash=[];bk=null;Object.assign(SY,{folderId:null,agId:null,cpId:null,ids:{},mods:{},sent:{},v2:false,copyDay:null,fileId:null,remoteMod:null,dirty:false,updatedAt:0})}
+    SY.owner=p.email;saveSY();stDetect(true);profile=p;lsSet(PKEY,p)}catch(_){}
   lsSet(LKEY,1);updAccount();if(view==='login'){bk=null;setView('lib')}syncNow()}
 async function gfetch(url,opt){opt=opt||{};if(!tok||Date.now()>tokExp){tok=null;setSync('reauth');throw new Error('token')}
   opt.headers=Object.assign({Authorization:'Bearer '+tok},opt.headers||{});const r=await fetch(url,opt);
@@ -2014,9 +2062,11 @@ const qs=o=>Object.entries(o).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&'
 var IDX_NAME='Orbita indice.json';
 const stamp=()=>new Date().toLocaleString('it-IT').replace(/[/:]/g,'-');
 function hsh(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+':'+s.length}
-function dataStr(){return JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,voice,trash})}
-function markData(){const body=dataStr();if(lastBody===null){lastBody=body;return}if(body===lastBody)return;
-  lastBody=body;SY.dirty=true;SY.updatedAt=Date.now();saveSY();setSync(tok?'pending':(logged()&&gisState==='ok'?'reauth':'local'));clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
+function markData(){SY.dirty=true;SY.updatedAt=Date.now();saveSY();setSync(tok?'pending':(logged()&&gisState==='ok'?'reauth':'local'));clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
+// impronta per unità, ricalcolata solo se l'agenda è cambiata
+var HC={};
+function uHash(k,o){if(k==='index')return hsh(JSON.stringify(o));const id=k.slice(2),v=ST.rev[id]||0,c=HC[k];
+  if(c&&c.v===v&&c.x===o._trash)return c.h;const h=hsh(JSON.stringify(o));HC[k]={v,x:o._trash,h};return h}
 function units(){const u={index:{app:'Orbita',v:2,owner:SY.owner,order:books.map(b=>b.id),projects,folders,goals,contacts,invoices,biz,voice,trash:trash.map(t=>t.kind==='book'?Object.assign({},t,{data:null,bid:t.data.id}):t)}};
   for(const b of books)u['b:'+b.id]=b;for(const t of trash)if(t.kind==='book')u['b:'+t.data.id]=Object.assign({},t.data,{_trash:t.tid});return u}
 const stripU=o=>{const c=Object.assign({},o);delete c.updatedAt;return c};
@@ -2043,8 +2093,7 @@ async function migrate(){const rem=await listRemote();
       SY.dirty=true}}
   SY.v2=true;SY.fileId=null;SY.remoteMod=null;saveSY()}
 function applyAll(o){books=Array.isArray(o.books)&&o.books.length?o.books:[newBook()];projects=o.projects||[];folders=o.folders||[];goals=o.goals||[];contacts=o.contacts||[];invoices=o.invoices||[];biz=o.biz||{};voice=o.voice||[];trash=o.trash||[];afterRemote()}
-function afterRemote(){setTimeout(histReset,0);if(!books.length)books=[newBook()];bk=bk&&books.find(b=>b.id===bk.id)||null;lastBody=dataStr();
-  try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,voice,trash,open:bk&&bk.id,view}))}catch(_){}
+function afterRemote(){setTimeout(histReset,0);if(!books.length)books=[newBook()];bk=bk&&books.find(b=>b.id===bk.id)||null;ST.ver++;stDetect(true);
   for(const b of books.concat(trash.filter(t=>t.kind==='book').map(t=>t.data)))for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
   if((view==='pages'||view==='cover')&&!bk)setView('lib');else if(view==='lib')renderLib();else if(view==='pages'){layout();redraw();updNav();renderSide()}else if(view==='cover')renderCover()}
 function mergeRemote(dl,applied,gone,isDirty,keepLocalNew){const pool={};for(const b of books)pool[b.id]=b;for(const t of trash)if(t.kind==='book')pool[t.data.id]=t.data;
@@ -2059,9 +2108,9 @@ function mergeRemote(dl,applied,gone,isDirty,keepLocalNew){const pool={};for(con
 async function pushUnit(k,obj){const ix=k==='index',name=ix?IDX_NAME:((obj.title||'Agenda').replace(/[\\/]/g,'-')+(obj._trash?' (nel cestino)':'')+'.json');
   const meta={name};if(!SY.ids[k])meta.appProperties={orbita:k};
   const r=await putJson(SY.ids[k],meta,ix?Object.assign({},obj,{updatedAt:SY.updatedAt||Date.now()}):obj,ix?SY.folderId:SY.agId);
-  SY.ids[k]=r.id;SY.mods[k]=r.modifiedTime;SY.sent[k]=hsh(JSON.stringify(obj));saveSY()}
-async function syncUnits(){const rem=await listRemote(),prev=Object.assign({},SY.mods),first=!Object.keys(prev).length;let loc=units();
-  const isDirty=k=>!!loc[k]&&hsh(JSON.stringify(loc[k]))!==SY.sent[k];const dl={},conf=new Set();
+  SY.ids[k]=r.id;SY.mods[k]=r.modifiedTime;SY.sent[k]=uHash(k,obj);saveSY()}
+async function syncUnits(){const rem=await listRemote(),prev=Object.assign({},SY.mods),first=!Object.keys(prev).length;stFlush();let loc=units();
+  const isDirty=k=>!!loc[k]&&uHash(k,loc[k])!==SY.sent[k];const dl={},conf=new Set();
   for(const[k,r]of Object.entries(rem)){SY.ids[k]=r.id;if(prev[k]!==r.mod)dl[k]=await getJson(r.id)}
   const firstConf=first&&SY.dirty&&Object.keys(dl).length>0;
   if(firstConf){await createJson('Orbita su Drive prima dell’unione ('+stamp()+').json',dl,SY.cpId);for(const k in dl)conf.add(k)}
@@ -2102,7 +2151,7 @@ function themePrev(t){const p=el('div','thp');p.style.background=t.c[0];p.style.
   const col=el('div'),h=el('b');h.style.background=t.c[3];h.style.width='55%';h.style.opacity='.85';const box=el('span');box.style.background=t.c[1];box.style.border='1px solid '+t.c[4];
   [40,70,30,90,55].forEach((v,i)=>{const e=el('em');e.style.height=v+'%';e.style.background=i===3?t.c[2]:(t.k||t.c[2]);if(i!==3)e.style.opacity='.75';box.append(e)});col.append(h,box);p.append(r,col);return p}
 function renderSettings(body){const cur=lsGet('orbita-tema','orbita');
-  body.append(el('h3','year first','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 05/12/2026 12:49'),el('span','grow'));
+  body.append(el('h3','year first','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 05/12/2026 13:06'),el('span','grow'));
   const up=el('button','b sm','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};ap.append(up);body.append(ap);
 body.append(el('h3','year','Tema'),el('p',null,'Le pagine delle agende restano sempre bianche, per leggere bene l’inchiostro.'));
   const g=el('div','thg');for(const t of THEMES){const c=el('button','thc'+(t.id===cur?' on':''));c.append(themePrev(t),el('strong',null,t.n),el('small',null,t.d));
@@ -2435,7 +2484,7 @@ function turnPage(d){if(per!==2||!animOn()||!base.animate)return null;const x=L.
 var inFilter=lsGet('orbita-raccolta-filtro',''),inType=lsGet('orbita-raccolta-tipo','attivita'),inRecent=lsGet('orbita-raccolta-recenti',[]),inCache={k:null,n:0};
 function inboxItems(){const keep=bk,kd=[PW,PH],out=[];for(const b of books.filter(b=>!b.archived)){bk=b;pageDims();b.pages.forEach((p,i)=>{if(!p.strokes.length)return;
   for(const x of detectBlocks(i))if(!x.asg&&!x.ign)out.push({b,i,ids:x.ids,ss:p.strokes.filter(s=>x.ids.includes(s.id)),date:p.date})})}bk=keep;PW=kd[0];PH=kd[1];if(keep)pageDims();return out}
-function inboxCount(){if(inCache.k!==lastBody){inCache={k:lastBody,n:inboxItems().length}}return inCache.n+voice.length}
+function inboxCount(){if(inCache.k!==ST.ver){inCache={k:ST.ver,n:inboxItems().length}}return inCache.n+voice.length}
 function updInboxBadge(){const b=document.querySelector('.rail-b[data-sec=in]');if(!b)return;let n=b.querySelector('.rail-n');const c=inboxCount();if(!c){if(n)n.remove();return}if(!n){n=el('span','rail-n');b.append(n)}if(n.textContent!==String(c)){n.textContent=c>99?'99+':c;if(animOn())n.animate([{transform:'scale(1.5)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.9,.3,1.4)'})}}
 function inClip(ss){const bb=sbox(ss.flatMap(s=>s.pts)),pad=12;return{w:bb.x1-bb.x0+pad*2,h:bb.y1-bb.y0+pad*2,strokes:JSON.parse(JSON.stringify(ss)).map(s=>shiftS(s,pad-bb.x0,pad-bb.y0))}}
 function inPanel(P){P.append(el('h4',null,'Raccolta'));const all=inboxItems();P.append(pItem('Tutto da smistare',(all.length+voice.length)||null,!inFilter,()=>{inFilter='';lsSet('orbita-raccolta-filtro','');secAnim=true;renderLib()}));
@@ -2789,10 +2838,10 @@ document.addEventListener('click',()=>{document.getElementById('acctMenu').hidde
 document.getElementById('logout').onclick=async()=>{if(SY.dirty&&tok){try{await syncNow()}catch(_){}}
   try{if(tok&&window.google&&google.accounts)google.accounts.oauth2.revoke(tok,()=>{})}catch(_){}
   tok=null;lsSet(TKEY,null);lsSet(LKEY,0);document.getElementById('acctMenu').hidden=true;setSync('local');bk=null;setView('login')};
-load();if(purgeTrash())try{localStorage.setItem(KEY,JSON.stringify({books,projects,folders,goals,contacts,invoices,biz,voice,trash,open:bk&&bk.id,view}))}catch(_){}lastBody=dataStr();updUndo();updAccount();
+stLoad().then(()=>{if(purgeTrash())stDetect(true);updUndo();updAccount();
 new ResizeObserver(resize).observe(stage);resize();setView(logged()?(view==='login'?'lib':view):'login');
 setSync(tok?'pending':(logged()&&gisState!=='fail'?'reauth':'local'));if(tok)syncNow();
-histReset();
+histReset();window.orbitaReady=true});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 }
