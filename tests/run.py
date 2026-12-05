@@ -376,6 +376,10 @@ def t_rilascio(b):
     up=[x for x in D_.f.values() if x['name']=='da fuori.txt']
     check('rilascio: evidenzia la destinazione',E(pg,"window._fd"))
     check('rilascio: file caricato nella cartella del progetto',len(up)==1 and E(pg,"projects[0].dfid") in up[0]['parents'] and E(pg,"fileProj[%r]"%up[0]['id'])==E(pg,"projects[0].id"),up)
+    E(pg,"exGo({root:'root'})");pg.wait_for_timeout(800)
+    E(pg,"(()=>{const t=document.querySelector('.ex-main');const dt=new DataTransfer();dt.items.add(new File(['x'],'nel drive.txt',{type:'text/plain'}));t.dispatchEvent(new DragEvent('dragover',{dataTransfer:dt,bubbles:true,cancelable:true}));t.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}))})()")
+    pg.wait_for_timeout(1200)
+    check('rilascio nell’elenco: un solo file',len([x for x in D_.f.values() if x['name']=='nel drive.txt'])==1,len([x for x in D_.f.values() if x['name']=='nel drive.txt']))
     check('rilascio: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
 with sync_playwright() as p:
