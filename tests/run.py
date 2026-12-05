@@ -382,9 +382,47 @@ def t_rilascio(b):
     check('rilascio nell’elenco: un solo file',len([x for x in D_.f.values() if x['name']=='nel drive.txt'])==1,len([x for x in D_.f.values() if x['name']=='nel drive.txt']))
     check('rilascio: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_schemi(b):
+    D_=Drive();c,pg=page(b,D_);wait_sync(pg)
+    E(pg,"recLine=async ss=>'parola';projects.push(newProject('Rossi'));save()")
+    # testo in alto, poi due riquadri collegati da una freccia, con scritte dentro
+    E(pg,"""(()=>{bk=books[0];const P=page(0);let id=900;const S=(pts,t)=>({id:++id,t:'pen',color:'#000',w:2,pts});
+      const word=(x,y)=>{const p=[];for(let i=0;i<12;i++)p.push([x+i*3,y+(i%2?12:0),.5]);return S(p)};
+      const box=(x,y,w,h)=>S([[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y+2]].flatMap((q,i,a)=>{if(!i)return[q];const r=[];const o=a[i-1];for(let k=1;k<=6;k++)r.push([o[0]+(q[0]-o[0])*k/6,o[1]+(q[1]-o[1])*k/6]);return r}).map(q=>[q[0],q[1],.5]));
+      const L=[word(40,50),word(90,50),word(140,52),box(60,150,120,60),word(80,170),S([[120,212,.5],[121,240,.5],[120,262,.5]]),box(60,265,120,60),word(80,285)];
+      P.strokes.push(...L);const ids=L.map(s=>s.id);asgCtx={pg:0,ids};asgType='attivita';asgCv='auto';assign(projects[0].id)})()""")
+    pg.wait_for_timeout(800)
+    it="projects[0].items[0]"
+    check('schema: separato dal testo',E(pg,it+".text")=='parola' and E(pg,"hasFig("+it+")") and E(pg,it+".fig.y0")>100,E(pg,"JSON.stringify(["+it+".text,"+it+".fig])"))
+    pg.wait_for_timeout(3800)
+    png=[x for x in D_.f.values() if x['name'].endswith('.png')]
+    sch=[x for x in D_.f.values() if x['name']=='Schemi']
+    check('schema: PNG nella cartella Schemi del progetto',len(png)==1 and sch and sch[0]['id'] in png[0]['parents'] and E(pg,it+".fig.png")==png[0]['id'],[x['name'] for x in D_.f.values()])
+    E(pg,"openTask(projects[0],"+it+")");pg.wait_for_timeout(400)
+    check('schema: visibile nella scheda',pg.locator('.tsheet-bg .fig-box canvas').count()==1)
+    pg.locator('.tsheet-bg .fig-cv').click();pg.wait_for_timeout(200)
+    check('schema: tutto schermo',pg.locator('.fig-full').count()==1)
+    pg.mouse.wheel(0,-300);pg.wait_for_timeout(250);pg.keyboard.press('Escape');pg.wait_for_timeout(150)
+    check('schema: Esc chiude solo lo schema',pg.locator('.fig-full').count()==0 and pg.locator('.tsheet-bg').count()==1)
+    pg.click('.tsheet-bg >> text=Modifica nell’agenda');pg.wait_for_timeout(500)
+    check('schema: apre l’agenda col pulsante di ritorno',E(pg,"view")=='pages' and pg.locator('#figBack').count()==1)
+    E(pg,"(()=>{const P=page(0);P.strokes.push({id:5000,t:'pen',color:'#000',w:2,pts:[[70,240,.5],[100,245,.5],[110,250,.5]]});save()})()");pg.wait_for_timeout(700)
+    v0=[x.get('ver',1) for x in D_.f.values() if x['name'].endswith('.png')]
+    pg.click('#figBack');pg.wait_for_timeout(4500)
+    v1=[x.get('ver',1) for x in D_.f.values() if x['name'].endswith('.png')]
+    check('schema: tornato all’attività',E(pg,"view")=='lib' and pg.locator('.tsheet-bg').count()==1)
+    check('schema: modifica dall’agenda aggiorna lo stesso PNG',len(v1)==1 and v1[0]>v0[0] and E(pg,it+".clip.strokes.some(s=>s.id===5000)"),(v0,v1))
+    # cancello l'agenda: lo schema resta dalla copia
+    E(pg,"books[0].pages[0].strokes=[];save()");pg.wait_for_timeout(300)
+    check('schema: resta anche senza i tratti dell’agenda',E(pg,"figStrokes("+it+").ss.length")>=4)
+    # converti come solo testo
+    E(pg,it+".cv='text';"+it+".text=null;queueTr("+it+")");pg.wait_for_timeout(500)
+    check('schema: converti come solo testo',not E(pg,"hasFig("+it+")"))
+    check('schemi: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio)
+    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi)
     for t in [x for x in ALL if not os.environ.get('ONLY') or x.__name__ in os.environ['ONLY'].split(',')]:
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))

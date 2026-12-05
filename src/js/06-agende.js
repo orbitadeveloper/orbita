@@ -7,7 +7,7 @@ function flip(d){
   if(fin){fin();return}
   if(animOn()&&base.animate){
     const k=[{transform:`translateX(${d*36}px)`,opacity:.15},{transform:'none',opacity:1}],o={duration:240,easing:'cubic-bezier(.2,.8,.2,1)'};base.animate(k,o);live.animate(k,o)}}
-function setView(v){const prevV=view;setTimeout(()=>viewEnter(v,prevV),0);view=v;document.body.dataset.view=v;if(v!=='lib')document.querySelectorAll('.rail-b[data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec==='a'));document.getElementById('login').hidden=v!=='login';libEl.hidden=v!=='lib';coverEl.hidden=v!=='cover';navEl.hidden=v==='lib'||v==='login';
+function setView(v){const prevV=view;setTimeout(figBackBtn,0);if(prevV==='pages'&&v!=='pages'&&bk){const fid=bk.id;setTimeout(()=>figCheckBook(fid),0)}setTimeout(()=>viewEnter(v,prevV),0);view=v;document.body.dataset.view=v;if(v!=='lib')document.querySelectorAll('.rail-b[data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec==='a'));document.getElementById('login').hidden=v!=='login';libEl.hidden=v!=='lib';coverEl.hidden=v!=='cover';navEl.hidden=v==='lib'||v==='login';
   sel=[];cur=null;if(v==='lib')renderLib();if(v==='cover')renderCover();
   if(v==='pages'){fp=bk.fp||0;resetZoom();layout();document.getElementById('paperName').textContent=PAPERS[bk.paper||0][1]}overEl.hidden=true;applyInset();redraw();updNav();save();if(v==='pages')renderSide()}
 function openBook(b){bk=b;fp=b.fp||0;undoStack=[];redoStack=[];updUndo();setView('cover')}

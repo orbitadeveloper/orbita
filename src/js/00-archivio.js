@@ -18,7 +18,7 @@ function stDetect(silent,jr){clearTimeout(ST.t);ST.t=0;const pool=bookPool(),ids
   const del=Object.keys(ST.sig).filter(id=>!ids.has(id));for(const id of del){delete ST.sig[id];ch=true}ST.dirty.clear();
   const m=metaObj(),ms=JSON.stringify(m),ov=(bk&&bk.id||'')+'|'+view;if(ms!==ST.meta){ST.meta=ms;ch=true}
   if(ch||ov!==ST.ov){ST.ov=ov;stWrite(put,del,Object.assign(m,{open:bk&&bk.id,view}),jr)}
-  if(ch&&!silent)markData();return ch}
+  if(ch&&!silent){markData();for(const b of put)figCheckBook(b.id)}return ch}
 const JKEY='orbita-diario';
 function stWrite(put,del,meta,jr){if(ST.mode!=='idb'){lsWrite();return}
   // in chiusura: copia sincrona delle modifiche, nel caso la scrittura nell'archivio venga interrotta

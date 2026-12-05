@@ -53,7 +53,7 @@ function whoMenu(a,pr,it,upd){const fin=()=>{if(upd)upd();else{hideMenu();save()
     const f=el('div','mnew'),i=el('input');i.placeholder='Aggiungi persona';i.maxLength=40;i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim()){const n=i.value.trim();if(!people(pr).includes(n))pr.people.push(n);if(!whoList(it).includes(n))tg(n);else build()}};f.append(i);m.append(f);
     const ok=el('button','b sm pri mdone','Fatto');ok.onclick=()=>{mPop._onHide=null;fin()};m.append(ok)});build()}
 function rowMenu(a,pr,it,onEdit,inSheet){let arm=0;showMenu(a,m=>{if(it.type==='attivita'&&!inSheet)m.append(mItem('Apri scheda',()=>{hideMenu();openTask(pr,it)}));if(onEdit)m.append(mItem('Modifica',()=>{hideMenu();onEdit()}));m.append(mItem(it.type==='attivita'?'Trasforma in nota':'Trasforma in attività',()=>{hideMenu();if(inSheet)tsEl&&tsEl.remove(),tsEl=null;setType(pr,it,it.type==='attivita'?'nota':'attivita')}));
-  if(it.clip){m.append(mItem('Vai all’agenda',()=>{hideMenu();if(tsEl){tsEl.remove();tsEl=null}openItem(it)}),mItem('Ritrascrivi',()=>{hideMenu();it.text=null;it.trState=null;queueTr(it);renderLib()}))}
+  if(it.clip){m.append(mItem('Vai all’agenda',()=>{hideMenu();if(tsEl){tsEl.remove();tsEl=null}openItem(it)}),mItem('Ritrascrivi',()=>{hideMenu();it.text=null;it.trState=null;queueTr(it);renderLib()}),mItem('Converti come…',()=>{showMenu(a,mm=>{mm.append(el('span','lbl mlab','Converti la nota scritta a mano'));for(const k in CVM)mm.append(mItem(CVM[k],()=>{hideMenu();it.cv=k;it.text=null;it.html='';it.trState=null;if(inSheet&&tsEl){tsEl.remove();tsEl=null}queueTr(it);renderLib();toast('Converto di nuovo: '+CVM[k].toLowerCase())},{on:(it.cv||'auto')===k}))})}))}
   m.append(el('div','msep'),mItem('Elimina',b=>{if(Date.now()-arm<2500){hideMenu();if(inSheet&&tsEl){tsEl.remove();tsEl=null}delItem(pr,it)}else{arm=Date.now();b.lastChild.textContent='Tocca ancora per eliminare'}},{color:'#C62828'}))})}
 // colonne
 const TCOLS=[{k:'name',l:'Nome',w:280,lock:true},{k:'status',l:'Stato',w:200},{k:'urgent',l:'Priorità',w:120},{k:'check',l:'Lista',w:80},{k:'due',l:'Scadenza',w:120},{k:'est',l:'Durata prevista',w:120},{k:'spent',l:'Tempo impiegato',w:170},{k:'who',l:'Assegnatario',w:110}];
@@ -130,7 +130,7 @@ function noteCard(pr,it){const c=el('div','it tx');c.dataset.iid=it.id;markFresh
   const txt=el('div','it-txt');
   if(it.text){const ls=it.text.split('\n');txt.append(el('b',null,ls[0]));if(ls.length>1)txt.append(el('p',null,ls.slice(1).join('\n')))}
   else txt.append(el('span','lbl',it.trState==='fail'?'Trascrizione non riuscita: controlla la connessione.':it.trState==='empty'?'Nessun testo. Usa ⋯ › Modifica per scriverlo.':it.clip?'Trascrizione in corso…':'Nota vuota. Usa ⋯ › Modifica.'));
-  c.append(txt);
+  c.append(txt);if(hasFig(it))c.append(figBox(pr,it,260,170,true));
   const orig=el('canvas','it-orig');orig.hidden=true;if(it.clip){drawClip(orig,it.clip,260,150);c.append(orig)}
   const lk=el('div','lnk'),sl=el('select');sl.setAttribute('aria-label','Collega a un’attività');sl.append(new Option('Nessuna attività',''));
   for(const t of pr.items.filter(x=>x.type==='attivita'))sl.append(new Option(itemTitle(t).slice(0,60),t.id));sl.value=it.parent||'';sl.onchange=()=>{it.parent=sl.value||null;save();renderLib()};

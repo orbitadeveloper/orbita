@@ -21,12 +21,13 @@ function assign(pid){if(!asgCtx)return;const{pg,ids}=asgCtx,P=page(pg),pr=projec
   unassignIds(pg,ids);if(P.ign)setIgnored(pg,ids,false);const ss=P.strokes.filter(s=>ids.includes(s.id));if(!ss.length){closeAsg();return}
   const bb=sbox(ss.flatMap(s=>s.pts)),pad=12;
   const clip={w:bb.x1-bb.x0+pad*2,h:bb.y1-bb.y0+pad*2,strokes:JSON.parse(JSON.stringify(ss)).map(s=>shiftS(s,pad-bb.x0,pad-bb.y0))};
-  const it={id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),type:asgType,book:bk.id,pg,clip,date:today(),done:false};
+  const it={id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),type:asgType,book:bk.id,pg,clip,cv:asgCv,date:today(),done:false};
   pr.items.unshift(it);(P.asg=P.asg||[]).push({ids:[...ids],pid,type:asgType,item:it.id});queueTr(it);
   closeAsg();sel=[];redraw();save();statEl.innerHTML=(asgType==='attivita'?'Attività':'Nota')+' aggiunta a <b>'+esc(pr.name)+'</b>'}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const asgPop=document.getElementById('asgPop');
-function openAsg(ctx,x,y){asgCtx=ctx;const P=page(ctx.pg),cur0=asgOf(P).find(a=>a.ids.some(id=>ctx.ids.includes(id)));
+var asgCv='auto';
+function openAsg(ctx,x,y){asgCtx=ctx;asgCv='auto';asgPop.querySelectorAll('[data-cv]').forEach(b=>b.classList.toggle('on',b.dataset.cv==='auto'));const P=page(ctx.pg),cur0=asgOf(P).find(a=>a.ids.some(id=>ctx.ids.includes(id)));
   if(cur0)asgType=cur0.type;asgPop.querySelectorAll('[data-ty]').forEach(b=>b.classList.toggle('on',b.dataset.ty===asgType));
   const L2=document.getElementById('asgList');L2.innerHTML='';
   if(!projects.length){const p=document.createElement('p');p.className='lbl';p.style.margin='4px 6px';p.textContent='Nessun progetto: creane uno qui sotto.';L2.append(p)}
@@ -36,6 +37,7 @@ function openAsg(ctx,x,y){asgCtx=ctx;const P=page(ctx.pg),cur0=asgOf(P).find(a=>
   asgPop.classList.add('show');const r=asgPop.getBoundingClientRect();
   asgPop.style.left=Math.max(8,Math.min(window.innerWidth-r.width-8,x+12))+'px';asgPop.style.top=Math.max(8,Math.min(window.innerHeight-r.height-8,y-20))+'px'}
 function closeAsg(){asgPop.classList.remove('show');asgCtx=null}
+asgPop.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{asgCv=b.dataset.cv;asgPop.querySelectorAll('[data-cv]').forEach(x=>x.classList.toggle('on',x===b))});
 asgPop.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{asgType=b.dataset.ty;asgPop.querySelectorAll('[data-ty]').forEach(x=>x.classList.toggle('on',x===b))});
 document.getElementById('asgAdd').onclick=()=>{const n=document.getElementById('asgName').value.trim();if(!n)return;const pr=newProject(n);projects.push(pr);save();assign(pr.id)};
 document.getElementById('asgName').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('asgAdd').click()});

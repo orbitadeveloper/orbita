@@ -21,7 +21,7 @@ async function transcribe(strokes){const lines=splitLines(strokes),out=[];for(co
 var trCur=null;function queueTr(it){if(it.text!=null||it===trCur||trQueue.includes(it))return;it.trState='wait';trQueue.push(it);runTr()}
 async function runTr(){if(trBusy)return;trBusy=true;
   while(trQueue.length){const it=trQueue.shift();trCur=it;it.trState='busy';refreshCards();
-    try{it.text=await transcribe(it.clip.strokes);it.trState=null;if(!it.text)it.trState='empty'}catch(_){it.trState='fail'}
+    try{const ts=figPrepare(it);it.text=ts.length?await transcribe(ts):'';if(!it.text&&hasFig(it))it.text='Schema';it.trState=null;if(!it.text)it.trState='empty';if(hasFig(it))figCheck(it)}catch(_){it.trState='fail'}
     trCur=null;save();refreshCards()}
   trBusy=false}
 function refreshCards(){if(view==='lib'&&secOf(libTab)==='p')renderLib()}

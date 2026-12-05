@@ -43,6 +43,7 @@ function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsE
   else pv.append(el('span',null,'inserita a mano'));
   row('Provenienza',pv);
   main.append(props);
+  if(hasFig(it))main.append(el('h4','ts-h','Schema'),figBox(pr,it,620,360));
   // descrizione con editor
   main.append(el('h4','ts-h','Descrizione'));const tb=el('div','rt-bar'),ed=el('div','rt');ed.contentEditable='true';ed.innerHTML=cleanHtml(itemDesc(it));ed.setAttribute('aria-label','Descrizione');ed.dataset.ph='Scrivi i dettagli dell’attività…';
   let dT=0;const store=()=>{it.html=cleanHtml(ed.innerHTML);if(!it.html.replace(/<[^>]+>/g,'').trim()&&!ed.querySelector('table,li'))it.html='';it.text=(it.text||'').split('\n')[0];save()};

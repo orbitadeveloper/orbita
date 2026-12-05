@@ -741,6 +741,16 @@ html[data-theme=hud] .vc{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur
 .mpop .mlab{display:block;padding:6px 10px 2px;line-height:1.3}
 /* rilascio di file da altre app */
 .fdrop{outline:2px dashed var(--vio)!important;outline-offset:-4px;background:color-mix(in srgb,var(--vio) 10%,transparent)!important}
+/* schemi disegnati nelle note */
+.cv-l{margin:8px 6px 4px;font-size:12px}.cvseg button{font-size:12px}
+.fig-box{display:flex;flex-direction:column;gap:8px;margin:4px 0 10px}.fig-box.sm{margin:6px 0 2px}
+.fig-cv{display:block;max-width:100%;height:auto!important;cursor:zoom-in;padding:6px}
+.fig-a{display:flex;flex-wrap:wrap;gap:6px}.fig-a .dang{color:#E5484D}
+.fig-full{position:fixed;inset:0;z-index:60;background:rgba(4,10,20,.94);display:flex;flex-direction:column}
+.fig-top{display:flex;align-items:center;gap:8px;padding:10px 14px;color:#fff}.fig-top b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fig-top .b{color:#fff}
+.fig-w{flex:1;overflow:hidden;position:relative;touch-action:none}
+.fig-big{position:absolute;left:0;top:0;background:#FFFEFA;border-radius:8px;transform-origin:0 0;box-shadow:0 10px 40px rgba(0,0,0,.5);max-width:none;max-height:none}
+.fig-back{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:40;height:40px!important;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
@@ -773,6 +783,7 @@ html[data-theme=hud] .vc{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur
 <div class="pop asg" id="asgPop" role="dialog" aria-label="Sposta in progetto">
   <div class="asg-h"><b>Sposta in progetto</b><button class="b" id="asgClose" aria-label="Chiudi">✕</button></div>
   <div class="seg"><button data-ty="nota" class="on">Nota</button><button data-ty="attivita">Attività</button></div>
+  <div class="cv-l lbl">Converti</div><div class="seg cvseg"><button data-cv="auto" class="on" title="Testo e schemi separati da soli">Auto</button><button data-cv="text">Testo</button><button data-cv="draw">Disegno</button><button data-cv="both">Testo + disegno</button></div>
   <div id="asgList" class="asg-l"></div>
   <div class="asg-new"><input id="asgName" placeholder="Nuovo progetto" maxlength="50"><button class="b pri" id="asgAdd">Crea</button></div>
   <button class="b" id="asgUn" hidden style="color:#C62828">Togli dal progetto</button>
@@ -910,7 +921,7 @@ function stDetect(silent,jr){clearTimeout(ST.t);ST.t=0;const pool=bookPool(),ids
   const del=Object.keys(ST.sig).filter(id=>!ids.has(id));for(const id of del){delete ST.sig[id];ch=true}ST.dirty.clear();
   const m=metaObj(),ms=JSON.stringify(m),ov=(bk&&bk.id||'')+'|'+view;if(ms!==ST.meta){ST.meta=ms;ch=true}
   if(ch||ov!==ST.ov){ST.ov=ov;stWrite(put,del,Object.assign(m,{open:bk&&bk.id,view}),jr)}
-  if(ch&&!silent)markData();return ch}
+  if(ch&&!silent){markData();for(const b of put)figCheckBook(b.id)}return ch}
 const JKEY='orbita-diario';
 function stWrite(put,del,meta,jr){if(ST.mode!=='idb'){lsWrite();return}
   // in chiusura: copia sincrona delle modifiche, nel caso la scrittura nell'archivio venga interrotta
@@ -1192,12 +1203,13 @@ function assign(pid){if(!asgCtx)return;const{pg,ids}=asgCtx,P=page(pg),pr=projec
   unassignIds(pg,ids);if(P.ign)setIgnored(pg,ids,false);const ss=P.strokes.filter(s=>ids.includes(s.id));if(!ss.length){closeAsg();return}
   const bb=sbox(ss.flatMap(s=>s.pts)),pad=12;
   const clip={w:bb.x1-bb.x0+pad*2,h:bb.y1-bb.y0+pad*2,strokes:JSON.parse(JSON.stringify(ss)).map(s=>shiftS(s,pad-bb.x0,pad-bb.y0))};
-  const it={id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),type:asgType,book:bk.id,pg,clip,date:today(),done:false};
+  const it={id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),type:asgType,book:bk.id,pg,clip,cv:asgCv,date:today(),done:false};
   pr.items.unshift(it);(P.asg=P.asg||[]).push({ids:[...ids],pid,type:asgType,item:it.id});queueTr(it);
   closeAsg();sel=[];redraw();save();statEl.innerHTML=(asgType==='attivita'?'Attività':'Nota')+' aggiunta a <b>'+esc(pr.name)+'</b>'}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const asgPop=document.getElementById('asgPop');
-function openAsg(ctx,x,y){asgCtx=ctx;const P=page(ctx.pg),cur0=asgOf(P).find(a=>a.ids.some(id=>ctx.ids.includes(id)));
+var asgCv='auto';
+function openAsg(ctx,x,y){asgCtx=ctx;asgCv='auto';asgPop.querySelectorAll('[data-cv]').forEach(b=>b.classList.toggle('on',b.dataset.cv==='auto'));const P=page(ctx.pg),cur0=asgOf(P).find(a=>a.ids.some(id=>ctx.ids.includes(id)));
   if(cur0)asgType=cur0.type;asgPop.querySelectorAll('[data-ty]').forEach(b=>b.classList.toggle('on',b.dataset.ty===asgType));
   const L2=document.getElementById('asgList');L2.innerHTML='';
   if(!projects.length){const p=document.createElement('p');p.className='lbl';p.style.margin='4px 6px';p.textContent='Nessun progetto: creane uno qui sotto.';L2.append(p)}
@@ -1207,6 +1219,7 @@ function openAsg(ctx,x,y){asgCtx=ctx;const P=page(ctx.pg),cur0=asgOf(P).find(a=>
   asgPop.classList.add('show');const r=asgPop.getBoundingClientRect();
   asgPop.style.left=Math.max(8,Math.min(window.innerWidth-r.width-8,x+12))+'px';asgPop.style.top=Math.max(8,Math.min(window.innerHeight-r.height-8,y-20))+'px'}
 function closeAsg(){asgPop.classList.remove('show');asgCtx=null}
+asgPop.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{asgCv=b.dataset.cv;asgPop.querySelectorAll('[data-cv]').forEach(x=>x.classList.toggle('on',x===b))});
 asgPop.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{asgType=b.dataset.ty;asgPop.querySelectorAll('[data-ty]').forEach(x=>x.classList.toggle('on',x===b))});
 document.getElementById('asgAdd').onclick=()=>{const n=document.getElementById('asgName').value.trim();if(!n)return;const pr=newProject(n);projects.push(pr);save();assign(pr.id)};
 document.getElementById('asgName').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('asgAdd').click()});
@@ -1259,7 +1272,7 @@ function flip(d){
   if(fin){fin();return}
   if(animOn()&&base.animate){
     const k=[{transform:`translateX(${d*36}px)`,opacity:.15},{transform:'none',opacity:1}],o={duration:240,easing:'cubic-bezier(.2,.8,.2,1)'};base.animate(k,o);live.animate(k,o)}}
-function setView(v){const prevV=view;setTimeout(()=>viewEnter(v,prevV),0);view=v;document.body.dataset.view=v;if(v!=='lib')document.querySelectorAll('.rail-b[data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec==='a'));document.getElementById('login').hidden=v!=='login';libEl.hidden=v!=='lib';coverEl.hidden=v!=='cover';navEl.hidden=v==='lib'||v==='login';
+function setView(v){const prevV=view;setTimeout(figBackBtn,0);if(prevV==='pages'&&v!=='pages'&&bk){const fid=bk.id;setTimeout(()=>figCheckBook(fid),0)}setTimeout(()=>viewEnter(v,prevV),0);view=v;document.body.dataset.view=v;if(v!=='lib')document.querySelectorAll('.rail-b[data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec==='a'));document.getElementById('login').hidden=v!=='login';libEl.hidden=v!=='lib';coverEl.hidden=v!=='cover';navEl.hidden=v==='lib'||v==='login';
   sel=[];cur=null;if(v==='lib')renderLib();if(v==='cover')renderCover();
   if(v==='pages'){fp=bk.fp||0;resetZoom();layout();document.getElementById('paperName').textContent=PAPERS[bk.paper||0][1]}overEl.hidden=true;applyInset();redraw();updNav();save();if(v==='pages')renderSide()}
 function openBook(b){bk=b;fp=b.fp||0;undoStack=[];redoStack=[];updUndo();setView('cover')}
@@ -1503,7 +1516,7 @@ async function transcribe(strokes){const lines=splitLines(strokes),out=[];for(co
 var trCur=null;function queueTr(it){if(it.text!=null||it===trCur||trQueue.includes(it))return;it.trState='wait';trQueue.push(it);runTr()}
 async function runTr(){if(trBusy)return;trBusy=true;
   while(trQueue.length){const it=trQueue.shift();trCur=it;it.trState='busy';refreshCards();
-    try{it.text=await transcribe(it.clip.strokes);it.trState=null;if(!it.text)it.trState='empty'}catch(_){it.trState='fail'}
+    try{const ts=figPrepare(it);it.text=ts.length?await transcribe(ts):'';if(!it.text&&hasFig(it))it.text='Schema';it.trState=null;if(!it.text)it.trState='empty';if(hasFig(it))figCheck(it)}catch(_){it.trState='fail'}
     trCur=null;save();refreshCards()}
   trBusy=false}
 function refreshCards(){if(view==='lib'&&secOf(libTab)==='p')renderLib()}
@@ -1805,6 +1818,7 @@ function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsE
   else pv.append(el('span',null,'inserita a mano'));
   row('Provenienza',pv);
   main.append(props);
+  if(hasFig(it))main.append(el('h4','ts-h','Schema'),figBox(pr,it,620,360));
   // descrizione con editor
   main.append(el('h4','ts-h','Descrizione'));const tb=el('div','rt-bar'),ed=el('div','rt');ed.contentEditable='true';ed.innerHTML=cleanHtml(itemDesc(it));ed.setAttribute('aria-label','Descrizione');ed.dataset.ph='Scrivi i dettagli dell’attività…';
   let dT=0;const store=()=>{it.html=cleanHtml(ed.innerHTML);if(!it.html.replace(/<[^>]+>/g,'').trim()&&!ed.querySelector('table,li'))it.html='';it.text=(it.text||'').split('\n')[0];save()};
@@ -1906,7 +1920,7 @@ function whoMenu(a,pr,it,upd){const fin=()=>{if(upd)upd();else{hideMenu();save()
     const f=el('div','mnew'),i=el('input');i.placeholder='Aggiungi persona';i.maxLength=40;i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim()){const n=i.value.trim();if(!people(pr).includes(n))pr.people.push(n);if(!whoList(it).includes(n))tg(n);else build()}};f.append(i);m.append(f);
     const ok=el('button','b sm pri mdone','Fatto');ok.onclick=()=>{mPop._onHide=null;fin()};m.append(ok)});build()}
 function rowMenu(a,pr,it,onEdit,inSheet){let arm=0;showMenu(a,m=>{if(it.type==='attivita'&&!inSheet)m.append(mItem('Apri scheda',()=>{hideMenu();openTask(pr,it)}));if(onEdit)m.append(mItem('Modifica',()=>{hideMenu();onEdit()}));m.append(mItem(it.type==='attivita'?'Trasforma in nota':'Trasforma in attività',()=>{hideMenu();if(inSheet)tsEl&&tsEl.remove(),tsEl=null;setType(pr,it,it.type==='attivita'?'nota':'attivita')}));
-  if(it.clip){m.append(mItem('Vai all’agenda',()=>{hideMenu();if(tsEl){tsEl.remove();tsEl=null}openItem(it)}),mItem('Ritrascrivi',()=>{hideMenu();it.text=null;it.trState=null;queueTr(it);renderLib()}))}
+  if(it.clip){m.append(mItem('Vai all’agenda',()=>{hideMenu();if(tsEl){tsEl.remove();tsEl=null}openItem(it)}),mItem('Ritrascrivi',()=>{hideMenu();it.text=null;it.trState=null;queueTr(it);renderLib()}),mItem('Converti come…',()=>{showMenu(a,mm=>{mm.append(el('span','lbl mlab','Converti la nota scritta a mano'));for(const k in CVM)mm.append(mItem(CVM[k],()=>{hideMenu();it.cv=k;it.text=null;it.html='';it.trState=null;if(inSheet&&tsEl){tsEl.remove();tsEl=null}queueTr(it);renderLib();toast('Converto di nuovo: '+CVM[k].toLowerCase())},{on:(it.cv||'auto')===k}))})}))}
   m.append(el('div','msep'),mItem('Elimina',b=>{if(Date.now()-arm<2500){hideMenu();if(inSheet&&tsEl){tsEl.remove();tsEl=null}delItem(pr,it)}else{arm=Date.now();b.lastChild.textContent='Tocca ancora per eliminare'}},{color:'#C62828'}))})}
 // colonne
 const TCOLS=[{k:'name',l:'Nome',w:280,lock:true},{k:'status',l:'Stato',w:200},{k:'urgent',l:'Priorità',w:120},{k:'check',l:'Lista',w:80},{k:'due',l:'Scadenza',w:120},{k:'est',l:'Durata prevista',w:120},{k:'spent',l:'Tempo impiegato',w:170},{k:'who',l:'Assegnatario',w:110}];
@@ -1983,7 +1997,7 @@ function noteCard(pr,it){const c=el('div','it tx');c.dataset.iid=it.id;markFresh
   const txt=el('div','it-txt');
   if(it.text){const ls=it.text.split('\n');txt.append(el('b',null,ls[0]));if(ls.length>1)txt.append(el('p',null,ls.slice(1).join('\n')))}
   else txt.append(el('span','lbl',it.trState==='fail'?'Trascrizione non riuscita: controlla la connessione.':it.trState==='empty'?'Nessun testo. Usa ⋯ › Modifica per scriverlo.':it.clip?'Trascrizione in corso…':'Nota vuota. Usa ⋯ › Modifica.'));
-  c.append(txt);
+  c.append(txt);if(hasFig(it))c.append(figBox(pr,it,260,170,true));
   const orig=el('canvas','it-orig');orig.hidden=true;if(it.clip){drawClip(orig,it.clip,260,150);c.append(orig)}
   const lk=el('div','lnk'),sl=el('select');sl.setAttribute('aria-label','Collega a un’attività');sl.append(new Option('Nessuna attività',''));
   for(const t of pr.items.filter(x=>x.type==='attivita'))sl.append(new Option(itemTitle(t).slice(0,60),t.id));sl.value=it.parent||'';sl.onchange=()=>{it.parent=sl.value||null;save();renderLib()};
@@ -2159,7 +2173,7 @@ function themePrev(t){const p=el('div','thp');p.style.background=t.c[0];p.style.
   const col=el('div'),h=el('b');h.style.background=t.c[3];h.style.width='55%';h.style.opacity='.85';const box=el('span');box.style.background=t.c[1];box.style.border='1px solid '+t.c[4];
   [40,70,30,90,55].forEach((v,i)=>{const e=el('em');e.style.height=v+'%';e.style.background=i===3?t.c[2]:(t.k||t.c[2]);if(i!==3)e.style.opacity='.75';box.append(e)});col.append(h,box);p.append(r,col);return p}
 function renderSettings(body){const cur=lsGet('orbita-tema','orbita');
-  body.append(el('h3','year first','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 05/12/2026 13:19'),el('span','grow'));
+  body.append(el('h3','year first','App'));const ap=el('div','dash-top');ap.append(el('span','lbl','Versione: aggiornata al 05/12/2026 13:57'),el('span','grow'));
   const up=el('button','b sm','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};ap.append(up);body.append(ap);
 body.append(el('h3','year','Tema'),el('p',null,'Le pagine delle agende restano sempre bianche, per leggere bene l’inchiostro.'));
   const g=el('div','thg');for(const t of THEMES){const c=el('button','thc'+(t.id===cur?' on':''));c.append(themePrev(t),el('strong',null,t.n),el('small',null,t.d));
@@ -2767,7 +2781,7 @@ function pickContact(onPick){const bg=el('div','sheet-bg'),sh=el('div','sheet ct
     if(!cs.length)L.append(el('p','lbl',contacts.length?'Nessun contatto trovato.':'Nessun contatto ancora.'));for(const c of cs){const r=el('button','pk-r');r.append(ctAvatar(c,30),el('b',null,c.name),el('span','lbl',[c.company,CKIND[c.kind]].filter(Boolean).join(' · ')));r.onclick=()=>{close();onPick(c)};L.append(r)}};
   q.oninput=draw;draw();const a=el('div','sh-act'),nw=el('button','b','+ Nuovo contatto');nw.onclick=()=>{close();ctCreate('altro',c=>onPick(c))};const ca=el('button','b','Chiudi');ca.onclick=close;a.append(nw,el('span','grow'),ca);f.append(a);setTimeout(()=>q.focus(),60)}
 // Esc e tasto Indietro: chiudono prima ciò che è aperto (menu, finestre, pannelli) e non fanno mai uscire dall'app per sbaglio
-function closeTop(){if(mPop.classList.contains('show')&&!mPop._hT){hideMenu();return true}if(vRec)return true;if(srchEl){closeSearch();return true}
+function closeTop(){{const ff=document.querySelector('.fig-full');if(ff&&ff._close){ff._close();return true}}if(figBack&&view==='pages'){figReturn();return true}if(mPop.classList.contains('show')&&!mPop._hT){hideMenu();return true}if(vRec)return true;if(srchEl){closeSearch();return true}
   const bgs=[...document.querySelectorAll('.sheet-bg')].filter(b=>!b.hidden&&!b.classList.contains('closing')&&!b.classList.contains('vc-bg')),top=bgs[bgs.length-1];
   if(top){if(top===tsEl)closeTask();else if(top===stDlg)document.getElementById('stDone').click();else if(top===sheetEl)closeSheet();else animOut(top,()=>top.remove());return true}
   const ae=document.activeElement;if(ae&&ae!==document.body&&(ae.isContentEditable||/^(INPUT|TEXTAREA)$/.test(ae.tagName))){ae.blur();return true}
@@ -2877,6 +2891,105 @@ async function dropUpload(files,d){const tot=files.length;let ok=0;toast('Carico
   if(EXS.loc&&view==='lib'&&document.querySelector('.ex-main'))exLoad();
   if(d.it&&d.n._draw)d.n._draw();
   else if(d.pr&&view==='lib'&&!document.querySelector('.ex-main'))renderLib()}
+// schemi e disegni nelle note: separati dal testo, collegati ai tratti dell'agenda, copia PNG su Drive (cartella del progetto › Schemi)
+const CVM={auto:'Automatico',text:'Solo testo',draw:'Solo disegno',both:'Testo + disegno'};
+const sCenter=s=>{const b=s.t==='shape'?sbox([s.a,s.b]):sbox(s.pts);return[(b.x0+b.x1)/2,(b.y0+b.y1)/2]};
+const sBoxOf=s=>s.t==='shape'?sbox([s.a,s.b]):sbox(s.pts);
+// divide i tratti in testo e disegno. Restituisce {text, box} oppure null se non c'è disegno
+function splitFig(strokes){const pen=strokes.filter(s=>s.t==='pen'&&s.pts&&s.pts.length>1);if(!strokes.length)return null;
+  const hs=pen.map(s=>{const b=sbox(s.pts);return b.y1-b.y0}).filter(h=>h>=3).sort((a,b)=>a-b),med=Math.max(10,hs.length?hs[hs.length>>1]:16);
+  const isDraw=s=>{if(s.t==='shape')return true;const p=s.pts,b=sbox(p),w=b.x1-b.x0,h=b.y1-b.y0;if(p.length<2)return false;
+    let len=0;for(let i=1;i<p.length;i++)len+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);const ch=Math.hypot(p[p.length-1][0]-p[0][0],p[p.length-1][1]-p[0][1]);
+    if(h>2.8*med)return true;                                  // tratto alto: riquadri, frecce verticali, linee
+    if(w>3*med&&h>1.6*med&&ch<.3*Math.max(w,h))return true;      // forma chiusa grande
+    if(Math.max(w,h)>4*med&&len&&ch/len>.85&&h>.9*med)return true; // linea lunga non orizzontale
+    return false};
+  const D=strokes.filter(isDraw);if(!D.length)return null;const m=1.5*med;
+  let R=D.map(s=>{const b=sBoxOf(s);return{x0:b.x0-m,y0:b.y0-m,x1:b.x1+m,y1:b.y1+m}});
+  const ov=(a,b)=>a.x0<=b.x1&&b.x0<=a.x1&&a.y0<=b.y1&&b.y0<=a.y1;
+  for(let ch=true;ch;){ch=false;for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++)if(ov(R[i],R[j])){const a=R[i],b=R[j];R[i]={x0:Math.min(a.x0,b.x0),y0:Math.min(a.y0,b.y0),x1:Math.max(a.x1,b.x1),y1:Math.max(a.y1,b.y1)};R.splice(j,1);ch=true;break}}
+  // tolgo le regioni sottili (sottolineature, trattini): restano testo
+  const inR=(s,r)=>{const c=sCenter(s);return c[0]>=r.x0&&c[0]<=r.x1&&c[1]>=r.y0&&c[1]<=r.y1};
+  R=R.filter(r=>{const ss=strokes.filter(s=>inR(s,r)),b=sbox(ss.flatMap(s=>s.t==='shape'?[s.a,s.b]:s.pts));return ss.length>=2&&b.y1-b.y0>2.5*med});
+  if(!R.length)return null;
+  const fig=strokes.filter(s=>R.some(r=>inR(s,r))),text=strokes.filter(s=>!fig.includes(s)),b=sbox(fig.flatMap(s=>s.t==='shape'?[s.a,s.b]:s.pts));
+  return{text,box:{x0:b.x0-6,y0:b.y0-6,x1:b.x1+6,y1:b.y1+6}}}
+function wholeBox(strokes){const b=sbox(strokes.flatMap(s=>s.t==='shape'?[s.a,s.b]:s.pts));return{x0:b.x0-6,y0:b.y0-6,x1:b.x1+6,y1:b.y1+6}}
+// prepara testo e schema secondo il modo scelto; restituisce i tratti da trascrivere
+function figPrepare(it){const S=it.clip.strokes,mode=it.cv||'auto';let txt=S,box=null;
+  if(mode==='draw'){box=wholeBox(S);txt=[]}
+  else if(mode!=='text'){const r=splitFig(S);if(r){box=r.box;txt=r.text}else if(mode==='both')box=wholeBox(S)}
+  if(box){const old=it.fig||{};it.fig=Object.assign({},box,{png:old.png||null,sig:null});figOffset(it)}else if(it.fig)it.fig=Object.assign(it.fig,{off:true});
+  return txt}
+// scostamento tra coordinate del ritaglio e della pagina, ricavato da un tratto comune
+function figOffset(it){const P=figPage(it);if(!P)return;const ids=new Map(P.strokes.map(s=>[s.id,s]));
+  for(const c of it.clip.strokes){const s=ids.get(c.id);if(s){const a=s.t==='shape'?s.a:s.pts[0],b=c.t==='shape'?c.a:c.pts[0];it.fig.ox=a[0]-b[0];it.fig.oy=a[1]-b[1];return}}}
+function figPage(it){const b=it.book&&(books.find(x=>x.id===it.book)||(trash.find(t=>t.kind==='book'&&t.data.id===it.book)||{}).data);return b&&b.pages[it.pg]||null}
+const hasFig=it=>!!(it&&it.fig&&!it.fig.off);
+// tratti dello schema: dal vivo dall'agenda se ci sono, altrimenti dalla copia nel ritaglio
+function figStrokes(it){const f=it.fig,P=figPage(it),inF=(c,dx,dy)=>c[0]-dx>=f.x0&&c[0]-dx<=f.x1&&c[1]-dy>=f.y0&&c[1]-dy<=f.y1;
+  if(P&&f.ox!=null){const ss=P.strokes.filter(s=>inF(sCenter(s),f.ox,f.oy));if(ss.length)return{ss,dx:f.ox,dy:f.oy,live:true}}
+  return{ss:it.clip.strokes.filter(s=>inF(sCenter(s),0,0)),dx:0,dy:0,live:false}}
+function figBounds(it){const{ss,dx,dy}=figStrokes(it),f=it.fig;let x0=f.x0,y0=f.y0,x1=f.x1,y1=f.y1;
+  if(ss.length){const b=sbox(ss.flatMap(s=>s.t==='shape'?[s.a,s.b]:s.pts));x0=Math.min(x0,b.x0-dx-4);y0=Math.min(y0,b.y0-dy-4);x1=Math.max(x1,b.x1-dx+4);y1=Math.max(y1,b.y1-dy+4)}
+  return{x0,y0,x1,y1,w:x1-x0,h:y1-y0}}
+// disegna lo schema su una tela: k = scala, bg = colore di fondo (per il PNG)
+function figPaint(cv,it,k,bg){const B=figBounds(it),{ss,dx,dy}=figStrokes(it),d=bg?1:(window.devicePixelRatio||1),w=Math.max(20,Math.round(B.w*k)),h=Math.max(20,Math.round(B.h*k));
+  cv.width=w*d;cv.height=h*d;if(!bg){cv.style.width=w+'px';cv.style.height=h+'px'}const c=cv.getContext('2d');if(bg){c.fillStyle=bg;c.fillRect(0,0,cv.width,cv.height)}
+  c.setTransform(d*k,0,0,d*k,-(B.x0+dx)*d*k,-(B.y0+dy)*d*k);for(const s of ss)drawStroke(c,s,0);return B}
+function figThumb(it,mw,mh){const cv=el('canvas','it-orig fig-cv'),B=figBounds(it);figPaint(cv,it,Math.min(mw/B.w,mh/B.h,1.4),null);return cv}
+// riquadro dello schema nella scheda attività o nella nota
+function figBox(pr,it,mw,mh,small){const box=el('div','fig-box'+(small?' sm':'')),cv=figThumb(it,mw,mh);cv.title='Tocca per ingrandire';cv.onclick=e=>{e.stopPropagation();figView(pr,it)};box.append(cv);
+  if(!small){const a=el('div','fig-a'),bt=(t,f,c)=>{const b=el('button','b sm'+(c?' '+c:''),t);b.onclick=e=>{e.stopPropagation();f(b)};a.append(b)};
+    bt('⤢ Ingrandisci',()=>figView(pr,it));if(books.some(b=>b.id===it.book)&&figPage(it))bt('✎ Modifica nell’agenda',()=>figEdit(pr,it));
+    if(it.fig.png)bt('PNG su Drive',()=>window.open('https://drive.google.com/file/d/'+it.fig.png+'/view','_blank','noopener'));else if(tok)bt('Salva PNG su Drive',()=>{figSync(it,true)});
+    bt('Togli schema',()=>{it.fig.off=true;save();if(tsEl){closeTask();setTimeout(()=>openTask(pr,it),300)}else renderLib();toast('Schema tolto',()=>{it.fig.off=false;save();renderLib()},'Annulla')},'dang');box.append(a)}
+  return box}
+// tutto schermo con zoom (due dita, rotella, doppio tocco) e spostamento
+function figView(pr,it){const bg=el('div','fig-full'),top=el('div','fig-top'),wrap=el('div','fig-w'),cv=el('canvas','fig-big');wrap.append(cv);
+  top.append(el('b',null,itemTitle(it)));const sp=el('span','grow');top.append(sp);
+  if(books.some(b=>b.id===it.book)&&figPage(it)){const e=el('button','b sm','✎ Modifica nell’agenda');e.onclick=()=>{close();figEdit(pr,it)};top.append(e)}
+  const x=el('button','b','✕');x.setAttribute('aria-label','Chiudi');top.append(x);bg.append(top,wrap);document.body.append(bg);
+  const B=figBounds(it),fit=Math.min((innerWidth-40)/B.w,(innerHeight-110)/B.h);let z=1,tx=0,ty=0,rT=0;
+  const paint=()=>{figPaint(cv,it,fit*Math.min(z,4),null);cv.style.width=(B.w*fit*z)+'px';cv.style.height=(B.h*fit*z)+'px'};
+  const apply=()=>{cv.style.transform='translate('+tx+'px,'+ty+'px)';cv.style.width=(B.w*fit*z)+'px';cv.style.height=(B.h*fit*z)+'px';clearTimeout(rT);rT=setTimeout(paint,150)};
+  const center=()=>{tx=(wrap.clientWidth-B.w*fit*z)/2;ty=(wrap.clientHeight-B.h*fit*z)/2};paint();center();apply();const P=new Map();let st=null;
+  const zoomAt=(nz,cx,cy)=>{nz=Math.max(1,Math.min(8,nz));const r=cv.getBoundingClientRect(),px=(cx-r.left)/r.width,py=(cy-r.top)/r.height,w0=r.width,h0=r.height,w1=B.w*fit*nz,h1=B.h*fit*nz;tx-=(w1-w0)*px;ty-=(h1-h0)*py;z=nz;if(z===1)center();apply()};
+  wrap.onwheel=e=>{e.preventDefault();zoomAt(z*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY)};
+  let lastTap=0;wrap.onpointerdown=e=>{wrap.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);const now=Date.now();if(P.size===1&&now-lastTap<300)zoomAt(z>1.5?1:2.5,e.clientX,e.clientY);lastTap=now;st=null};
+  wrap.onpointermove=e=>{if(!P.has(e.pointerId))return;const pv=P.get(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);
+    if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;if(st){zoomAt(z*d/st.d,cx,cy);tx+=cx-st.cx;ty+=cy-st.cy;apply()}st={d,cx,cy}}
+    else if(z>1){tx+=e.clientX-pv[0];ty+=e.clientY-pv[1];apply()}};
+  wrap.onpointerup=wrap.onpointercancel=e=>{P.delete(e.pointerId);st=null};
+  const close=()=>{bg.remove();document.removeEventListener('keydown',esc,true)},esc=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();close()}};
+  document.addEventListener('keydown',esc,true);x.onclick=close;bg._close=close}
+// modifica nell'agenda: apre la pagina sullo schema, con il pulsante per tornare all'attività
+var figBack=null;
+function figEdit(pr,it){figBack={pr:pr.id,it:it.id,book:it.book};if(tsEl){tsEl.remove();tsEl=null}openItem(it);
+  const f=it.fig;if(f.ox!=null){flash={pg:it.pg,b:{x0:f.x0+f.ox,y0:f.y0+f.oy,x1:f.x1+f.ox,y1:f.y1+f.oy},until:Date.now()+2600}}figBackBtn()}
+function figBackBtn(){let b=document.getElementById('figBack');if(view!=='pages')figBack=null;if(!figBack){if(b)b.remove();return}
+  if(!b){b=el('button','b pri fig-back','← Torna all’attività');b.id='figBack';document.body.append(b);b.onclick=figReturn}}
+function figReturn(){const fb=figBack;figBack=null;figBackBtn();stDetect();const pr=fb&&projects.find(p=>p.id===fb.pr),it=pr&&pr.items.find(i=>i.id===fb.it);
+  bk=null;setView('lib');goSec('p:'+(pr?pr.id:''));if(it){figCheck(it);setTimeout(()=>openTask(pr,it),250)}}
+// impronta dei tratti dello schema: cambia se lo modifichi nell'agenda
+function figSig(it){const{ss,live}=figStrokes(it);if(!live)return it.fig.sig;let n=0,ids=0;for(const s of ss){n+=s.t==='shape'?2:s.pts.length;ids+=(s.id||0)}return ss.length+':'+n+':'+ids}
+// aggiorna la copia nel ritaglio e segna il PNG da rifare
+function figCheck(it){if(!hasFig(it))return;const sg=figSig(it);if(sg===it.fig.sig)return;const{ss,dx,dy,live}=figStrokes(it);
+  if(live){const f=it.fig,inF=s=>{const c=sCenter(s);return c[0]>=f.x0&&c[0]<=f.x1&&c[1]>=f.y0&&c[1]<=f.y1};
+    it.clip.strokes=it.clip.strokes.filter(s=>!inF(s)).concat(JSON.parse(JSON.stringify(ss)).map(s=>shiftS(s,-dx,-dy)))}
+  it.fig.sig=sg;it.fig.dirty=true;figQueue();setTimeout(save,0)}
+function figCheckBook(bid){for(const pr of projects)for(const it of pr.items)if(it.book===bid&&hasFig(it))figCheck(it)}
+let figT=0;function figQueue(){clearTimeout(figT);figT=setTimeout(figFlush,3000)}
+async function figFlush(){if(!tok){figT=setTimeout(figFlush,60000);return}
+  for(const pr of projects)for(const it of pr.items)if(hasFig(it)&&(it.fig.dirty||!it.fig.png))await figSync(it)}
+// crea o aggiorna il PNG nella cartella Schemi del progetto
+async function figSync(it,show){const pr=projects.find(p=>p.items.includes(it));if(!pr||!tok||!hasFig(it))return;
+  try{const cv=document.createElement('canvas');figPaint(cv,it,3,'#FFFFFF');const blob=await new Promise(r=>cv.toBlob(r,'image/png'));let id=it.fig.png;
+    if(id){const r=await gfetch(UP+'/files/'+id+'?uploadType=media&fields=id,trashed',{method:'PATCH',headers:{'Content-Type':'image/png'},body:blob}).catch(()=>null);const j=r&&await r.json();if(!j||j.trashed)id=null}
+    if(!id){const pf=await projFolder(pr),sf=await mkFolder('Schemi',pf),nm=(itemTitle(it).replace(/[\\/:*?"<>|]/g,'-').slice(0,60)||'Schema')+' ('+today().split('-').reverse().join('-')+').png';
+      const r=await upFile(new File([blob],nm,{type:'image/png'}),sf);id=r.id;fileProj[id]=pr.id;lsSet('orbita-file-prog',fileProj);EXC.delete(sf)}
+    it.fig.png=id;it.fig.dirty=false;if(!it.fig.sig)it.fig.sig=figSig(it);save();if(show){toast('Schema salvato su Drive in '+pr.name+' › Schemi');if(tsEl){closeTask();setTimeout(()=>openTask(pr,it),300)}}}
+  catch(_){if(show)toast('Non riesco a salvare lo schema su Drive')}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();else if(SY.dirty&&tok)syncNow()});
 window.addEventListener('online',syncNow);window.addEventListener('offline',()=>setSync('off'));
 setInterval(()=>{if(document.visibilityState==='visible'&&tok)syncNow()},60000);

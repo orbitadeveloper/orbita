@@ -21,7 +21,10 @@ class Drive:
         def ok(o):route.fulfill(status=200,content_type='application/json',body=json.dumps(o))
         if 'userinfo' in path:return ok({'email':'test@x.it','given_name':'Test'})
         if path.startswith('/upload/drive/v3/files'):
-            body=req.post_data;b=re.search(r'boundary=(\S+)',req.headers['content-type']).group(1)
+            if qs.get('uploadType')=='media':
+                fid=path.rsplit('/',1)[-1];f=s.f[fid];f['content']=(req.post_data_buffer or b'').decode('latin-1');f['modifiedTime']=s.mod();f['ver']=f.get('ver',1)+1
+                return ok({'id':fid,'trashed':f.get('trashed',False)})
+            body=(req.post_data_buffer or b'').decode('latin-1');b=re.search(r'boundary=(\S+)',req.headers['content-type']).group(1)
             parts=[p for p in body.split('--'+b) if p.strip() and p.strip()!='--']
             meta=json.loads(parts[0].split('\r\n\r\n',1)[1]);raw=parts[1].split('\r\n\r\n',1)[1]
             try:content=json.loads(raw)

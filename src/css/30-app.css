@@ -668,3 +668,13 @@ html[data-theme=hud] .vc{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur
 .mpop .mlab{display:block;padding:6px 10px 2px;line-height:1.3}
 /* rilascio di file da altre app */
 .fdrop{outline:2px dashed var(--vio)!important;outline-offset:-4px;background:color-mix(in srgb,var(--vio) 10%,transparent)!important}
+/* schemi disegnati nelle note */
+.cv-l{margin:8px 6px 4px;font-size:12px}.cvseg button{font-size:12px}
+.fig-box{display:flex;flex-direction:column;gap:8px;margin:4px 0 10px}.fig-box.sm{margin:6px 0 2px}
+.fig-cv{display:block;max-width:100%;height:auto!important;cursor:zoom-in;padding:6px}
+.fig-a{display:flex;flex-wrap:wrap;gap:6px}.fig-a .dang{color:#E5484D}
+.fig-full{position:fixed;inset:0;z-index:60;background:rgba(4,10,20,.94);display:flex;flex-direction:column}
+.fig-top{display:flex;align-items:center;gap:8px;padding:10px 14px;color:#fff}.fig-top b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fig-top .b{color:#fff}
+.fig-w{flex:1;overflow:hidden;position:relative;touch-action:none}
+.fig-big{position:absolute;left:0;top:0;background:#FFFEFA;border-radius:8px;transform-origin:0 0;box-shadow:0 10px 40px rgba(0,0,0,.5);max-width:none;max-height:none}
+.fig-back{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:40;height:40px!important;box-shadow:0 6px 24px rgba(0,0,0,.35)}
