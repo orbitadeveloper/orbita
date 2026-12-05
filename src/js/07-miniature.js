@@ -1,11 +1,11 @@
 // miniature a sinistra e panoramica di tutte le pagine
 const sideEl=document.getElementById('side'),overEl=document.getElementById('over');let thumbT=0;
 let showSide=(()=>{try{const v=localStorage.getItem('orbita-miniature');return v===null?window.innerWidth>=600:v==='1'}catch(_){return true}})();
-function lastPage(){let n=-1;bk.pages.forEach((p,i)=>{if(p.strokes.length)n=i});return n}
+function lastPage(){let n=-1;bk.pages.forEach((p,i)=>{if(pageHas(p))n=i});return n}
 function pageCount(){let n=Math.max(lastPage()+1,fp+per,1);if(per===2&&n%2)n++;return n}
 function drawThumb(cv,i,w){const h=Math.round(w*PH/PW),d=window.devicePixelRatio||1;cv.width=Math.round(w*d);cv.height=Math.round(h*d);cv.style.width=w+'px';cv.style.height=h+'px';
   const c=cv.getContext('2d'),k=d*w/PW;c.setTransform(k,0,0,k,0,0);c.fillStyle='#FFFEFA';c.fillRect(0,0,PW,PH);
-  if((PAPERS[bk.paper||0][0])!=='blank'){c.strokeStyle='#E3E7EF';c.lineWidth=2;c.beginPath();for(let y=96;y<=PH-48;y+=30){c.moveTo(32,y);c.lineTo(PW-32,y)}c.stroke()}
+  const P0=bk.pages[i];if(P0&&(P0.bg||P0.imgs))drawMedia(c,P0);else if((PAPERS[bk.paper||0][0])!=='blank'){c.strokeStyle='#E3E7EF';c.lineWidth=2;c.beginPath();for(let y=96;y<=PH-48;y+=30){c.moveTo(32,y);c.lineTo(PW-32,y)}c.stroke()}
   const P=bk.pages[i];if(P)for(const s of P.strokes)drawStroke(c,s,0)}
 function fillThumbs(box,w,extra){box.innerHTML='';const n=pageCount();
   for(let i=0;i<n;i++){const b=document.createElement('button');b.className='th'+(i>=fp&&i<fp+per?' on':'');const cv=document.createElement('canvas');drawThumb(cv,i,w);

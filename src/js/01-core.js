@@ -23,7 +23,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=(iso,o)=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('it-IT',o||{weekday:'long',day:'numeric',month:'long'})};
 function newBook(){const n=books.length;return{id:'b'+Date.now().toString(36)+n,title:'Agenda '+(n+1),color:COVERS[n%COVERS.length],paper:0,pages:[],fp:0,created:today()}}
 function page(i){while(bk.pages.length<=i)bk.pages.push({strokes:[],date:null});return bk.pages[i]}
-function written(b){return b.pages.filter(p=>p.strokes.length)}
+function written(b){return b.pages.filter(p=>p.strokes.length||p.bg||(p.imgs&&p.imgs.length))}
 function load(d){try{if(d&&d.books&&(d.books.length||d.order)){books=d.books;projects=d.projects||[];folders=d.folders||[];goals=d.goals||[];contacts=d.contacts||[];invoices=d.invoices||[];biz=d.biz||{};voice=d.voice||[];trash=d.trash||[];bk=books.find(b=>b.id===d.open)||null;view=bk?(d.view==='pages'?'pages':'cover'):'lib'}}catch(e){}
   if(!books.length)books=[newBook()];
   for(const b of bookPool())for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);

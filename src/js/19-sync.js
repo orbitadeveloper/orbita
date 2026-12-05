@@ -62,7 +62,7 @@ async function syncUnits(){const rem=await listRemote(),prev=Object.assign({},SY
   loc=units();const keys=Object.keys(loc).filter(k=>k!=='index').concat('index');
   for(const k of keys)if(conf.has(k)||!SY.ids[k]||isDirty(k))await pushUnit(k,loc[k]);
   for(const k of Object.keys(rem))if(!loc[k]&&k!=='index'&&(firstConf||prev[k]===rem[k].mod)){await trashFile(rem[k].id);delete SY.mods[k];delete SY.ids[k];delete SY.sent[k]}
-  SY.dirty=false;saveSY()}
+  SY.dirty=false;saveSY();try{await mediaSync()}catch(_){}}
 async function dailyCopy(){const d=today();if(SY.copyDay===d)return;
   await createJson('Orbita copia '+d+'.json',{app:'Orbita',v:2,copy:d,books,projects,folders,goals,contacts,invoices,biz,voice,trash},SY.cpId);SY.copyDay=d;saveSY();
   const j=await (await gfetch(API+'/files?'+qs({q:"'"+SY.cpId+"' in parents and trashed=false and name contains 'Orbita copia '",fields:'files(id,name)',orderBy:'name desc',pageSize:100}))).json();

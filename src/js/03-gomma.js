@@ -30,7 +30,7 @@ stage.addEventListener('pointerdown',e=>{
   if(st.tool==='eraser'||holdEraser||penBtn){sel=[];clearTimeout(idleT);setCompact(true);snap();cur={t:'erase',pg:h.pg,cq:q,pid:e.pointerId};eraseAt(h.pg,q);drawLive();return}
   if(st.tool==='lasso'){const bb=selBox();
     if(bb&&h.pg===selPg&&q[0]>bb.x&&q[0]<bb.x+bb.w&&q[1]>bb.y&&q[1]<bb.y+bb.h){snap();drag={x:q[0],y:q[1],pg:h.pg};return}
-    sel=[];selPg=h.pg;cur={t:'lasso',pts:[q],pg:h.pg};drawLive();return}
+    sel=[];selPg=h.pg;cur={t:'lasso',pts:[q],pg:h.pg,img:imgAt(h.pg,q),x0:e.clientX,y0:e.clientY};drawLive();return}
   sel=[];clearTimeout(idleT);setCompact(true);
   if(st.tool==='shape'){cur={t:'shape',kind:st.shape,a:[q[0],q[1]],b:[q[0],q[1]],color:st.color,w:SIZES[st.size].w,id:uid++,pg:h.pg};drawLive();return}
   const hl=st.tool==='hl';
@@ -74,7 +74,7 @@ function end(e){
   if(drag){drag=null;save();return}
   if(!cur)return;
   if(cur.t==='erase'){save();cur=null;drawLive();return}
-  if(cur.t==='lasso'){const poly=cur.pts,pg=cur.pg;cur=null;
+  if(cur.t==='lasso'){const poly=cur.pts,pg=cur.pg,tapImg=cur.img&&Math.hypot(e.clientX-cur.x0,e.clientY-cur.y0)<8?cur.img:null;cur=null;if(tapImg){drawLive();imgEdit(pg,tapImg);return}
     if(poly.length>4){sel=page(pg).strokes.filter(s=>{const n=s.pts.filter(p=>inPoly(p[0],p[1],poly)).length;return n>s.pts.length*.6}).map(s=>s.id);selPg=pg}redraw();return}
   snap();const s=snapped||cur;
   if(s.t==='shape'){if(Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1])<4){cur=null;snapped=null;undoStack.pop();updUndo();drawLive();return}s.pts=shapePts(s)}

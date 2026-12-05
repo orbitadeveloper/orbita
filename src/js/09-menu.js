@@ -21,7 +21,7 @@ function renderPanel(){const P=document.getElementById('panel'),sec=secOf(libTab
   document.getElementById('libMain').style.marginLeft=(72+(panelOpen&&window.innerWidth>=700?240:0))+'px';
   if(!panelOpen)return;
   if(sec==='a'){P.append(el('h4',null,'Agenda'),pItem('Agende',books.filter(b=>!b.archived).length,libTab==='a',()=>goSec('a')),pItem('Archivio',books.filter(b=>b.archived).length,libTab==='r',()=>goSec('r')),pItem('Cestino',trash.length||null,libTab==='t',()=>goSec('t')));
-    const n=el('button','pi add','+ Nuova agenda');n.onclick=()=>{const b=newBook();books.push(b);save();goSec('a');openSheet(b,true)};P.append(n);return}
+    const n=el('button','pi add','+ Nuova agenda');n.onclick=()=>{const b=newBook();books.push(b);save();goSec('a');openSheet(b,true)};const np=el('button','pi add','+ Agenda da un PDF');np.onclick=()=>insertPdf(true);P.append(n,np);return}
   if(sec==='p'){P.append(el('h4',null,'Progetti'),pItem('Dashboard',null,libTab==='p',()=>goSec('p')));
     if(projects.length||folders.length)P.append(el('span','psep','Cartelle e progetti'));panelTree(P);
     const f=el('div','pnew2'),inp=el('input');inp.placeholder='+ Nuovo progetto';inp.maxLength=50;

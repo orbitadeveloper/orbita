@@ -492,9 +492,47 @@ def t_impostazioni(b):
     check('impostazioni: copia scaricata',d.value.suggested_filename.startswith('Orbita copia'))
     check('impostazioni: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_media(b):
+    import http.server,threading,functools,shutil
+    shutil.copytree(os.path.join(D,'vendor'),'/tmp/vendor',dirs_exist_ok=True)
+    srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory='/tmp'));http.server.SimpleHTTPRequestHandler.log_message=lambda *a:None
+    threading.Thread(target=srv.serve_forever,daemon=True).start();url='http://127.0.0.1:%d/orbita_test.html'%srv.server_port
+    # PDF minimo di 2 pagine
+    objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>']
+    for i,txt in enumerate(['Pagina uno','Pagina due']):
+        st='BT /F1 36 Tf 72 700 Td (%s) Tj ET'%txt
+        objs.append('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents %d 0 R /Resources << /Font << /F1 7 0 R >> >> >>'%(4+i*2))
+        objs.append('<< /Length %d >>\nstream\n%s\nendstream'%(len(st),st))
+    objs.append('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')
+    out='%PDF-1.4\n';offs=[]
+    for i,o in enumerate(objs):offs.append(len(out));out+='%d 0 obj\n%s\nendobj\n'%(i+1,o)
+    x=len(out);out+='xref\n0 %d\n0000000000 65535 f \n'%(len(objs)+1)+''.join('%010d 00000 n \n'%o for o in offs)+'trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF'%(len(objs)+1,x)
+    open('/tmp/prova.pdf','w').write(out)
+    from PIL import Image;Image.new('RGB',(400,300),(200,60,60)).save('/tmp/foto.jpg')
+    c=b.new_context(viewport={'width':1280,'height':800});c.add_init_script("localStorage.setItem('orbita-suggerimenti','false')");pg=c.new_page();pg.errs=[];pg.on('pageerror',lambda e:pg.errs.append(str(e)))
+    pg.goto(url);pg.wait_for_timeout(400);pg.click('#lgGo');pg.wait_for_timeout(300)
+    E(pg,"bk=books[0];setView('pages')");pg.wait_for_timeout(300)
+    with pg.expect_file_chooser() as fc:
+        pg.click('#insBtn');pg.wait_for_timeout(150);pg.click('#mPop >> text=Foto o immagine…')
+    fc.value.set_files('/tmp/foto.jpg');pg.wait_for_timeout(800)
+    check('foto: inserita e da posizionare',pg.locator('.ie-box').count()==1)
+    bb=pg.locator('.ie-box').bounding_box();pg.mouse.move(bb['x']+20,bb['y']+20);pg.mouse.down();pg.mouse.move(bb['x']+80,bb['y']+60,steps=5);pg.mouse.up()
+    pg.click('.ie-bar >> text=Fatto');pg.wait_for_timeout(300)
+    check('foto: spostata e salvata',E(pg,"page(fp).imgs.length")==1 and E(pg,"page(fp).imgs[0].x")>0)
+    check('foto: nell’archivio',pg.evaluate("E(`idbTx(s=>s.getAllKeys()).then(r=>r.result.filter(k=>k.startsWith('media:')).length)`)")==1)
+    with pg.expect_file_chooser() as fc:
+        pg.click('#insBtn');pg.wait_for_timeout(150);pg.click('#mPop >> text=Pagine da un PDF…')
+    fc.value.set_files('/tmp/prova.pdf');pg.wait_for_timeout(4000)
+    check('PDF: pagine inserite',E(pg,"bk.pages.filter(p=>p.bg).length")==2,E(pg,"bk.pages.length"))
+    E(pg,"MC.clear()");pg.reload();pg.wait_for_timeout(1500);E(pg,"bk=books[0];setView('pages')");pg.wait_for_timeout(1200)
+    check('PDF e foto restano dopo il riavvio',E(pg,"bk.pages.filter(p=>p.bg).length")==2 and E(pg,"[...MC.keys()].length")>=1)
+    r=pg.evaluate("E(`(async()=>{const cv=document.createElement('canvas');cv.width=200;cv.height=300;const g=cv.getContext('2d');g.fillStyle='#ddd';g.fillRect(0,0,200,300);const b=await createImageBitmap(cv);const o=warp(b,[[10,10],[190,20],[180,290],[5,280]],true);return [o.width,o.height]})()`)")
+    check('scansione: raddrizzamento',r[0]>150 and r[1]>250,r)
+    check('media: nessun errore',not pg.errs,pg.errs[:1]);c.close();srv.shutdown()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida,t_colori,t_impostazioni)
+    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida,t_colori,t_impostazioni,t_media)
     for t in [x for x in ALL if not os.environ.get('ONLY') or x.__name__ in os.environ['ONLY'].split(',')]:
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))
