@@ -175,15 +175,15 @@ def t_explorer(b):
 def t_avvio(b):
     c,pg=page(b);E(pg,SEED)
     for sec,lab in [("'p:'+projects[0].id",'progetto'),("'p'",'dashboard'),("'x'",'explorer'),("'s'",'impostazioni'),("'t'",'cestino'),("'a'",'agende')]:
-        E(pg,"goSec(%s);save()"%sec);pg.errs.clear();pg.reload();pg.wait_for_timeout(500)
+        E(pg,"goSec(%s);save()"%sec);pg.errs.clear();pg.reload();pg.wait_for_function('window.orbitaReady',timeout=15000);pg.wait_for_timeout(400)
         ok=not pg.errs
         if lab=='progetto':ok=ok and pg.locator('.tt-row').count()>=2
         check('avvio diretto in '+lab+' senza errori',ok,pg.errs[:1])
-    E(pg,"goSec('p:'+projects[0].id)");pg.reload();pg.wait_for_timeout(500);pg.wait_for_selector('.rail-b[data-sec=p]',state='visible',timeout=15000)
+    E(pg,"goSec('p:'+projects[0].id)");pg.reload();pg.wait_for_function('window.orbitaReady',timeout=15000);pg.wait_for_timeout(400);pg.wait_for_selector('.rail-b[data-sec=p]',state='visible',timeout=15000)
     pg.click('.rail-b[data-sec=p]');pg.wait_for_timeout(500)
     check('dopo l’avvio: secondo tocco sul menu chiude il pannello',E(pg,"document.getElementById('panel').hidden"))
     check('dopo l’avvio: annulla non torna a dati vuoti',E(pg,"HI.u.length")==0 and E(pg,"projects.length")==1)
-    E(pg,"bk=books[0];setView('pages')");pg.reload();pg.wait_for_timeout(500)
+    E(pg,"bk=books[0];setView('pages')");pg.reload();pg.wait_for_function('window.orbitaReady',timeout=15000);pg.wait_for_timeout(400)
     check('avvio diretto nelle pagine dell’agenda senza errori',not pg.errs,pg.errs[:1]);c.close()
 
 def t_smista(b):
