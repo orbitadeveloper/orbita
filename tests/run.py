@@ -610,9 +610,30 @@ def t_calendario(b):
     check('ricorrente: nasce la successiva',E(pg,"projects[0].items.filter(i=>i.type==='attivita'&&i.due==='2026-12-08'&&isOpen(projects[0],i)).length")==1)
     check('calendario: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_ritocchi(b):
+    D_=Drive();c,pg=page(b,D_);wait_sync(pg)
+    E(pg,"const pr=newProject('Rossi');projects.push(pr);const t=newItem(pr,'attivita','Consegna preventivo');t.due=today();t.dueTime='11:00';const t2=newItem(pr,'attivita','Ordinare materiali');t2.due=today();appts.push({id:'a1',title:'Riunione',date:today(),start:'15:00',end:'16:00'});save();0")
+    E(pg,"projFolder(projects[0])");pg.wait_for_timeout(800)
+    E(pg,"(()=>{const pr=projects[0];pr.name='Rossi Cucina';prFolderRename(pr)})()");pg.wait_for_timeout(800)
+    check('progetto rinominato: cartella su Drive rinominata',any(x['name']=='Rossi Cucina' and x['mimeType']=='application/vnd.google-apps.folder' for x in D_.f.values()),[x['name'] for x in D_.f.values() if 'folder' in x['mimeType']])
+    E(pg,"diaryOpen()");pg.wait_for_timeout(500)
+    L=E(pg,"(()=>{const D=diaryLay(bk,fp);return [D.prog.rows.map(r=>r.t||'-').join(','),D.top>96]})()")
+    check('diario: in programma con orari (attività senza orario = tutto il giorno)',L[0]=='11:00,15:00,-' and L[1],L)
+    E(pg,"(()=>{const D=diaryLay(bk,fp);diaryTap(fp,[D.vivi.x+20,D.vivi.y+20])})()");pg.wait_for_timeout(300)
+    pg.fill('.ap-sh textarea','la cena con la mia famiglia');pg.click('.ap-sh >> text=Salva');pg.wait_for_timeout(300)
+    check('diario: oggi vivi per…',E(pg,"page(fp).vivi")=='la cena con la mia famiglia')
+    check('diario: frase del giorno',len(E(pg,"fraseDi(today())"))>10 and E(pg,"fraseDi(today())")==E(pg,"fraseDi(today())"))
+    E(pg,"openTask(projects[0],projects[0].items.find(i=>i.type==='attivita'&&!i.dueTime))");pg.wait_for_timeout(300)
+    check('attività: scadenza tutto il giorno',pg.locator('.tsheet-bg .due-t').inner_text()=='Tutto il giorno')
+    E(pg,"closeTask();setView('lib');goSec('cal');calV='week';calD=today();renderLib()");pg.wait_for_timeout(400)
+    check('calendario: attività con orario nella griglia',pg.locator('.cl-ev.tk').count()==1 and pg.locator('.cl-ad .cl-ch.tk').count()==1)
+    with pg.expect_download() as dd:E(pg,"exportPages(books.find(b=>b.diary),[books.find(b=>b.diary).pages.findIndex(p=>p.date===today())],'Diario')")
+    check('diario: esportazione con i riquadri',dd.value.suggested_filename=='Diario.pdf')
+    check('ritocchi: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida,t_colori,t_impostazioni,t_media,t_diario,t_calendario)
+    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida,t_colori,t_impostazioni,t_media,t_diario,t_calendario,t_ritocchi)
     for t in [x for x in ALL if not os.environ.get('ONLY') or x.__name__ in os.environ['ONLY'].split(',')]:
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))

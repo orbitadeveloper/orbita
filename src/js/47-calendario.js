@@ -18,28 +18,29 @@ function renderCal(body,h1){h1.textContent='Calendario';const top=el('div','cl-t
   if(calV==='month')calMonth(body);else if(calV==='week')calWeek(body);else calDay(body)}
 function chipAppt(a){const c=el('button','cl-ch ap');c.append(el('b',null,a.start||''),el('span',null,a.title||'Appuntamento'));if(a.gid)c.classList.add('g');c.title=(a.start?a.start+(a.end?'–'+a.end:'')+' ':'')+a.title;
   c.onclick=e=>{e.stopPropagation();apptEdit(a)};c.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button)return;dragTo(e,a.title,'[data-cday]',d=>{if(d&&d!==a.date){a.date=d;a.mod=Date.now();save();renderLib();toast('Spostato al '+fmtDate(d,{day:'numeric',month:'long'}))}})};return c}
-function chipTask(x){const c=el('button','cl-ch tk');const d=el('span','pdot');d.style.background=x.pr.color;c.append(d,el('span',null,itemTitle(x.it)));c.title=x.pr.name+' · '+itemTitle(x.it);
+function chipTask(x){const c=el('button','cl-ch tk');const d=el('span','pdot');d.style.background=x.pr.color;c.append(d);if(x.it.dueTime)c.append(el('b',null,x.it.dueTime));c.append(el('span',null,itemTitle(x.it)));c.title=x.pr.name+' · '+itemTitle(x.it);
   c.onclick=e=>{e.stopPropagation();openTask(x.pr,x.it)};c.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button)return;dragTo(e,itemTitle(x.it),'[data-cday]',d2=>{if(d2&&d2!==x.it.due){x.it.due=d2;save();renderLib();toast('Scadenza spostata al '+fmtDate(d2,{day:'numeric',month:'long'}))}})};return c}
 function diaryDays(pre){const b=books.find(x=>x.id===DIARY),s=new Set();if(b)for(const p of b.pages)if(p.date&&p.date.startsWith(pre)&&pageHas(p))s.add(p.date);return s}
 function calMonth(body){const[y,m]=calD.split('-').map(Number),first=isoD(new Date(y,m-1,1)),start=monday(first),g=el('div','cl-m'),pre=y+'-'+String(m).padStart(2,'0'),dd=diaryDays(pre),tdy=today();
   for(const n of GSET)g.append(el('div','cl-wd',n));
   for(let i=0;i<42;i++){const d=addDays(start,i);if(i>=35&&d.slice(0,7)!==pre)break;const c=el('div','cl-d'+(d.slice(0,7)!==pre?' out':'')+(d===tdy?' td':'')+(d===calD?' cur':''));c.dataset.cday=d;
     const hd=el('div','cl-dh');hd.append(el('b',null,String(+d.slice(8))));if(dd.has(d)){const di=el('button','cl-di','✎');di.title='Pagina del diario';di.onclick=e=>{e.stopPropagation();diaryGo(d)};hd.append(di)}c.append(hd);
-    const A=appts.filter(a=>!a.del&&a.date===d).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),T=dueOn(d),all=[...A.map(chipAppt),...T.map(chipTask)];all.slice(0,4).forEach(x=>c.append(x));if(all.length>4)c.append(el('span','cl-more','+'+(all.length-4)));
+    const A=appts.filter(a=>!a.del&&a.date===d).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),T=dueOn(d).sort((a,b)=>(a.it.dueTime||'').localeCompare(b.it.dueTime||'')),all=[...A.map(chipAppt),...T.map(chipTask)];all.slice(0,4).forEach(x=>c.append(x));if(all.length>4)c.append(el('span','cl-more','+'+(all.length-4)));
     c.onclick=()=>{calD=d;calV='day';renderLib()};g.append(c)}body.append(g)}
 function calWeek(body){const s=monday(calD),w=el('div','cl-w'),H0=7,H1=22,tdy=today();const hc=el('div','cl-hc');hc.append(el('div','cl-hh'));for(let h=H0;h<H1;h++)hc.append(el('div','cl-hl',h+':00'));w.append(hc);
   for(let i=0;i<7;i++){const d=addDays(s,i),col=el('div','cl-wc'+(d===tdy?' td':''));const hd=el('button','cl-wh');hd.append(el('span',null,GSET[i]),el('b',null,String(+d.slice(8))));hd.onclick=()=>{calD=d;calV='day';renderLib()};
-    const ad=el('div','cl-ad');ad.dataset.cday=d;for(const a of appts.filter(a=>!a.del&&a.date===d&&!a.start))ad.append(chipAppt(a));for(const x of dueOn(d))ad.append(chipTask(x));
+    const ad=el('div','cl-ad');ad.dataset.cday=d;for(const a of appts.filter(a=>!a.del&&a.date===d&&!a.start))ad.append(chipAppt(a));for(const x of dueOn(d).filter(x=>!x.it.dueTime))ad.append(chipTask(x));
     const gr=el('div','cl-g');gr.style.height=((H1-H0)*44)+'px';for(let h=H0;h<H1;h++){const sl=el('div','cl-sl');sl.style.top=((h-H0)*44)+'px';sl.onclick=()=>apptEdit({date:d,start:String(h).padStart(2,'0')+':00',end:String(h+1).padStart(2,'0')+':00'});gr.append(sl)}
     for(const a of appts.filter(a=>!a.del&&a.date===d&&a.start)){const st=Math.max(H0*60,hm(a.start)),en=Math.min(H1*60,hm(a.end)||st+60),b=el('button','cl-ev');b.style.top=((st-H0*60)/60*44)+'px';b.style.height=Math.max(22,(en-st)/60*44-2)+'px';
       b.append(el('b',null,a.start+(a.end?'–'+a.end:'')),el('span',null,a.title));if(a.gid)b.classList.add('g');b.onclick=e=>{e.stopPropagation();apptEdit(a)};gr.append(b)}
+    for(const x of dueOn(d).filter(x=>x.it.dueTime)){const st=Math.max(H0*60,Math.min(H1*60-30,hm(x.it.dueTime))),b=el('button','cl-ev tk');b.style.top=((st-H0*60)/60*44)+'px';b.style.height='26px';b.style.borderLeft='4px solid '+x.pr.color;b.append(el('b',null,x.it.dueTime+' · '+itemTitle(x.it)));b.title=x.pr.name;b.onclick=e=>{e.stopPropagation();openTask(x.pr,x.it)};gr.append(b)}
     if(d===tdy){const n=new Date(),mn=n.getHours()*60+n.getMinutes();if(mn>H0*60&&mn<H1*60){const ln=el('div','cl-now');ln.style.top=((mn-H0*60)/60*44)+'px';gr.append(ln)}}
     col.append(hd,ad,gr);w.append(col)}body.append(w)}
 function calDay(body){const d=calD,box=el('div','cl-day'),A=appts.filter(a=>!a.del&&a.date===d).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),T=dueOn(d);
   const di=el('button','b sm pri','✎ Apri la pagina del diario');di.onclick=()=>diaryGo(d);const na=el('button','b sm','+ Appuntamento');na.onclick=()=>apptEdit({date:d});const h=el('div','cl-dt');h.append(di,na);box.append(h);
   box.append(el('h3','year','Appuntamenti'));if(!A.length)box.append(el('p','lbl','Nessun appuntamento.'));for(const a of A){const r=el('button','cl-row');r.append(el('b',null,a.start?(a.start+(a.end?'–'+a.end:'')):'Tutto il giorno'),el('span',null,a.title));
     if(a.src){const s=el('span','tag soft','dal diario');r.append(s)}if(a.gid)r.append(el('span','tag soft','Google'));r.onclick=()=>apptEdit(a);box.append(r)}
-  box.append(el('h3','year','Attività in scadenza'));if(!T.length)box.append(el('p','lbl','Nessuna.'));for(const x of T){const r=el('button','cl-row');const dt=el('span','pdot');dt.style.background=x.pr.color;r.append(dt,el('span',null,itemTitle(x.it)),el('span','lbl',x.pr.name));r.onclick=()=>openTask(x.pr,x.it);box.append(r)}
+  box.append(el('h3','year','Attività in scadenza'));if(!T.length)box.append(el('p','lbl','Nessuna.'));for(const x of T.sort((a,b)=>(a.it.dueTime||'').localeCompare(b.it.dueTime||''))){const r=el('button','cl-row');const dt=el('span','pdot');dt.style.background=x.pr.color;r.append(dt,el('b',null,x.it.dueTime||'Tutto il giorno'),el('span',null,itemTitle(x.it)),el('span','lbl',x.pr.name));r.onclick=()=>openTask(x.pr,x.it);box.append(r)}
   body.append(box)}
 // scheda appuntamento
 function apptEdit(a0){const isNew=!a0.id,a=Object.assign({title:'',date:today(),start:'',end:'',notes:'',pr:null},a0);const bg=el('div','sheet-bg ap-bg'),sh=el('div','sheet ap-sh');bg.append(sh);
@@ -60,7 +61,7 @@ function apptEdit(a0){const isNew=!a0.id,a=Object.assign({title:'',date:today(),
 const REC={day:'Ogni giorno',week:'Ogni settimana',month:'Ogni mese',year:'Ogni anno'};
 function recNext(d,ev){const[y,m,g]=d.split('-').map(Number);return ev==='day'?addDays(d,1):ev==='week'?addDays(d,7):ev==='month'?isoD(new Date(y,m,g)):isoD(new Date(y+1,m-1,g))}
 function recCheck(){for(const pr of projects)for(const it of [...pr.items]){if(it.type!=='attivita'||!it.rec||it.recDone||isOpen(pr,it))continue;it.recDone=true;
-  const n=JSON.parse(JSON.stringify(it));Object.assign(n,{id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),status:sts(pr)[0].id,due:recNext(it.due||today(),it.rec),spent:0,log:[],run:null,recDone:false,date:today()});
+  const n=JSON.parse(JSON.stringify(it));Object.assign(n,{dueTime:it.dueTime||'',id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),status:sts(pr)[0].id,due:recNext(it.due||today(),it.rec),spent:0,log:[],run:null,recDone:false,date:today()});
   delete n.done;for(const c of n.checks||[])for(const x of c.items||[])x.done=false;pr.items.splice(pr.items.indexOf(it),0,n);toast('Attività ricorrente: la prossima è il '+fmtDate(n.due,{day:'numeric',month:'long'}))}}
 function recMenu(a,it,done){showMenu(a,m=>{m.append(el('span','lbl mlab','Ripeti l’attività'),mItem('Non si ripete',()=>{delete it.rec;hideMenu();save();done()},{on:!it.rec}));for(const k in REC)m.append(mItem(REC[k],()=>{it.rec=k;if(!it.due)it.due=today();hideMenu();save();done()},{on:it.rec===k}))})}
 // Kanban del progetto
@@ -71,3 +72,6 @@ function kanban(pr,body){const S=sts(pr),wrap=el('div','kb');for(const s of S){c
       c.onclick=()=>openTask(pr,it);c.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button)return;dragTo(e,itemTitle(it),'[data-kst]',sid=>{if(sid&&sid!==it.status){it.status=sid;save();renderLib()}})};col.append(c)}
     const ad=el('button','kb-add','+ Aggiungi');ad.onclick=()=>{const n=newItem(pr,'attivita','',s.id);save();renderLib();setTimeout(()=>openTask(pr,n),60)};col.append(ad);wrap.append(col)}
   body.append(wrap)}
+// rinominando un progetto si rinomina anche la sua cartella su Drive (subito, o al prossimo collegamento)
+async function prFolderRename(pr){if(!pr.dfid)return;if(!tok){pr.dfRen=1;return}try{await gfetch(API+'/files/'+pr.dfid+'?fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:pr.name})});delete pr.dfRen;if(typeof EXC!=='undefined')EXC.clear();save()}catch(_){pr.dfRen=1}}
+async function prFolderPending(){for(const pr of projects)if(pr.dfRen&&tok)await prFolderRename(pr)}

@@ -52,7 +52,7 @@ const HELP=[
   s:['“Mostra ritaglio” nella scheda o “Originale” nella nota lo fa vedere.','“Vai all’agenda” apre la pagina con il blocco evidenziato.','Menu ⋯ › Ritrascrivi rifà la trascrizione.']},
  // diario e calendario
  {id:'diario',ch:'diary',sec:['pg','a','cal'],t:'Il Diario',w:'Un’agenda sempre presente con una pagina per ogni giorno. Non si può eliminare.',
-  s:['Menu Agenda › “Diario · oggi”, oppure tocca la sua copertina.','A destra della pagina i cavalierini: tocca un mese, poi un giorno. “Oggi” torna al giorno corrente.','Le frecce sfogliano i giorni; “+” aggiunge un’altra pagina allo stesso giorno.','Un puntino sul giorno: c’è qualcosa di scritto (viola) o un appuntamento (rosso).']},
+  s:['Menu Agenda › “Diario · oggi”, oppure tocca la sua copertina.','A destra della pagina i cavalierini: tocca un mese, poi un giorno. “Oggi” torna al giorno corrente.','Le frecce sfogliano i giorni; “+” aggiunge un’altra pagina allo stesso giorno.','Un puntino sul giorno: c’è qualcosa di scritto (viola) o un appuntamento (rosso).','In cima a ogni giorno: “Oggi festeggia perché…” con una frase nuova ogni giorno, “Oggi vivi per…” (toccalo e scrivi il tuo motivo) e “In programma” con appuntamenti e scadenze delle attività, con l’orario.']},
  {id:'appdiario',ch:'diary',sec:['pg','cal'],t:'Appuntamenti scritti a mano',w:'Scrivi un orario nel diario (“ore 15 riunione Rossi”, “dalle 9 alle 11 sopralluogo”, “domani 10:30 dentista”): accanto alla riga compare una proposta.',
   s:['✓ la aggiunge al calendario; ✕ la scarta.','Tocca il testo della proposta per correggere titolo, giorno e orari prima di salvarla.','Una volta aggiunto, l’etichetta verde apre l’appuntamento.']},
  {id:'calendario',ch:'diary',sec:['cal'],t:'Il Calendario',w:'Mese, settimana e giorno: appuntamenti, scadenze delle attività e giorni del diario.',
@@ -68,7 +68,7 @@ const HELP=[
   s:['“+ Aggiungi attività” a sinistra: scrivi e tocca fuori per crearla.','Trascina la maniglia ⠿ per riordinare; trascina le intestazioni per spostare le colonne.','“Colonne” sceglie quali vedere; “Gestisci stati” crea i tuoi stati.','Kanban: trascina una scheda in un’altra colonna per cambiarne lo stato.']},
  {id:'ricorrenti',ch:'proj',sec:['pr','cal'],t:'Attività ricorrenti',w:'Un’attività può ripetersi ogni giorno, settimana, mese o anno.',s:['Nella scheda attività: “Ripeti” e scegli la frequenza.','Quando la completi nasce subito la successiva, con la nuova scadenza.']},
  {id:'scheda',ch:'proj',sec:['pr'],t:'La scheda attività',w:'Tocca un’attività per aprirne la scheda completa.',
-  s:['Stato, scadenza, durata, assegnatari (anche più di uno), Importante e Urgente.','Descrizione con grassetto, elenchi e tabelle; liste di controllo; allegati.','A destra le note collegate: scrivine una o collega una nota del progetto.','Il timer ▶ conta il tempo impiegato.']},
+  s:['Stato, scadenza con orario (senza orario vale tutto il giorno), durata, assegnatari (anche più di uno), Importante e Urgente.','Descrizione con grassetto, elenchi e tabelle; liste di controllo; allegati.','A destra le note collegate: scrivine una o collega una nota del progetto.','Il timer ▶ conta il tempo impiegato.']},
  {id:'note',ch:'proj',sec:['pr'],t:'Le note del progetto',w:'Le note raccolgono idee e appunti del progetto. Quelle collegate a un’attività compaiono nella sua scheda.',
   s:['Trascina la nota con ⠿ su un’attività per collegarla.','Menu ⋯ › Modifica, poi Salva o Annulla.','Menu ⋯ › Elimina (tocca due volte per confermare).']},
  // raccolta
@@ -117,6 +117,7 @@ const HELP=[
  {id:'offline',ch:'data',sec:['s'],t:'Senza connessione',w:'Orbita funziona anche offline: salva sul tablet e invia a Drive appena torna la rete.',
   s:['In alto vedi “Offline · salvato sul tablet” o “Modifiche da salvare”.','Al ritorno della rete il salvataggio riparte da solo.']},
  // novità
+ {id:'n-riquadri',ch:'new',sec:[],t:'Diario con riquadri e orari',w:'Ogni giorno del diario mostra la frase del giorno, il tuo “Oggi vivi per…” e le scadenze; le attività hanno anche l’orario; rinominare un progetto rinomina la sua cartella su Drive.',s:[]},
  {id:'n-audio',ch:'new',sec:[],t:'Audio collegato e PDF',w:'Registra mentre scrivi e riascolta toccando i tratti; esporta pagine e progetti in PDF.',s:[]},
  {id:'n-diario',ch:'new',sec:[],t:'Diario, Calendario e Kanban',w:'Diario con cavalierini, appuntamenti scritti a mano, calendario con Google, Kanban e attività ricorrenti.',s:[]},
  {id:'n-foto',ch:'new',sec:[],t:'Foto, scansioni e PDF',w:'Inserisci immagini e documenti nelle pagine e scrivici sopra.',s:[]},

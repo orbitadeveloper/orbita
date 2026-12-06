@@ -4,8 +4,8 @@ async function mediaReady(P){for(const m of[P.bg&&P.bg.m,...(P.imgs||[]).map(o=>
 // disegna una pagina intera su una tela nuova (senza ombre né interfaccia)
 async function pageCanvas(b,i,w){const P=b.pages[i]||{strokes:[]},d=PSIZES[b.size||'A5']||PSIZES.A5,pw=d[0]*4,ph=d[1]*4,k=w/pw,cv=document.createElement('canvas');cv.width=w;cv.height=Math.round(ph*k);await mediaReady(P);
   const c=cv.getContext('2d');c.scale(k,k);c.fillStyle='#FFFEFA';c.fillRect(0,0,pw,ph);const PW0=PW,PH0=PH;PW=pw;PH=ph;
-  try{const t=PAPERS[b.paper||0][0];if(t!=='blank'&&!P.bg){c.strokeStyle=t==='grid'?'#E4E7EF':'#DCE2EC';c.lineWidth=1;c.beginPath();for(let y=96;y<=ph-48;y+=30){c.moveTo(32,y);c.lineTo(pw-32,y)}if(t==='grid')for(let x=32;x<=pw-32;x+=30){c.moveTo(x,96);c.lineTo(x,96+Math.floor((ph-144)/30)*30)}c.stroke()}
-    if(P.bg||P.imgs)drawMedia(c,P);if(!P.bg){c.strokeStyle='#C9C2F5';c.lineWidth=1.5;c.beginPath();c.moveTo(32,70);c.lineTo(pw-32,70);c.stroke()}
+  try{const DL=b.diary?diaryLay(b,i):null,T0=DL?DL.top:96,t=PAPERS[b.paper||0][0];if(t!=='blank'&&!P.bg){c.strokeStyle=t==='grid'?'#E4E7EF':'#DCE2EC';c.lineWidth=1;c.beginPath();for(let y=T0;y<=ph-48;y+=30){c.moveTo(32,y);c.lineTo(pw-32,y)}if(t==='grid')for(let x=32;x<=pw-32;x+=30){c.moveTo(x,T0);c.lineTo(x,T0+Math.floor((ph-48-T0)/30)*30)}c.stroke()}
+    if(P.bg||P.imgs)drawMedia(c,P);if(DL)drawDiaryBoxes(c,b,i,DL);if(!P.bg){c.strokeStyle='#C9C2F5';c.lineWidth=1.5;c.beginPath();c.moveTo(32,70);c.lineTo(pw-32,70);c.stroke()}
     c.fillStyle='#4A37C9';c.font='600 17px Inter,sans-serif';c.textAlign='right';if(P.date)c.fillText(fmtDate(P.date),pw-32,56);c.fillStyle='#8A90A0';c.font='500 13px Inter,sans-serif';c.fillText(String(i+1),pw-32,ph-20);
     for(const s of P.strokes)drawStroke(c,s,0)}finally{PW=PW0;PH=PH0}return cv}
 const blobOf=(cv,t,q)=>new Promise(r=>cv.toBlob(r,t||'image/jpeg',q||.9));

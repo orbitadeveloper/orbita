@@ -22,5 +22,5 @@ function folderMenu(a,f,nameNode){let arm=0;showMenu(a,m=>{
     el('div','msep'),
     mItem('Elimina cartella',b=>{if(Date.now()-arm<2500){hideMenu();delFolder(f);renderLib()}else{arm=Date.now();b.lastChild.textContent='Tocca ancora: il contenuto sale di livello'}},{color:'#C62828'}))})}
 function projMenuRename(pr){const t=document.querySelector('.lib-h .h1t');if(!t)return;const i=el('input','pname');i.value=pr.name;i.maxLength=50;t.replaceWith(i);i.focus();i.select();
-  const ok=()=>{pr.name=i.value.trim()||pr.name;save();renderLib()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')i.blur();if(e.key==='Escape'){i.onblur=null;renderLib()}}}
+  const ok=()=>{const old=pr.name;pr.name=i.value.trim()||pr.name;if(pr.name!==old)prFolderRename(pr);save();renderLib()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')i.blur();if(e.key==='Escape'){i.onblur=null;renderLib()}}}
 function projRowMenu(a,pr){showMenu(a,m=>{m.append(mItem('Apri',()=>{hideMenu();goSec('p:'+pr.id)}),mItem('Sposta in…',()=>{showMenu(a,m2=>folderOptions(m2,prFolder(pr),id=>{pr.folder=id;if(id)fById(id).open=true;hideMenu();save();renderLib()}))}))})}

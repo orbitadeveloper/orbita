@@ -1099,7 +1099,7 @@ function drawPage(sl){const c=bctx,pg=page(sl.pg),k=L.k;
   c.save();c.shadowColor='rgba(20,22,29,.16)';c.shadowBlur=16;c.shadowOffsetY=5;c.fillStyle='#FFFEFA';
   const R=10;c.beginPath();if(c.roundRect)c.roundRect(sl.x,sl.y,L.w,L.h,per===2?(sl.side==='l'?[R,0,0,R]:[0,R,R,0]):R);else c.rect(sl.x,sl.y,L.w,L.h);c.fill();c.restore();
   c.save();c.translate(sl.x,sl.y);c.scale(k,k);c.beginPath();c.rect(0,0,PW,PH);c.clip();
-  const t=PAPERS[bk.paper||0][0],g=30,top=96,bot=PH-48;
+  const DL=bk.diary?diaryLay(bk,sl.pg):null,t=PAPERS[bk.paper||0][0],g=30,top=DL?DL.top:96,bot=PH-48;
   if(t!=='blank'&&!pg.bg){c.strokeStyle=t==='grid'?'#E4E7EF':'#DCE2EC';c.lineWidth=1;c.beginPath();
     for(let y=top;y<=bot;y+=g){c.moveTo(32,y);c.lineTo(PW-32,y)}
     if(t==='grid')for(let x=32;x<=PW-32;x+=g){c.moveTo(x,top);c.lineTo(x,top+Math.floor((bot-top)/g)*g)}
@@ -1111,6 +1111,7 @@ function drawPage(sl){const c=bctx,pg=page(sl.pg),k=L.k;
   c.fillStyle='#8A90A0';c.font='500 13px Inter,sans-serif';c.fillText(String(sl.pg+1),ox,PH-20);
   if(per===2){const gx=sl.side==='l'?PW:0,gr=c.createLinearGradient(gx,0,sl.side==='l'?PW-36:36,0);gr.addColorStop(0,'rgba(20,22,29,.13)');gr.addColorStop(1,'rgba(20,22,29,0)');c.fillStyle=gr;c.fillRect(sl.side==='l'?PW-36:0,0,36,PH)}
   if(pg.bg||pg.imgs)drawMedia(c,pg);
+  if(DL)drawDiaryBoxes(c,bk,sl.pg,DL);
   if(auPlay){for(const s of pg.strokes){c.globalAlpha=auAlpha(s);drawStroke(c,s,0)}c.globalAlpha=1}else for(const s of pg.strokes)drawStroke(c,s,0);
   drawAsgBars(c,sl.pg);
   c.restore()}
@@ -1201,6 +1202,7 @@ stage.addEventListener('pointerdown',e=>{
   }
   const h=hit(e);if(!h)return;
   if(auListen&&auTap(h.pg,h.q))return;
+  if(bk.diary&&st.tool!=='lasso'&&diaryTap(h.pg,h.q))return;
   if(st.tool==='sort'){sortTapAt(e);return}
   stage.setPointerCapture(e.pointerId);const q=h.q;
   const penBtn=e.pointerType==='pen'&&((e.buttons&34)||e.button===2||e.button===5);
@@ -1648,7 +1650,7 @@ function folderMenu(a,f,nameNode){let arm=0;showMenu(a,m=>{
     el('div','msep'),
     mItem('Elimina cartella',b=>{if(Date.now()-arm<2500){hideMenu();delFolder(f);renderLib()}else{arm=Date.now();b.lastChild.textContent='Tocca ancora: il contenuto sale di livello'}},{color:'#C62828'}))})}
 function projMenuRename(pr){const t=document.querySelector('.lib-h .h1t');if(!t)return;const i=el('input','pname');i.value=pr.name;i.maxLength=50;t.replaceWith(i);i.focus();i.select();
-  const ok=()=>{pr.name=i.value.trim()||pr.name;save();renderLib()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')i.blur();if(e.key==='Escape'){i.onblur=null;renderLib()}}}
+  const ok=()=>{const old=pr.name;pr.name=i.value.trim()||pr.name;if(pr.name!==old)prFolderRename(pr);save();renderLib()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')i.blur();if(e.key==='Escape'){i.onblur=null;renderLib()}}}
 function projRowMenu(a,pr){showMenu(a,m=>{m.append(mItem('Apri',()=>{hideMenu();goSec('p:'+pr.id)}),mItem('Sposta in…',()=>{showMenu(a,m2=>folderOptions(m2,prFolder(pr),id=>{pr.folder=id;if(id)fById(id).open=true;hideMenu();save();renderLib()}))}))})}
 // trascinamento unico: mouse e penna partono subito; dito con pressione lunga (0,4 s) e vibrazione
 const LP_MS=400,LP_SLOP=8;
@@ -1907,7 +1909,7 @@ function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsE
   wb.onclick=e=>whoMenu(e.currentTarget,pr,it,()=>{hideMenu();refresh()});row('Assegnatario',wb);
   const dd=el('div','tp-v'),di=el('input','dpick');di.type='date';di.value=it.due||'';di.onchange=()=>{it.due=di.value||null;refresh()};
   const db=it.due?el('button','due'+(it.due<today()&&!s0.closed?' late':''),fmtDate(it.due,{weekday:'short',day:'numeric',month:'short'})):el('button','due-ic');if(!it.due){db.innerHTML=CAL;db.setAttribute('aria-label','Imposta scadenza')}
-  db.onclick=()=>openPicker(di);dd.append(db,di);if(it.due){const c=el('button','clr','×');c.setAttribute('aria-label','Togli scadenza');c.onclick=()=>{it.due=null;refresh()};dd.append(c)}row('Scadenza',dd);{const rb=el('button','b sm',it.rec?'↻ '+REC[it.rec]:'Non si ripete');rb.onclick=e=>recMenu(e.currentTarget,it,refresh);row('Ripeti',rb)}
+  db.onclick=()=>openPicker(di);dd.append(db,di);if(it.due){const c=el('button','clr','×');c.setAttribute('aria-label','Togli scadenza');c.onclick=()=>{it.due=null;it.dueTime='';refresh()};dd.append(c);const ti=el('input','dpick');ti.type='time';ti.value=it.dueTime||'';ti.onchange=()=>{it.dueTime=ti.value||'';refresh()};const tb=el('button','b sm due-t',it.dueTime?'ore '+it.dueTime:'Tutto il giorno');tb.title='Orario della scadenza';tb.onclick=()=>openPicker(ti);dd.append(tb,ti);if(it.dueTime){const c2=el('button','clr','×');c2.setAttribute('aria-label','Togli orario');c2.onclick=()=>{it.dueTime='';refresh()};dd.append(c2)}}row('Scadenza',dd);{const rb=el('button','b sm',it.rec?'↻ '+REC[it.rec]:'Non si ripete');rb.onclick=e=>recMenu(e.currentTarget,it,refresh);row('Ripeti',rb)}
   row('Priorità',flagPair(it,refresh,true));
   const ei=el('input','tin');ei.value=fmtMin(it.est);ei.placeholder='es. 2h 30m';ei.onchange=()=>{it.est=parseMin(ei.value);refresh()};row('Durata prevista',ei);
   const sp=el('div','tp-v'),rb=el('button','run'+(it.run?' on':''),it.run?'■':'▶');rb.setAttribute('aria-label',it.run?'Ferma timer':'Avvia timer');rb.onclick=()=>{toggleRun(it);refresh()};
@@ -2059,8 +2061,8 @@ function taskRow(pr,it){const r=el('div','tt-row'),s=stItem(pr,it);r.dataset.row
     else if(c.k==='urgent'){d.append(flagPair(it,upd))}
     else if(c.k==='check'){const cs=ckStats(it);if(cs.n){const t=el('span','ckcol'+(cs.done===cs.n?' ok':''),'☑ '+cs.done+'/'+cs.n);t.title=cs.done===cs.n?'Lista completata':'Elementi da completare: '+(cs.n-cs.done);d.append(t)}}
     else if(c.k==='due'){const di=el('input','dpick');di.type='date';di.value=it.due||'';di.onchange=()=>{it.due=di.value||null;upd()};
-      let b;if(it.due){const late=it.due<today()&&!s.closed;b=el('button','due'+(late?' late':'')+(s.closed?' ok':''),fmtDate(it.due,{day:'numeric',month:'short'}))}else{b=el('button','due-ic');b.innerHTML=CAL;b.setAttribute('aria-label','Imposta scadenza')}
-      b.onclick=()=>openPicker(di);d.append(b,di);if(it.due){const x=el('button','clr','×');x.setAttribute('aria-label','Togli scadenza');x.onclick=()=>{it.due=null;upd()};d.append(x)}}
+      let b;if(it.due){const late=it.due<today()&&!s.closed;b=el('button','due'+(late?' late':'')+(s.closed?' ok':''),fmtDate(it.due,{day:'numeric',month:'short'})+(it.dueTime?' · '+it.dueTime:''))}else{b=el('button','due-ic');b.innerHTML=CAL;b.setAttribute('aria-label','Imposta scadenza')}
+      b.onclick=()=>openPicker(di);d.append(b,di);if(it.due){const x=el('button','clr','×');x.setAttribute('aria-label','Togli scadenza');x.onclick=()=>{it.due=null;it.dueTime='';upd()};d.append(x)}}
     else if(c.k==='est'){const i=el('input','tin');i.value=fmtMin(it.est);i.placeholder='—';i.setAttribute('aria-label','Durata prevista, es. 2h 30m');i.onchange=()=>{it.est=parseMin(i.value);upd()};d.append(i)}
     else if(c.k==='spent'){const b=el('button','run'+(it.run?' on':''),it.run?'■':'▶');b.setAttribute('aria-label',it.run?'Ferma timer':'Avvia timer');b.onclick=()=>toggleRun(it);
       const sp=el('span','spent',fmtMin(spentNow(it))||'0m');if(it.run)sp.dataset.run=it.id;
@@ -2143,7 +2145,7 @@ function renderLib0(){const body=document.getElementById('libBody'),act=books.fi
   const pr=projects.find(p=>'p:'+p.id===libTab);h1.textContent='';const dt=el('span','pdot big');dt.style.background=pr.color;h1.append(el('span','h1k','Progetto'),el('span','h1t',pr.name),dt);{const c=contacts.find(x=>x.id===pr.client);if(c){const cb=el('button','b sm h1f h1c');cb.append(ctAvatar(c,18),el('span',null,c.name));cb.onclick=()=>ctEdit(c);h1.append(cb)}}const fb=el('button','b sm h1f','File su Drive');fb.onclick=()=>exOpenProject(pr);h1.append(fb);
   hMore.hidden=false;hMore.onclick=e=>projMenu(e.currentTarget,pr);renderProject(body,pr)}
 function projMenu(a,pr){let arm=0;showMenu(a,m=>{{const c=contacts.find(x=>x.id===pr.client);m.append(mItem('Cliente: '+(c?c.name:'nessuno')+'…',()=>clientMenu(a,pr,renderLib),c?{dot:c.color}:undefined))}m.append(mItem('Esporta in PDF',()=>{hideMenu();exportProject(pr)}));m.append(mItem('Rinomina',()=>{hideMenu();const t=document.querySelector('.lib-h .h1t'),i=el('input','pname');i.value=pr.name;i.maxLength=50;t.replaceWith(i);i.focus();i.select();
-      const ok=()=>{pr.name=i.value.trim()||pr.name;save();renderLib()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')i.blur();if(e.key==='Escape'){i.onblur=null;renderLib()}}}));
+      const ok=()=>{const old=pr.name;pr.name=i.value.trim()||pr.name;if(pr.name!==old)prFolderRename(pr);save();renderLib()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')i.blur();if(e.key==='Escape'){i.onblur=null;renderLib()}}}));
   const cs=el('div','mcol');for(const c of COVERS){const b=el('button','sw'+(c===pr.color?' on':''));b.style.background=c;b.setAttribute('aria-label','Colore progetto');b.onclick=()=>{pr.color=c;hideMenu();save();renderLib()};cs.append(b)}colorPlus(cs,'sw',COVERS,pr.color,c=>{pr.color=c;hideMenu();save();renderLib()});
   m.append(el('span','lbl mlab','Colore'),cs,el('div','msep'));
   m.append(mItem('Elimina progetto',b=>{if(Date.now()-arm<2500){hideMenu();toTrash('project',pr,pr.name,{asg:asgFind(a=>a.pid===pr.id)});for(const bb of books)for(const p of bb.pages)if(p.asg)p.asg=p.asg.filter(x=>x.pid!==pr.id);projects.splice(projects.indexOf(pr),1);save();goSec('p')}else{arm=Date.now();b.lastChild.textContent='Tocca ancora: i blocchi tornano da smistare'}},{color:'#C62828'}))})}
@@ -2259,7 +2261,7 @@ async function syncNow(){clearTimeout(syncT);if(syncing)return;if(!tok){setSync(
   if(!navigator.onLine){setSync('off');return}
   if(cur||drag){syncT=setTimeout(syncNow,1500);return}
   syncing=true;setSync('busy');
-  try{await ensureFolders();if(!SY.v2)await migrate();await syncUnits();await dailyCopy();try{await gcalSync()}catch(_){}
+  try{await ensureFolders();if(!SY.v2)await migrate();await syncUnits();await dailyCopy();try{await gcalSync()}catch(_){}try{await prFolderPending()}catch(_){}
     setSync('ok',new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}));setTimeout(()=>{try{exWarm()}catch(_){}},1500)}
   catch(e){const m=String(e.message);
     if(m==='HTTP 404'){Object.assign(SY,{folderId:null,agId:null,cpId:null,ids:{},mods:{},sent:{},dirty:true});saveSY()}
@@ -2322,7 +2324,7 @@ function renderSettings(body,h1){const k=setCur(),S=SETS.find(x=>x.id===k);h1.te
     const x=sCard(body,'Esportazione');const ex=el('button','b sm','Scarica copia completa');ex.onclick=()=>{const blob=new Blob([JSON.stringify({app:'Orbita',v:2,copy:today(),books,projects,folders,goals,contacts,invoices,biz,voice,appts,trash})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Orbita copia '+today()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
     sRow(x,'Copia sul dispositivo','Un file con tutti i tuoi dati (agende, progetti, contatti…), da conservare dove vuoi.',ex)}
   if(k==='info'){const c=sCard(body,'Orbita');const up=el('button','b sm pri','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};
-    sRow(c,'Versione','Aggiornata al 05/12/2026 16:21. Le novità arrivano da sole; il pulsante le scarica subito.',up);const nv=el('button','b sm','Novità');nv.onclick=()=>goSec('h:new');sRow(c,'Cosa c’è di nuovo','Le ultime funzioni aggiunte, nella Guida.',nv)}}
+    sRow(c,'Versione','Aggiornata al 06/12/2026 15:08. Le novità arrivano da sole; il pulsante le scarica subito.',up);const nv=el('button','b sm','Novità');nv.onclick=()=>goSec('h:new');sRow(c,'Cosa c’è di nuovo','Le ultime funzioni aggiunte, nella Guida.',nv)}}
 // cestino: ciò che elimini resta qui 30 giorni
 const TRASH_DAYS=30;
 function toTrash(kind,data,title,ctx){const t={tid:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),kind,title:title||'',at:Date.now(),data,ctx:ctx||{}};trash.unshift(t);toast((kind==='book'?'Agenda':kind==='goal'?'Obiettivo':kind==='project'?'Progetto':kind==='folder'?'Cartella':'Elemento')+' spostato nel cestino',()=>{restoreTrash(t);renderLib()});return t}
@@ -3184,7 +3186,7 @@ const HELP=[
   s:['“Mostra ritaglio” nella scheda o “Originale” nella nota lo fa vedere.','“Vai all’agenda” apre la pagina con il blocco evidenziato.','Menu ⋯ › Ritrascrivi rifà la trascrizione.']},
  // diario e calendario
  {id:'diario',ch:'diary',sec:['pg','a','cal'],t:'Il Diario',w:'Un’agenda sempre presente con una pagina per ogni giorno. Non si può eliminare.',
-  s:['Menu Agenda › “Diario · oggi”, oppure tocca la sua copertina.','A destra della pagina i cavalierini: tocca un mese, poi un giorno. “Oggi” torna al giorno corrente.','Le frecce sfogliano i giorni; “+” aggiunge un’altra pagina allo stesso giorno.','Un puntino sul giorno: c’è qualcosa di scritto (viola) o un appuntamento (rosso).']},
+  s:['Menu Agenda › “Diario · oggi”, oppure tocca la sua copertina.','A destra della pagina i cavalierini: tocca un mese, poi un giorno. “Oggi” torna al giorno corrente.','Le frecce sfogliano i giorni; “+” aggiunge un’altra pagina allo stesso giorno.','Un puntino sul giorno: c’è qualcosa di scritto (viola) o un appuntamento (rosso).','In cima a ogni giorno: “Oggi festeggia perché…” con una frase nuova ogni giorno, “Oggi vivi per…” (toccalo e scrivi il tuo motivo) e “In programma” con appuntamenti e scadenze delle attività, con l’orario.']},
  {id:'appdiario',ch:'diary',sec:['pg','cal'],t:'Appuntamenti scritti a mano',w:'Scrivi un orario nel diario (“ore 15 riunione Rossi”, “dalle 9 alle 11 sopralluogo”, “domani 10:30 dentista”): accanto alla riga compare una proposta.',
   s:['✓ la aggiunge al calendario; ✕ la scarta.','Tocca il testo della proposta per correggere titolo, giorno e orari prima di salvarla.','Una volta aggiunto, l’etichetta verde apre l’appuntamento.']},
  {id:'calendario',ch:'diary',sec:['cal'],t:'Il Calendario',w:'Mese, settimana e giorno: appuntamenti, scadenze delle attività e giorni del diario.',
@@ -3200,7 +3202,7 @@ const HELP=[
   s:['“+ Aggiungi attività” a sinistra: scrivi e tocca fuori per crearla.','Trascina la maniglia ⠿ per riordinare; trascina le intestazioni per spostare le colonne.','“Colonne” sceglie quali vedere; “Gestisci stati” crea i tuoi stati.','Kanban: trascina una scheda in un’altra colonna per cambiarne lo stato.']},
  {id:'ricorrenti',ch:'proj',sec:['pr','cal'],t:'Attività ricorrenti',w:'Un’attività può ripetersi ogni giorno, settimana, mese o anno.',s:['Nella scheda attività: “Ripeti” e scegli la frequenza.','Quando la completi nasce subito la successiva, con la nuova scadenza.']},
  {id:'scheda',ch:'proj',sec:['pr'],t:'La scheda attività',w:'Tocca un’attività per aprirne la scheda completa.',
-  s:['Stato, scadenza, durata, assegnatari (anche più di uno), Importante e Urgente.','Descrizione con grassetto, elenchi e tabelle; liste di controllo; allegati.','A destra le note collegate: scrivine una o collega una nota del progetto.','Il timer ▶ conta il tempo impiegato.']},
+  s:['Stato, scadenza con orario (senza orario vale tutto il giorno), durata, assegnatari (anche più di uno), Importante e Urgente.','Descrizione con grassetto, elenchi e tabelle; liste di controllo; allegati.','A destra le note collegate: scrivine una o collega una nota del progetto.','Il timer ▶ conta il tempo impiegato.']},
  {id:'note',ch:'proj',sec:['pr'],t:'Le note del progetto',w:'Le note raccolgono idee e appunti del progetto. Quelle collegate a un’attività compaiono nella sua scheda.',
   s:['Trascina la nota con ⠿ su un’attività per collegarla.','Menu ⋯ › Modifica, poi Salva o Annulla.','Menu ⋯ › Elimina (tocca due volte per confermare).']},
  // raccolta
@@ -3249,6 +3251,7 @@ const HELP=[
  {id:'offline',ch:'data',sec:['s'],t:'Senza connessione',w:'Orbita funziona anche offline: salva sul tablet e invia a Drive appena torna la rete.',
   s:['In alto vedi “Offline · salvato sul tablet” o “Modifiche da salvare”.','Al ritorno della rete il salvataggio riparte da solo.']},
  // novità
+ {id:'n-riquadri',ch:'new',sec:[],t:'Diario con riquadri e orari',w:'Ogni giorno del diario mostra la frase del giorno, il tuo “Oggi vivi per…” e le scadenze; le attività hanno anche l’orario; rinominare un progetto rinomina la sua cartella su Drive.',s:[]},
  {id:'n-audio',ch:'new',sec:[],t:'Audio collegato e PDF',w:'Registra mentre scrivi e riascolta toccando i tratti; esporta pagine e progetti in PDF.',s:[]},
  {id:'n-diario',ch:'new',sec:[],t:'Diario, Calendario e Kanban',w:'Diario con cavalierini, appuntamenti scritti a mano, calendario con Google, Kanban e attività ricorrenti.',s:[]},
  {id:'n-foto',ch:'new',sec:[],t:'Foto, scansioni e PDF',w:'Inserisci immagini e documenti nelle pagine e scrivici sopra.',s:[]},
@@ -3585,28 +3588,29 @@ function renderCal(body,h1){h1.textContent='Calendario';const top=el('div','cl-t
   if(calV==='month')calMonth(body);else if(calV==='week')calWeek(body);else calDay(body)}
 function chipAppt(a){const c=el('button','cl-ch ap');c.append(el('b',null,a.start||''),el('span',null,a.title||'Appuntamento'));if(a.gid)c.classList.add('g');c.title=(a.start?a.start+(a.end?'–'+a.end:'')+' ':'')+a.title;
   c.onclick=e=>{e.stopPropagation();apptEdit(a)};c.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button)return;dragTo(e,a.title,'[data-cday]',d=>{if(d&&d!==a.date){a.date=d;a.mod=Date.now();save();renderLib();toast('Spostato al '+fmtDate(d,{day:'numeric',month:'long'}))}})};return c}
-function chipTask(x){const c=el('button','cl-ch tk');const d=el('span','pdot');d.style.background=x.pr.color;c.append(d,el('span',null,itemTitle(x.it)));c.title=x.pr.name+' · '+itemTitle(x.it);
+function chipTask(x){const c=el('button','cl-ch tk');const d=el('span','pdot');d.style.background=x.pr.color;c.append(d);if(x.it.dueTime)c.append(el('b',null,x.it.dueTime));c.append(el('span',null,itemTitle(x.it)));c.title=x.pr.name+' · '+itemTitle(x.it);
   c.onclick=e=>{e.stopPropagation();openTask(x.pr,x.it)};c.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button)return;dragTo(e,itemTitle(x.it),'[data-cday]',d2=>{if(d2&&d2!==x.it.due){x.it.due=d2;save();renderLib();toast('Scadenza spostata al '+fmtDate(d2,{day:'numeric',month:'long'}))}})};return c}
 function diaryDays(pre){const b=books.find(x=>x.id===DIARY),s=new Set();if(b)for(const p of b.pages)if(p.date&&p.date.startsWith(pre)&&pageHas(p))s.add(p.date);return s}
 function calMonth(body){const[y,m]=calD.split('-').map(Number),first=isoD(new Date(y,m-1,1)),start=monday(first),g=el('div','cl-m'),pre=y+'-'+String(m).padStart(2,'0'),dd=diaryDays(pre),tdy=today();
   for(const n of GSET)g.append(el('div','cl-wd',n));
   for(let i=0;i<42;i++){const d=addDays(start,i);if(i>=35&&d.slice(0,7)!==pre)break;const c=el('div','cl-d'+(d.slice(0,7)!==pre?' out':'')+(d===tdy?' td':'')+(d===calD?' cur':''));c.dataset.cday=d;
     const hd=el('div','cl-dh');hd.append(el('b',null,String(+d.slice(8))));if(dd.has(d)){const di=el('button','cl-di','✎');di.title='Pagina del diario';di.onclick=e=>{e.stopPropagation();diaryGo(d)};hd.append(di)}c.append(hd);
-    const A=appts.filter(a=>!a.del&&a.date===d).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),T=dueOn(d),all=[...A.map(chipAppt),...T.map(chipTask)];all.slice(0,4).forEach(x=>c.append(x));if(all.length>4)c.append(el('span','cl-more','+'+(all.length-4)));
+    const A=appts.filter(a=>!a.del&&a.date===d).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),T=dueOn(d).sort((a,b)=>(a.it.dueTime||'').localeCompare(b.it.dueTime||'')),all=[...A.map(chipAppt),...T.map(chipTask)];all.slice(0,4).forEach(x=>c.append(x));if(all.length>4)c.append(el('span','cl-more','+'+(all.length-4)));
     c.onclick=()=>{calD=d;calV='day';renderLib()};g.append(c)}body.append(g)}
 function calWeek(body){const s=monday(calD),w=el('div','cl-w'),H0=7,H1=22,tdy=today();const hc=el('div','cl-hc');hc.append(el('div','cl-hh'));for(let h=H0;h<H1;h++)hc.append(el('div','cl-hl',h+':00'));w.append(hc);
   for(let i=0;i<7;i++){const d=addDays(s,i),col=el('div','cl-wc'+(d===tdy?' td':''));const hd=el('button','cl-wh');hd.append(el('span',null,GSET[i]),el('b',null,String(+d.slice(8))));hd.onclick=()=>{calD=d;calV='day';renderLib()};
-    const ad=el('div','cl-ad');ad.dataset.cday=d;for(const a of appts.filter(a=>!a.del&&a.date===d&&!a.start))ad.append(chipAppt(a));for(const x of dueOn(d))ad.append(chipTask(x));
+    const ad=el('div','cl-ad');ad.dataset.cday=d;for(const a of appts.filter(a=>!a.del&&a.date===d&&!a.start))ad.append(chipAppt(a));for(const x of dueOn(d).filter(x=>!x.it.dueTime))ad.append(chipTask(x));
     const gr=el('div','cl-g');gr.style.height=((H1-H0)*44)+'px';for(let h=H0;h<H1;h++){const sl=el('div','cl-sl');sl.style.top=((h-H0)*44)+'px';sl.onclick=()=>apptEdit({date:d,start:String(h).padStart(2,'0')+':00',end:String(h+1).padStart(2,'0')+':00'});gr.append(sl)}
     for(const a of appts.filter(a=>!a.del&&a.date===d&&a.start)){const st=Math.max(H0*60,hm(a.start)),en=Math.min(H1*60,hm(a.end)||st+60),b=el('button','cl-ev');b.style.top=((st-H0*60)/60*44)+'px';b.style.height=Math.max(22,(en-st)/60*44-2)+'px';
       b.append(el('b',null,a.start+(a.end?'–'+a.end:'')),el('span',null,a.title));if(a.gid)b.classList.add('g');b.onclick=e=>{e.stopPropagation();apptEdit(a)};gr.append(b)}
+    for(const x of dueOn(d).filter(x=>x.it.dueTime)){const st=Math.max(H0*60,Math.min(H1*60-30,hm(x.it.dueTime))),b=el('button','cl-ev tk');b.style.top=((st-H0*60)/60*44)+'px';b.style.height='26px';b.style.borderLeft='4px solid '+x.pr.color;b.append(el('b',null,x.it.dueTime+' · '+itemTitle(x.it)));b.title=x.pr.name;b.onclick=e=>{e.stopPropagation();openTask(x.pr,x.it)};gr.append(b)}
     if(d===tdy){const n=new Date(),mn=n.getHours()*60+n.getMinutes();if(mn>H0*60&&mn<H1*60){const ln=el('div','cl-now');ln.style.top=((mn-H0*60)/60*44)+'px';gr.append(ln)}}
     col.append(hd,ad,gr);w.append(col)}body.append(w)}
 function calDay(body){const d=calD,box=el('div','cl-day'),A=appts.filter(a=>!a.del&&a.date===d).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),T=dueOn(d);
   const di=el('button','b sm pri','✎ Apri la pagina del diario');di.onclick=()=>diaryGo(d);const na=el('button','b sm','+ Appuntamento');na.onclick=()=>apptEdit({date:d});const h=el('div','cl-dt');h.append(di,na);box.append(h);
   box.append(el('h3','year','Appuntamenti'));if(!A.length)box.append(el('p','lbl','Nessun appuntamento.'));for(const a of A){const r=el('button','cl-row');r.append(el('b',null,a.start?(a.start+(a.end?'–'+a.end:'')):'Tutto il giorno'),el('span',null,a.title));
     if(a.src){const s=el('span','tag soft','dal diario');r.append(s)}if(a.gid)r.append(el('span','tag soft','Google'));r.onclick=()=>apptEdit(a);box.append(r)}
-  box.append(el('h3','year','Attività in scadenza'));if(!T.length)box.append(el('p','lbl','Nessuna.'));for(const x of T){const r=el('button','cl-row');const dt=el('span','pdot');dt.style.background=x.pr.color;r.append(dt,el('span',null,itemTitle(x.it)),el('span','lbl',x.pr.name));r.onclick=()=>openTask(x.pr,x.it);box.append(r)}
+  box.append(el('h3','year','Attività in scadenza'));if(!T.length)box.append(el('p','lbl','Nessuna.'));for(const x of T.sort((a,b)=>(a.it.dueTime||'').localeCompare(b.it.dueTime||''))){const r=el('button','cl-row');const dt=el('span','pdot');dt.style.background=x.pr.color;r.append(dt,el('b',null,x.it.dueTime||'Tutto il giorno'),el('span',null,itemTitle(x.it)),el('span','lbl',x.pr.name));r.onclick=()=>openTask(x.pr,x.it);box.append(r)}
   body.append(box)}
 // scheda appuntamento
 function apptEdit(a0){const isNew=!a0.id,a=Object.assign({title:'',date:today(),start:'',end:'',notes:'',pr:null},a0);const bg=el('div','sheet-bg ap-bg'),sh=el('div','sheet ap-sh');bg.append(sh);
@@ -3627,7 +3631,7 @@ function apptEdit(a0){const isNew=!a0.id,a=Object.assign({title:'',date:today(),
 const REC={day:'Ogni giorno',week:'Ogni settimana',month:'Ogni mese',year:'Ogni anno'};
 function recNext(d,ev){const[y,m,g]=d.split('-').map(Number);return ev==='day'?addDays(d,1):ev==='week'?addDays(d,7):ev==='month'?isoD(new Date(y,m,g)):isoD(new Date(y+1,m-1,g))}
 function recCheck(){for(const pr of projects)for(const it of [...pr.items]){if(it.type!=='attivita'||!it.rec||it.recDone||isOpen(pr,it))continue;it.recDone=true;
-  const n=JSON.parse(JSON.stringify(it));Object.assign(n,{id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),status:sts(pr)[0].id,due:recNext(it.due||today(),it.rec),spent:0,log:[],run:null,recDone:false,date:today()});
+  const n=JSON.parse(JSON.stringify(it));Object.assign(n,{dueTime:it.dueTime||'',id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),status:sts(pr)[0].id,due:recNext(it.due||today(),it.rec),spent:0,log:[],run:null,recDone:false,date:today()});
   delete n.done;for(const c of n.checks||[])for(const x of c.items||[])x.done=false;pr.items.splice(pr.items.indexOf(it),0,n);toast('Attività ricorrente: la prossima è il '+fmtDate(n.due,{day:'numeric',month:'long'}))}}
 function recMenu(a,it,done){showMenu(a,m=>{m.append(el('span','lbl mlab','Ripeti l’attività'),mItem('Non si ripete',()=>{delete it.rec;hideMenu();save();done()},{on:!it.rec}));for(const k in REC)m.append(mItem(REC[k],()=>{it.rec=k;if(!it.due)it.due=today();hideMenu();save();done()},{on:it.rec===k}))})}
 // Kanban del progetto
@@ -3638,6 +3642,9 @@ function kanban(pr,body){const S=sts(pr),wrap=el('div','kb');for(const s of S){c
       c.onclick=()=>openTask(pr,it);c.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button)return;dragTo(e,itemTitle(it),'[data-kst]',sid=>{if(sid&&sid!==it.status){it.status=sid;save();renderLib()}})};col.append(c)}
     const ad=el('button','kb-add','+ Aggiungi');ad.onclick=()=>{const n=newItem(pr,'attivita','',s.id);save();renderLib();setTimeout(()=>openTask(pr,n),60)};col.append(ad);wrap.append(col)}
   body.append(wrap)}
+// rinominando un progetto si rinomina anche la sua cartella su Drive (subito, o al prossimo collegamento)
+async function prFolderRename(pr){if(!pr.dfid)return;if(!tok){pr.dfRen=1;return}try{await gfetch(API+'/files/'+pr.dfid+'?fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:pr.name})});delete pr.dfRen;if(typeof EXC!=='undefined')EXC.clear();save()}catch(_){pr.dfRen=1}}
+async function prFolderPending(){for(const pr of projects)if(pr.dfRen&&tok)await prFolderRename(pr)}
 // appuntamenti dal diario: le righe scritte a mano con un orario diventano proposte da confermare
 const GIORNI=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
 function parseAppt(text,base){let t=' '+text.replace(/\s+/g,' ').trim()+' ',date=base,start=null,end=null;const low=t.toLowerCase();
@@ -3712,8 +3719,8 @@ async function mediaReady(P){for(const m of[P.bg&&P.bg.m,...(P.imgs||[]).map(o=>
 // disegna una pagina intera su una tela nuova (senza ombre né interfaccia)
 async function pageCanvas(b,i,w){const P=b.pages[i]||{strokes:[]},d=PSIZES[b.size||'A5']||PSIZES.A5,pw=d[0]*4,ph=d[1]*4,k=w/pw,cv=document.createElement('canvas');cv.width=w;cv.height=Math.round(ph*k);await mediaReady(P);
   const c=cv.getContext('2d');c.scale(k,k);c.fillStyle='#FFFEFA';c.fillRect(0,0,pw,ph);const PW0=PW,PH0=PH;PW=pw;PH=ph;
-  try{const t=PAPERS[b.paper||0][0];if(t!=='blank'&&!P.bg){c.strokeStyle=t==='grid'?'#E4E7EF':'#DCE2EC';c.lineWidth=1;c.beginPath();for(let y=96;y<=ph-48;y+=30){c.moveTo(32,y);c.lineTo(pw-32,y)}if(t==='grid')for(let x=32;x<=pw-32;x+=30){c.moveTo(x,96);c.lineTo(x,96+Math.floor((ph-144)/30)*30)}c.stroke()}
-    if(P.bg||P.imgs)drawMedia(c,P);if(!P.bg){c.strokeStyle='#C9C2F5';c.lineWidth=1.5;c.beginPath();c.moveTo(32,70);c.lineTo(pw-32,70);c.stroke()}
+  try{const DL=b.diary?diaryLay(b,i):null,T0=DL?DL.top:96,t=PAPERS[b.paper||0][0];if(t!=='blank'&&!P.bg){c.strokeStyle=t==='grid'?'#E4E7EF':'#DCE2EC';c.lineWidth=1;c.beginPath();for(let y=T0;y<=ph-48;y+=30){c.moveTo(32,y);c.lineTo(pw-32,y)}if(t==='grid')for(let x=32;x<=pw-32;x+=30){c.moveTo(x,T0);c.lineTo(x,T0+Math.floor((ph-48-T0)/30)*30)}c.stroke()}
+    if(P.bg||P.imgs)drawMedia(c,P);if(DL)drawDiaryBoxes(c,b,i,DL);if(!P.bg){c.strokeStyle='#C9C2F5';c.lineWidth=1.5;c.beginPath();c.moveTo(32,70);c.lineTo(pw-32,70);c.stroke()}
     c.fillStyle='#4A37C9';c.font='600 17px Inter,sans-serif';c.textAlign='right';if(P.date)c.fillText(fmtDate(P.date),pw-32,56);c.fillStyle='#8A90A0';c.font='500 13px Inter,sans-serif';c.fillText(String(i+1),pw-32,ph-20);
     for(const s of P.strokes)drawStroke(c,s,0)}finally{PW=PW0;PH=PH0}return cv}
 const blobOf=(cv,t,q)=>new Promise(r=>cv.toBlob(r,t||'image/jpeg',q||.9));
@@ -3771,6 +3778,51 @@ function auTap(pg,q){const P=bk.pages[pg];if(!P)return false;let best=null,bd=24
 (function(){const n=document.getElementById('nav');if(!n)return;const rb=el('button','b au-b');rb.id='auBtn';rb.setAttribute('aria-label','Registra audio mentre scrivi');rb.innerHTML='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>';rb.onclick=()=>auRec?auStop():auStart();
   const pb=el('button','b');pb.id='auPl';pb.hidden=true;pb.setAttribute('aria-label','Ascolta le registrazioni');pb.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>';pb.onclick=()=>document.getElementById('auPlayer')?auClose():auOpen();
   n.insertBefore(pb,document.getElementById('insBtn'));n.insertBefore(rb,pb)})();
+// riquadri della prima pagina di ogni giorno del diario: "Oggi festeggia perché…", "Oggi vivi per…" e "In programma"
+const FRASI=['ogni piccolo passo di ieri ti ha portato fin qui.','sei ancora curioso, e la curiosità apre tutte le porte.','hai la possibilità di ricominciare da capo, adesso.','qualcuno è contento che tu esista.',
+ 'quello che oggi ti sembra difficile domani sarà un ricordo di cui sorridere.','hai già superato giornate peggiori di questa.','le idee migliori arrivano mentre lavori, non mentre aspetti.','una cosa fatta bene vale più di dieci rimandate.',
+ 'il tuo modo di vedere le cose è unico.','hai mani, testa e cuore: basta per costruire molto.','anche un giorno normale può diventare memorabile.','stai imparando qualcosa, anche quando non te ne accorgi.',
+ 'ogni cliente soddisfatto è una piccola vittoria.','la costanza batte il talento quando il talento si riposa.','hai tempo per una cosa importante: scegli quale.','il caffè è caldo e la giornata è tutta da scrivere.',
+ 'hai persone a cui vuoi bene e che ti vogliono bene.','un problema ben scritto è già mezzo risolto.','puoi chiedere aiuto, ed è una forma di forza.','la tua esperienza vale più di quanto pensi.',
+ 'oggi puoi fare felice qualcuno con poco.','ogni pagina bianca è un invito, non una minaccia.','il lavoro che fai lascia un segno nelle case delle persone.','sei più organizzato di ieri.',
+ 'riposarsi fa parte del lavoro.','le cose belle richiedono tempo, e tu lo stai dedicando.','hai già risolto il problema più difficile: cominciare.','una buona domanda vale una giornata di lavoro.',
+ 'ridere di un errore lo rende più piccolo.','la tua famiglia è una squadra.','ogni giorno ha almeno una cosa per cui dire grazie: trovala.','hai la libertà di scegliere come rispondere a ciò che succede.',
+ 'chi semina con pazienza raccoglie con gioia.','oggi puoi finire qualcosa che avevi lasciato a metà.','un “no” detto bene protegge i tuoi “sì” importanti.','la semplicità è una forma di eleganza.',
+ 'le tue mani sanno fare cose che altri sognano.','c’è sempre un modo migliore, e oggi puoi trovarlo.','sei la persona giusta per questo lavoro.','una passeggiata può schiarire qualsiasi idea.',
+ 'il meglio deve ancora venire.','hai energia per una sfida nuova.','i dettagli curati fanno la differenza, e tu li curi.','ogni ostacolo nasconde una soluzione creativa.',
+ 'puoi essere gentile anche quando sei di corsa.','ogni sera puoi dire: oggi ho fatto la mia parte.','hai un progetto che ti appassiona.','la fiducia si costruisce un giorno alla volta, come oggi.',
+ 'i sogni diventano piani quando li scrivi.','sei capace di cambiare idea, e questo è saggezza.','la tua casa è un posto dove tornare.','imparare dagli sbagli ti rende più forte.',
+ 'oggi puoi stupire qualcuno, anche te stesso.','il silenzio di un momento tranquillo è un regalo.','hai tutto ciò che serve per fare il prossimo passo.','la luce del mattino non chiede permesso: arriva.',
+ 'chi ti sta vicino conta su di te, e tu ci sei.','hai una storia che vale la pena raccontare.','ogni giorno è un buon giorno per fare ordine.','la gratitudine trasforma ciò che hai in abbastanza.'];
+function fraseDi(d){let h=0;for(const ch of d)h=(h*31+ch.charCodeAt(0))>>>0;return FRASI[h%FRASI.length]}
+function diaryFirst(b,i){const P=b.pages[i];return P&&P.date&&b.pages.findIndex(p=>p.date===P.date)===i}
+function progOf(d){const A=appts.filter(a=>!a.del&&a.date===d).map(a=>({t:a.start||'',ti:a.title,k:'a',o:a})),T=dueOn(d).map(x=>({t:x.it.dueTime||'',ti:itemTitle(x.it),k:'t',o:x,c:x.pr.color}));
+  return[...A,...T].sort((a,b)=>(a.t||'99').localeCompare(b.t||'99'))}
+// disposizione dei riquadri sulla pagina (coordinate della pagina)
+function diaryLay(b,i,pw){if(!b||!b.diary||!diaryFirst(b,i))return null;const P=b.pages[i],W2=pw||PW,y=82,h=74,mid=W2/2;const L2={fest:{x:32,y,w:mid-38,h},vivi:{x:mid+6,y,w:W2-32-mid-6,h}};
+  const R=progOf(P.date);if(R.length){const n=Math.min(R.length,6),ph=30+n*22+(R.length>6?18:0);L2.prog={x:32,y:y+h+10,w:W2-64,h:ph,rows:R.slice(0,6),more:R.length-6}}
+  const bottom=L2.prog?L2.prog.y+L2.prog.h:y+h;L2.top=Math.ceil((bottom+16-96)/30)*30+96;return L2}
+function wrapLines(c,t,w){const out=[];let l='';for(const wd of t.split(' ')){const n=l?l+' '+wd:wd;if(c.measureText(n).width>w&&l){out.push(l);l=wd}else l=n}if(l)out.push(l);return out}
+function drawDiaryBoxes(c,b,i,D){const P=b.pages[i];const box=(r,bg,bd)=>{c.beginPath();c.roundRect?c.roundRect(r.x,r.y,r.w,r.h,10):c.rect(r.x,r.y,r.w,r.h);c.fillStyle=bg;c.fill();c.strokeStyle=bd;c.lineWidth=1;c.stroke()};
+  c.save();c.textAlign='left';c.textBaseline='alphabetic';
+  box(D.fest,'#FFF6DD','#F0D78C');c.fillStyle='#8A6500';c.font='700 11px Inter,sans-serif';c.fillText('OGGI FESTEGGIA PERCHÉ…',D.fest.x+12,D.fest.y+19);
+  c.fillStyle='#4A3A00';c.font='italic 500 13px Inter,sans-serif';wrapLines(c,fraseDi(P.date),D.fest.w-24).slice(0,3).forEach((l,k)=>c.fillText(l,D.fest.x+12,D.fest.y+38+k*16));
+  box(D.vivi,'#E8F5EE','#A9D9BE');c.fillStyle='#1E7A48';c.font='700 11px Inter,sans-serif';c.fillText('OGGI VIVI PER…',D.vivi.x+12,D.vivi.y+19);
+  if(P.vivi){c.fillStyle='#173F2A';c.font='500 14px Inter,sans-serif';wrapLines(c,P.vivi,D.vivi.w-24).slice(0,3).forEach((l,k)=>c.fillText(l,D.vivi.x+12,D.vivi.y+39+k*17))}
+  else{c.fillStyle='#7FAF93';c.font='italic 13px Inter,sans-serif';c.fillText('Tocca qui e scrivi il tuo motivo',D.vivi.x+12,D.vivi.y+42)}
+  if(D.prog){const r=D.prog;box(r,'#EEF0FB','#C5CAF0');c.fillStyle='#4A37C9';c.font='700 11px Inter,sans-serif';c.fillText('IN PROGRAMMA',r.x+12,r.y+19);
+    r.rows.forEach((x,k)=>{const yy=r.y+40+k*22;c.fillStyle=x.k==='a'?'#4A37C9':(x.c||'#888');c.beginPath();if(x.k==='a')c.rect(r.x+12,yy-8,8,8);else c.arc(r.x+16,yy-4,4,0,7);c.fill();
+      c.fillStyle='#2A2E3A';c.font='600 13px Inter,sans-serif';c.fillText(x.t||'tutto il giorno',r.x+28,yy);c.font='13px Inter,sans-serif';c.fillText((x.k==='t'?'Scadenza: ':'')+x.ti.slice(0,60),r.x+130,yy)});
+    if(r.more>0){c.fillStyle='#6A6F80';c.font='12px Inter,sans-serif';c.fillText('+ altre '+r.more,r.x+28,r.y+r.h-8)}}
+  c.restore()}
+// tocchi sui riquadri
+function diaryTap(pg,q){const D=diaryLay(bk,pg);if(!D)return false;const inR=r=>r&&q[0]>=r.x&&q[0]<=r.x+r.w&&q[1]>=r.y&&q[1]<=r.y+r.h;
+  if(inR(D.vivi)){viviEdit(bk.pages[pg]);return true}if(inR(D.fest)){toast('Oggi festeggia perché '+fraseDi(bk.pages[pg].date));return true}
+  if(inR(D.prog)){const k=Math.floor((q[1]-D.prog.y-26)/22),x=D.prog.rows[k];if(x){if(x.k==='a')apptEdit(x.o);else openTask(x.o.pr,x.o.it)}else{setView('lib');goSec('cal');calD=bk.pages[pg].date;calV='day';renderLib()}return true}return false}
+function viviEdit(P){const bg=el('div','sheet-bg ap-bg'),sh=el('div','sheet ap-sh');bg.append(sh);sh.append(el('h3',null,'Oggi vivi per…'),el('p','lbl',fmtDate(P.date,{weekday:'long',day:'numeric',month:'long'})));
+  const t=el('textarea');t.rows=3;t.maxLength=160;t.value=P.vivi||'';t.placeholder='Es. la cena con la mia famiglia, finire il progetto Rossi, la passeggiata col cane…';const f=el('label','ap-f');f.append(t);sh.append(f);
+  const ft=el('div','ap-ft'),ca=el('button','b sm','Annulla'),ok=el('button','b sm pri','Salva');ft.append(el('span','grow'),ca,ok);sh.append(ft);const close=()=>animOut(bg,()=>bg.remove());bg._close=close;
+  bg.onclick=e=>{if(e.target===bg)close()};ca.onclick=close;ok.onclick=()=>{P.vivi=t.value.trim();save();close();redraw();schedThumbs()};t.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ok.click()}};document.body.append(bg);setTimeout(()=>t.focus(),50)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();else if(SY.dirty&&tok)syncNow()});
 window.addEventListener('online',syncNow);window.addEventListener('offline',()=>setSync('off'));
 setInterval(()=>{if(document.visibilityState==='visible'&&tok)syncNow()},60000);

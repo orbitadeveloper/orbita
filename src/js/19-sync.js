@@ -71,7 +71,7 @@ async function syncNow(){clearTimeout(syncT);if(syncing)return;if(!tok){setSync(
   if(!navigator.onLine){setSync('off');return}
   if(cur||drag){syncT=setTimeout(syncNow,1500);return}
   syncing=true;setSync('busy');
-  try{await ensureFolders();if(!SY.v2)await migrate();await syncUnits();await dailyCopy();try{await gcalSync()}catch(_){}
+  try{await ensureFolders();if(!SY.v2)await migrate();await syncUnits();await dailyCopy();try{await gcalSync()}catch(_){}try{await prFolderPending()}catch(_){}
     setSync('ok',new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}));setTimeout(()=>{try{exWarm()}catch(_){}},1500)}
   catch(e){const m=String(e.message);
     if(m==='HTTP 404'){Object.assign(SY,{folderId:null,agId:null,cpId:null,ids:{},mods:{},sent:{},dirty:true});saveSY()}
