@@ -3,7 +3,7 @@ const bar=document.getElementById('bar'),BKEY='orbita-barra-pos';let bScroll=nul
 function placeBar(x,y){const r=bar.getBoundingClientRect();x=Math.max(RW()+4,Math.min(window.innerWidth-r.width-4,x));y=Math.max(4,Math.min(window.innerHeight-r.height-4,y));
   bar.classList.add('placed');bar.style.left=x+'px';bar.style.top=y+'px';return[x,y]}
 try{const p=JSON.parse(localStorage.getItem(BKEY)||'null');if(p)requestAnimationFrame(()=>placeBar(p[0],p[1]))}catch(e){}
-bar.addEventListener('pointerdown',e=>{const r=bar.getBoundingClientRect(),sx=e.clientX,sy=e.clientY;
+bar.addEventListener('pointerdown',e=>{if(isPhone())return;const r=bar.getBoundingClientRect(),sx=e.clientX,sy=e.clientY;
   bHold={id:e.pointerId,sx,sy,ox:sx-r.left,oy:sy-r.top,t:setTimeout(()=>{bMove=bHold;if(dock){undock();const r2=bar.getBoundingClientRect();bMove.ox=Math.min(bMove.ox,r2.width-20);bMove.oy=Math.min(bMove.oy,r2.height-20);placeBar(bMove.sx-bMove.ox,bMove.sy-bMove.oy)}bar.classList.add('moving');try{bar.setPointerCapture(e.pointerId)}catch(_){};if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}},450)}});
 bar.addEventListener('pointermove',e=>{if(bMove&&e.pointerId===bMove.id){
     const x=e.clientX,y=e.clientY,w=window.innerWidth,h=window.innerHeight,v=bar.classList.contains('vert'),zi=150,zo=230;let want=null;

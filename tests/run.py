@@ -617,8 +617,11 @@ def t_ritocchi(b):
     E(pg,"(()=>{const pr=projects[0];pr.name='Rossi Cucina';prFolderRename(pr)})()");pg.wait_for_timeout(800)
     check('progetto rinominato: cartella su Drive rinominata',any(x['name']=='Rossi Cucina' and x['mimeType']=='application/vnd.google-apps.folder' for x in D_.f.values()),[x['name'] for x in D_.f.values() if 'folder' in x['mimeType']])
     E(pg,"diaryOpen()");pg.wait_for_timeout(500)
-    L=E(pg,"(()=>{const D=diaryLay(bk,fp);return [D.prog.rows.map(r=>r.t||'-').join(','),D.top>96]})()")
-    check('diario: in programma con orari (attività senza orario = tutto il giorno)',L[0]=='11:00,15:00,-' and L[1],L)
+    L=E(pg,"(()=>{const D=diaryLay(bk,fp);return [D.prog.rows.map(r=>r.t||'-').join(','),D.hrs.ev.map(x=>x.t).join(','),D.top>96]})()")
+    check('diario: orari sul margine e “tutto il giorno” nel riquadro',L[0]=='-' and L[1]=='11:00,15:00' and L[2],L)
+    E(pg,"(()=>{const D=diaryLay(bk,fp);diaryTap(fp,[50,yOfT(D.hrs,'15:00')+8])})()");pg.wait_for_timeout(300)
+    check('diario: tocco sull’appuntamento apre i dettagli',pg.locator('.ap-sh').count()==1 and pg.locator('.ap-sh input[type=text]').input_value()=='Riunione')
+    pg.click('.ap-sh >> text=Annulla');pg.wait_for_timeout(300)
     E(pg,"(()=>{const D=diaryLay(bk,fp);diaryTap(fp,[D.vivi.x+20,D.vivi.y+20])})()");pg.wait_for_timeout(300)
     pg.fill('.ap-sh textarea','la cena con la mia famiglia');pg.click('.ap-sh >> text=Salva');pg.wait_for_timeout(300)
     check('diario: oggi vivi per…',E(pg,"page(fp).vivi")=='la cena con la mia famiglia')
@@ -631,9 +634,28 @@ def t_ritocchi(b):
     check('diario: esportazione con i riquadri',dd.value.suggested_filename=='Diario.pdf')
     check('ritocchi: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_unione(b):
+    D_=Drive();ca,A=page(b,D_);wait_sync(A)
+    E(A,"projects.push(newProject('Comune'));save();syncNow()");wait_sync(A);A.wait_for_timeout(300)
+    cb,B=page(b,D_);wait_sync(B);check('unione: B riceve il progetto comune',E(B,"projects.map(p=>p.name).includes('Comune')"))
+    # A aggiunge un progetto; B, senza averlo ricevuto, ne aggiunge un altro: conflitto sull'indice
+    E(A,"projects.push(newProject('Claudia De Rossi - shop'));save();syncNow()");wait_sync(A);A.wait_for_timeout(300)
+    E(B,"projects.push(newProject('Solo su B'));projects[0].items.push({id:'iB',type:'nota',text:'nota di B',date:today()});save();syncNow()");wait_sync(B);B.wait_for_timeout(300)
+    n=E(B,"projects.map(p=>p.name).sort().join('|')")
+    check('unione: nessun progetto perso nel conflitto',n=='Claudia De Rossi - shop|Comune|Solo su B',n)
+    E(A,"syncNow()");wait_sync(A);A.wait_for_timeout(300)
+    check('unione: anche A li ha tutti',E(A,"projects.map(p=>p.name).sort().join('|')")=='Claudia De Rossi - shop|Comune|Solo su B')
+    # recupero dalle copie: tolgo a mano un progetto e lo ritrovo nelle copie
+    E(A,"projects=projects.filter(p=>p.name!=='Comune');save();goSec('t')");A.wait_for_timeout(400)
+    A.click('text=Cerca dati scomparsi');A.wait_for_timeout(1500)
+    ok=A.locator('.tr-row',has_text='Comune').count()>=1
+    if ok:A.locator('.tr-row',has_text='Comune').first.locator('.lost-r').click();A.wait_for_timeout(300)
+    check('recupero: progetto ritrovato nelle copie',ok and E(A,"projects.some(p=>p.name==='Comune')"))
+    check('unione: nessun errore',not A.errs and not B.errs,(A.errs+B.errs)[:1]);ca.close();cb.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida,t_colori,t_impostazioni,t_media,t_diario,t_calendario,t_ritocchi)
+    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida,t_colori,t_impostazioni,t_media,t_diario,t_calendario,t_ritocchi,t_unione)
     for t in [x for x in ALL if not os.environ.get('ONLY') or x.__name__ in os.environ['ONLY'].split(',')]:
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))

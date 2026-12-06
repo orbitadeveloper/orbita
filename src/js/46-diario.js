@@ -27,7 +27,7 @@ function diaryAddPage(){const b=bk,P=b.pages[fp];if(!P||!P.date)return;let i=fp;
 var dTabMonth=null,dTabYear=null,dTabsEl=null;
 function dayMarks(b,y,m){const pre=y+'-'+String(m+1).padStart(2,'0')+'-',s={};b.pages.forEach((p,i)=>{if(p.date&&p.date.startsWith(pre)&&(pageHas(p)||(p.appts||[]).length))s[+p.date.slice(8)]=(p.appts||[]).length?'ap':'w'});
   if(typeof apptsOn==='function')for(const a of apptsOn(pre))s[+a.date.slice(8)]='ap';return s}
-function diaryTabs(){const show=view==='pages'&&bk&&bk.diary&&Z.z<1.05;if(!show){if(dTabsEl)dTabsEl.hidden=true;return}
+function diaryTabs(){const show=view==='pages'&&bk&&bk.diary&&Z.z<1.05&&!isPhone();if(!show){if(dTabsEl)dTabsEl.hidden=true;return}
   if(!dTabsEl){dTabsEl=el('div','dtabs');document.body.append(dTabsEl)}dTabsEl.hidden=false;const P=bk.pages[fp]||{},cur=P.date||today(),[cy,cm]=cur.split('-').map(Number);
   if(dTabYear==null)dTabYear=cy;const S=slots(),sl=S[S.length-1],sr={left:stage.offsetLeft,top:stage.offsetTop},left=sr.left+sl.x+L.w-2,top=sr.top+L.y+70*L.k,h=L.h-90*L.k;
   const room=innerWidth-left;dTabsEl.classList.toggle('narrow',room<70);Object.assign(dTabsEl.style,{left:Math.min(left,innerWidth-(dTabMonth!=null?96:44))+'px',top:top+'px',height:h+'px'});
@@ -38,3 +38,9 @@ function diaryTabs(){const show=view==='pages'&&bk&&bk.diary&&Z.z<1.05;if(!show)
   if(dTabMonth!=null){const dc=el('div','dt-col dt-d'),n=new Date(dTabYear,dTabMonth+1,0).getDate(),mk=dayMarks(bk,dTabYear,dTabMonth),tdy=today();
     for(let d=1;d<=n;d++){const iso=dTabYear+'-'+String(dTabMonth+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),wd=new Date(dTabYear,dTabMonth,d).getDay(),t=el('button','dt dt-dy'+(iso===cur?' on':'')+(iso===tdy?' td':'')+(wd===0?' sun':'')+(mk[d]?' '+mk[d]:''));
       t.append(el('b',null,String(d)),el('i',null,'DLMMGVS'[wd]));t.title=fmtDate(iso);t.onclick=()=>diaryGo(iso);dc.append(t)}dTabsEl.append(dc)}}
+// scelta rapida della data (tocco sulla data in basso; sul telefono sostituisce i cavalierini)
+function diaryPick(a){const P=bk.pages[fp]||{},cur=P.date||today();let y=+cur.slice(0,4),m=+cur.slice(5,7)-1;
+  showMenu(a,M=>{const draw=()=>{M.innerHTML='';const hd=el('div','dp-h'),pv=el('button','b sm','‹'),nx=el('button','b sm','›'),td=el('button','b sm pri','Oggi');pv.onclick=e=>{e.stopPropagation();m--;if(m<0){m=11;y--}draw()};nx.onclick=e=>{e.stopPropagation();m++;if(m>11){m=0;y++}draw()};td.onclick=()=>{hideMenu();diaryGo(today())};
+      hd.append(pv,el('b',null,MESIL[m]+' '+y),nx,el('span','grow'),td);M.append(hd);const mo=el('div','dp-mo');MESI.forEach((n,i)=>{const b=el('button','b sm'+(i===m?' pri':''),n);b.onclick=e=>{e.stopPropagation();m=i;draw()};mo.append(b)});M.append(mo);
+      const g=el('div','dp-g');for(const w of['L','M','M','G','V','S','D'])g.append(el('span','dp-w',w));const first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),mk=dayMarks(bk,y,m);for(let i=0;i<first;i++)g.append(el('span'));
+      for(let d=1;d<=n;d++){const iso=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),b=el('button','dp-d'+(iso===cur?' on':'')+(iso===today()?' td':'')+(mk[d]?' '+mk[d]:''),String(d));b.onclick=()=>{hideMenu();diaryGo(iso)};g.append(b)}M.append(g)};draw()})}

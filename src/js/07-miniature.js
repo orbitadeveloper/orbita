@@ -20,7 +20,7 @@ function toggleSide(v){showSide=v;try{localStorage.setItem('orbita-miniature',v?
 document.getElementById('sideTgl').onclick=()=>toggleSide(!showSide);
 document.getElementById('sideHide').onclick=()=>toggleSide(false);
 document.getElementById('sideOpen').onclick=()=>toggleSide(true);
-document.getElementById('navLbl').onclick=()=>{if(view==='cover'){setView('pages');return}renderOver();overEl.hidden=false};
+document.getElementById('navLbl').onclick=e=>{if(view==='cover'){setView('pages');return}if(bk&&bk.diary){diaryPick(e.currentTarget);return}renderOver();overEl.hidden=false};
 document.getElementById('overClose').onclick=()=>{overEl.hidden=true};
 function updNav(){const lbl=document.getElementById('navLbl');if(!bk)return;
   if(view==='cover'){lbl.textContent='Copertina';document.getElementById('sideTgl').hidden=true;return}

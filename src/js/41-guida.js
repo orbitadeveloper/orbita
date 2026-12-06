@@ -52,7 +52,7 @@ const HELP=[
   s:['“Mostra ritaglio” nella scheda o “Originale” nella nota lo fa vedere.','“Vai all’agenda” apre la pagina con il blocco evidenziato.','Menu ⋯ › Ritrascrivi rifà la trascrizione.']},
  // diario e calendario
  {id:'diario',ch:'diary',sec:['pg','a','cal'],t:'Il Diario',w:'Un’agenda sempre presente con una pagina per ogni giorno. Non si può eliminare.',
-  s:['Menu Agenda › “Diario · oggi”, oppure tocca la sua copertina.','A destra della pagina i cavalierini: tocca un mese, poi un giorno. “Oggi” torna al giorno corrente.','Le frecce sfogliano i giorni; “+” aggiunge un’altra pagina allo stesso giorno.','Un puntino sul giorno: c’è qualcosa di scritto (viola) o un appuntamento (rosso).','In cima a ogni giorno: “Oggi festeggia perché…” con una frase nuova ogni giorno, “Oggi vivi per…” (toccalo e scrivi il tuo motivo) e “In programma” con appuntamenti e scadenze delle attività, con l’orario.']},
+  s:['Menu Agenda › “Diario · oggi”, oppure tocca la sua copertina.','A destra della pagina i cavalierini: tocca un mese, poi un giorno. “Oggi” torna al giorno corrente.','Le frecce sfogliano i giorni; “+” aggiunge un’altra pagina allo stesso giorno.','Un puntino sul giorno: c’è qualcosa di scritto (viola) o un appuntamento (rosso).','In cima a ogni giorno: “Oggi festeggia perché…” con una frase nuova ogni giorno, “Oggi vivi per…” (toccalo e scrivi il tuo motivo) e “In programma” con ciò che dura tutto il giorno.','Sul margine sinistro gli orari dalle 7: appuntamenti e scadenze con orario sono fasce colorate, così vedi a colpo d’occhio gli spazi liberi. Tocca l’orario di una fascia per vedere o modificare i dettagli.','Sul telefono tocca la data in basso per scegliere mese e giorno.']},
  {id:'appdiario',ch:'diary',sec:['pg','cal'],t:'Appuntamenti scritti a mano',w:'Scrivi un orario nel diario (“ore 15 riunione Rossi”, “dalle 9 alle 11 sopralluogo”, “domani 10:30 dentista”): accanto alla riga compare una proposta.',
   s:['✓ la aggiunge al calendario; ✕ la scarta.','Tocca il testo della proposta per correggere titolo, giorno e orari prima di salvarla.','Una volta aggiunto, l’etichetta verde apre l’appuntamento.']},
  {id:'calendario',ch:'diary',sec:['cal'],t:'Il Calendario',w:'Mese, settimana e giorno: appuntamenti, scadenze delle attività e giorni del diario.',
@@ -101,7 +101,7 @@ const HELP=[
  {id:'ricerca',ch:'tools',sec:['a','p','x','in'],t:'Ricerca globale',w:'Cerca tra progetti, attività, note (anche il testo scritto a mano), contatti, obiettivi e agende.',
   s:['Tocca “Cerca” in alto o premi Ctrl+K.','Scrivi una o più parole; le frecce scelgono, Invio apre.']},
  {id:'annulla',ch:'tools',sec:['p','pr','t'],t:'Annulla, ripeti e cestino',w:'Quasi tutto si annulla: progetti, attività, note, cartelle, dashboard.',
-  s:['Frecce in alto, oppure Ctrl+Z e Ctrl+Y.','Dopo un’eliminazione compare “Annulla” in basso.','Il Cestino tiene tutto per 30 giorni: Ripristina o Elimina per sempre.']},
+  s:['Frecce in alto, oppure Ctrl+Z e Ctrl+Y.','Dopo un’eliminazione compare “Annulla” in basso.','Il Cestino tiene tutto per 30 giorni: Ripristina o Elimina per sempre.','“Cerca dati scomparsi” cerca nelle copie su Drive e recupera uno per uno progetti, obiettivi, contatti, note e attività che non ci sono più.']},
  {id:'tastiera',ch:'tools',sec:['a','p','x'],t:'Scorciatoie da tastiera',w:'Con la tastiera del tablet vai più veloce.',
   s:['Ctrl+K cerca · Ctrl+Z annulla · Ctrl+Y ripeti.','Esc chiude menu e finestre (non l’app); Indietro fa lo stesso.','Nell’Explorer: Invio apre, Canc elimina, F2 rinomina, Backspace torna su, doppio clic apre.']},
  // impostazioni
@@ -117,6 +117,7 @@ const HELP=[
  {id:'offline',ch:'data',sec:['s'],t:'Senza connessione',w:'Orbita funziona anche offline: salva sul tablet e invia a Drive appena torna la rete.',
   s:['In alto vedi “Offline · salvato sul tablet” o “Modifiche da salvare”.','Al ritorno della rete il salvataggio riparte da solo.']},
  // novità
+ {id:'n-recupero',ch:'new',sec:[],t:'Niente più dati persi tra dispositivi',w:'Se tablet e telefono modificano insieme, Orbita ora unisce i dati invece di tenerne una sola versione. Cestino › “Cerca dati scomparsi” ritrova nelle copie progetti, obiettivi, contatti, note e attività spariti.',s:[]},
  {id:'n-riquadri',ch:'new',sec:[],t:'Diario con riquadri e orari',w:'Ogni giorno del diario mostra la frase del giorno, il tuo “Oggi vivi per…” e le scadenze; le attività hanno anche l’orario; rinominare un progetto rinomina la sua cartella su Drive.',s:[]},
  {id:'n-audio',ch:'new',sec:[],t:'Audio collegato e PDF',w:'Registra mentre scrivi e riascolta toccando i tratti; esporta pagine e progetti in PDF.',s:[]},
  {id:'n-diario',ch:'new',sec:[],t:'Diario, Calendario e Kanban',w:'Diario con cavalierini, appuntamenti scritti a mano, calendario con Google, Kanban e attività ricorrenti.',s:[]},

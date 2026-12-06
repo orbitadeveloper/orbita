@@ -43,7 +43,7 @@ function mergeRemote(dl,applied,gone,isDirty,keepLocalNew){const pool={};for(con
     trash=(ix.trash||[]).map(t=>{if(t.kind!=='book')return t;const c=Object.assign({},t,{data:pool[t.bid]||null});delete c.bid;return c}).filter(t=>t.kind!=='book'||t.data);
     const inT=new Set(trash.filter(t=>t.kind==='book').map(t=>t.data.id)),nb=(ix.order||[]).map(id=>pool[id]).filter(Boolean);
     if(keepLocalNew)for(const b of books)if(pool[b.id]&&!nb.includes(pool[b.id])&&!inT.has(b.id)&&!SY.mods['b:'+b.id])nb.push(pool[b.id]);books=nb}
-  else{books=books.map(b=>pool[b.id]).filter(Boolean);trash=trash.filter(t=>t.kind!=='book'||pool[t.data.id]);for(const t of trash)if(t.kind==='book')t.data=pool[t.data.id]}
+  else{books=books.map(b=>pool[b.id]).filter(Boolean);for(const k of applied)if(k!=='index'){const id=k.slice(2);if(!books.some(b=>b.id===id)&&!dl[k]._trash&&!trash.some(t=>t.kind==='book'&&t.data.id===id))books.push(pool[id])}trash=trash.filter(t=>t.kind!=='book'||pool[t.data.id]);for(const t of trash)if(t.kind==='book')t.data=pool[t.data.id]}
   afterRemote()}
 async function pushUnit(k,obj){const ix=k==='index',name=ix?IDX_NAME:((obj.title||'Agenda').replace(/[\\/]/g,'-')+(obj._trash?' (nel cestino)':'')+'.json');
   const meta={name};if(!SY.ids[k])meta.appProperties={orbita:k};
@@ -55,6 +55,7 @@ async function syncUnits(){const rem=await listRemote(),prev=Object.assign({},SY
   const firstConf=first&&SY.dirty&&Object.keys(dl).length>0;
   if(firstConf){await createJson('Orbita su Drive prima dell’unione ('+stamp()+').json',dl,SY.cpId);for(const k in dl)conf.add(k)}
   else for(const k in dl)if(prev[k]&&isDirty(k)){await createJson((k==='index'?'Indice':(dl[k].title||'Agenda'))+' (conflitto '+stamp()+').json',dl[k],SY.cpId);conf.add(k)}
+  if(conf.has('index')&&dl.index){unionIndex(stripU(dl.index));setTimeout(()=>{histReset();if(view==='lib')renderLib()},0)}
   const gone=Object.keys(prev).filter(k=>!rem[k]&&k!=='index'),applied=Object.keys(dl).filter(k=>!conf.has(k));
   if(applied.length||gone.length)mergeRemote(dl,applied,gone,isDirty,!(first&&!SY.dirty));
   for(const k of applied){SY.mods[k]=rem[k].mod;SY.sent[k]=hsh(JSON.stringify(k==='index'?stripU(dl[k]):dl[k]))}
