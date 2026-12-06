@@ -3,7 +3,7 @@ const bar=document.getElementById('bar'),BKEY='orbita-barra-pos';let bScroll=nul
 function placeBar(x,y){const r=bar.getBoundingClientRect();x=Math.max(RW()+4,Math.min(window.innerWidth-r.width-4,x));y=Math.max(4,Math.min(window.innerHeight-r.height-4,y));
   bar.classList.add('placed');bar.style.left=x+'px';bar.style.top=y+'px';return[x,y]}
 try{const p=JSON.parse(localStorage.getItem(BKEY)||'null');if(p)requestAnimationFrame(()=>placeBar(p[0],p[1]))}catch(e){}
-bar.addEventListener('pointerdown',e=>{if(isPhone())return;const r=bar.getBoundingClientRect(),sx=e.clientX,sy=e.clientY;
+bar.addEventListener('pointerdown',e=>{if(phAny())return;const r=bar.getBoundingClientRect(),sx=e.clientX,sy=e.clientY;
   bHold={id:e.pointerId,sx,sy,ox:sx-r.left,oy:sy-r.top,t:setTimeout(()=>{bMove=bHold;if(dock){undock();const r2=bar.getBoundingClientRect();bMove.ox=Math.min(bMove.ox,r2.width-20);bMove.oy=Math.min(bMove.oy,r2.height-20);placeBar(bMove.sx-bMove.ox,bMove.sy-bMove.oy)}bar.classList.add('moving');try{bar.setPointerCapture(e.pointerId)}catch(_){};if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}},450)}});
 bar.addEventListener('pointermove',e=>{if(bMove&&e.pointerId===bMove.id){
     const x=e.clientX,y=e.clientY,w=window.innerWidth,h=window.innerHeight,v=bar.classList.contains('vert'),zi=150,zo=230;let want=null;
@@ -42,8 +42,11 @@ const DKEY='orbita-barra-dock',hint=document.getElementById('dockHint');let dock
 function edgeAt(x,y){const m=48,w=window.innerWidth,h=window.innerHeight;if(y<m)return'top';if(y>h-m)return'bottom';if(x<m)return'left';if(x>w-m)return'right';return null}
 function showHint(ed){if(!ed){hint.style.display='none';return}const v=ed==='left'||ed==='right',w=window.innerWidth,h=window.innerHeight;
   Object.assign(hint.style,{display:'block',left:(ed==='right'?w-96:RW())+'px',top:(ed==='bottom'?h-64:0)+'px',width:(v?96:w-RW())+'px',height:(v?h:64)+'px'})}
-const RW=()=>view==='login'||window.innerWidth<=600?0:72;
-function applyInset(){const t=dock==='top'?64:0,b=dock==='bottom'?64:0,l0=RW()+(dock==='left'?96:0),r=dock==='right'?96:0,l=l0+(showSide&&view==='pages'?150:0);stage.style.inset=t+'px '+r+'px '+b+'px '+l+'px';navEl.style.bottom=(b+14)+'px';navEl.style.marginLeft=((l-r)/2)+'px';coverEl.style.inset=t+'px '+r+'px '+(b+76)+'px '+l0+'px';sideEl.style.left=l0+'px';document.getElementById('sideOpen').style.left=l0+'px';sideEl.style.top=t+'px';sideEl.style.bottom=b+'px'}
+// telefono in verticale (barra in alto) e schermi bassi in orizzontale (barra a destra): niente aggancio libero
+const phP=()=>window.innerWidth<=600,phL=()=>!phP()&&window.innerHeight<=500,phAny=()=>phP()||phL();
+const RW=()=>view==='login'||window.innerWidth<=600||(phL()&&(view==='pages'||view==='cover'))?0:72;
+function applyInset(){if(phAny()){const t=phP()?56:0,r=phL()?64:0;stage.style.inset=t+'px '+r+'px 0px 0px';navEl.style.bottom='8px';navEl.style.marginLeft=(-r/2)+'px';coverEl.style.inset=t+'px '+r+'px 76px 0px';return}
+  const t=dock==='top'?64:0,b=dock==='bottom'?64:0,l0=RW()+(dock==='left'?96:0),r=dock==='right'?96:0,l=l0+(showSide&&view==='pages'?150:0);stage.style.inset=t+'px '+r+'px '+b+'px '+l+'px';navEl.style.bottom=(b+14)+'px';navEl.style.marginLeft=((l-r)/2)+'px';coverEl.style.inset=t+'px '+r+'px '+(b+76)+'px '+l0+'px';sideEl.style.left=l0+'px';document.getElementById('sideOpen').style.left=l0+'px';sideEl.style.top=t+'px';sideEl.style.bottom=b+'px'}
 function setDock(ed,anim){if(anim){morph(()=>setDock(ed));return}dock=ed;bar.classList.remove('dock-top','dock-bottom','dock-left','dock-right');
   if(ed){bar.classList.add('dock-'+ed);bar.classList.toggle('vert',ed==='left'||ed==='right');bar.classList.remove('placed');bar.style.left='';bar.style.top=''}
   applyInset();try{localStorage.setItem(DKEY,ed||'')}catch(_){}}
@@ -59,5 +62,5 @@ const barCompactOn=()=>lsGet('orbita-barra-compatta',false)===true;
 function setCompact(v){if(v&&!barCompactOn())v=false;if(bar.classList.contains('compact')===v)return;bar.classList.toggle('compact',v);
   if(!v&&!dock&&bar.classList.contains('placed'))requestAnimationFrame(()=>{const r=bar.getBoundingClientRect();placeBar(r.left,r.top)})}
 document.getElementById('more').onclick=()=>setCompact(false);
-window.addEventListener('resize',()=>{if(bar.classList.contains('placed')){const r=bar.getBoundingClientRect();placeBar(r.left,r.top)}});
+window.addEventListener('resize',()=>{applyInset();if(bar.classList.contains('placed')&&!phAny()){const r=bar.getBoundingClientRect();placeBar(r.left,r.top)}});
 

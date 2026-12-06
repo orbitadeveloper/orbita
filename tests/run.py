@@ -179,7 +179,7 @@ def t_avvio(b):
         ok=not pg.errs
         if lab=='progetto':ok=ok and pg.locator('.tt-row').count()>=2
         check('avvio diretto in '+lab+' senza errori',ok,pg.errs[:1])
-    E(pg,"goSec('p:'+projects[0].id)");pg.reload();pg.wait_for_timeout(500)
+    E(pg,"goSec('p:'+projects[0].id)");pg.reload();pg.wait_for_timeout(500);pg.wait_for_selector('.rail-b[data-sec=p]',state='visible',timeout=15000)
     pg.click('.rail-b[data-sec=p]');pg.wait_for_timeout(500)
     check('dopo l’avvio: secondo tocco sul menu chiude il pannello',E(pg,"document.getElementById('panel').hidden"))
     check('dopo l’avvio: annulla non torna a dati vuoti',E(pg,"HI.u.length")==0 and E(pg,"projects.length")==1)

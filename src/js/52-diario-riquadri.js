@@ -34,19 +34,23 @@ function drawDiaryBoxes(c,b,i,D){const P=b.pages[i];const box=(r,bg,bd)=>{c.begi
   if(P.vivi){c.fillStyle='#173F2A';c.font='500 14px Inter,sans-serif';wrapLines(c,P.vivi,D.vivi.w-24).slice(0,3).forEach((l,k)=>c.fillText(l,D.vivi.x+12,D.vivi.y+39+k*17))}
   else{c.fillStyle='#7FAF93';c.font='italic 13px Inter,sans-serif';c.fillText('Tocca qui e scrivi il tuo motivo',D.vivi.x+12,D.vivi.y+42)}
   if(D.hrs&&D.hrs.n>0){const H=D.hrs,pw=c.canvas.width/(c.getTransform().a||1);c.font='600 10px Inter,sans-serif';c.textAlign='left';
-    for(let k=0;k<=H.n;k++){c.fillStyle='#9AA0B2';c.fillText(String(H.h0+k).padStart(2,'0')+':00',34,H.top+k*30-4)}
-    for(const x of H.ev){const y0=Math.max(H.top,yOfT(H,x.t)),en=x.k==='a'&&x.o.end?x.o.end:null,y1=Math.min(H.top+H.n*30,en?yOfT(H,en):y0+(x.k==='a'?30:18));if(y0>=H.top+H.n*30)continue;
-      const col=x.k==='a'?'#5B5BD6':(x.c||'#888');c.globalAlpha=.13;c.fillStyle=col;c.fillRect(32,y0,(PW||592)-64,Math.max(14,y1-y0));c.globalAlpha=1;c.fillRect(32,y0,5,Math.max(14,y1-y0));
-      c.fillStyle=col;c.font='700 11px Inter,sans-serif';c.fillText((x.k==='t'?'⏰ ':'')+x.t+(en?'–'+en:'')+'  '+x.ti.slice(0,48),42,y0+12)}c.textAlign='left'}
+    const EV=H.ev.map(x=>{const y0=Math.max(H.top,yOfT(H,x.t)),en=x.k==='a'&&x.o.end?x.o.end:null,y1=Math.min(H.top+H.n*30,en?yOfT(H,en):y0+(x.k==='a'?30:18));return{x,y0,y1:Math.max(y0+16,y1),en}}).filter(e=>e.y0<H.top+H.n*30).sort((a,b)=>a.y0-b.y0);
+    const lanes=[];for(const e of EV){let l=lanes.findIndex(end=>end<=e.y0+1);if(l<0){l=lanes.length;lanes.push(0)}lanes[l]=e.y1;e.l=l}
+    for(const e of EV){let g=1;for(const o of EV)if(o!==e&&o.y0<e.y1&&e.y0<o.y1)g=Math.max(g,Math.max(o.l,e.l)+1);e.g=g}
+    const X0=70,WW=(PW||592)-32-X0;for(const e of EV){const x=e.x,w=WW/e.g,xx=X0+e.l*w,col=x.k==='a'?'#5B5BD6':(x.c||'#888');
+      c.globalAlpha=.14;c.fillStyle=col;c.fillRect(xx,e.y0,w-3,e.y1-e.y0);c.globalAlpha=1;c.fillRect(xx,e.y0,4,e.y1-e.y0);
+      c.save();c.beginPath();c.rect(xx,e.y0,w-4,e.y1-e.y0);c.clip();c.fillStyle=col;c.font='700 11px Inter,sans-serif';c.fillText((x.k==='t'?'⏰ ':'')+x.t+(e.en?'–'+e.en:''),xx+8,e.y0+12);
+      if(e.y1-e.y0>=26||e.g===1){c.font='600 11px Inter,sans-serif';const tt=x.ti.slice(0,60);if(e.y1-e.y0>=26)c.fillText(tt,xx+8,e.y0+25);else c.fillText(tt,xx+8+c.measureText((x.k==='t'?'⏰ ':'')+x.t+(e.en?'–'+e.en:'')+'  ').width+30,e.y0+12)}c.restore()}
+    c.font='600 10px Inter,sans-serif';c.fillStyle='#9AA0B2';for(let k=0;k<=H.n;k++)c.fillText(String(H.h0+k).padStart(2,'0')+':00',34,H.top+k*30-4);c.textAlign='left'}
   if(D.prog){const r=D.prog;box(r,'#EEF0FB','#C5CAF0');c.fillStyle='#4A37C9';c.font='700 11px Inter,sans-serif';c.fillText('IN PROGRAMMA',r.x+12,r.y+19);
     r.rows.forEach((x,k)=>{const yy=r.y+40+k*22;c.fillStyle=x.k==='a'?'#4A37C9':(x.c||'#888');c.beginPath();if(x.k==='a')c.rect(r.x+12,yy-8,8,8);else c.arc(r.x+16,yy-4,4,0,7);c.fill();
       c.fillStyle='#2A2E3A';c.font='600 13px Inter,sans-serif';c.fillText(x.t||'tutto il giorno',r.x+28,yy);c.font='13px Inter,sans-serif';c.fillText((x.k==='t'?'Scadenza: ':'')+x.ti.slice(0,60),r.x+130,yy)});
     if(r.more>0){c.fillStyle='#6A6F80';c.font='12px Inter,sans-serif';c.fillText('+ altre '+r.more,r.x+28,r.y+r.h-8)}}
   c.restore()}
 // tocchi sui riquadri
-function diaryTap(pg,q){const D=diaryLay(bk,pg);if(!D)return false;const inR=r=>r&&q[0]>=r.x&&q[0]<=r.x+r.w&&q[1]>=r.y&&q[1]<=r.y+r.h;
+function diaryTap(pg,q,ev){const D=diaryLay(bk,pg);if(!D)return false;const inR=r=>r&&q[0]>=r.x&&q[0]<=r.x+r.w&&q[1]>=r.y&&q[1]<=r.y+r.h;
   if(inR(D.vivi)){viviEdit(bk.pages[pg]);return true}if(inR(D.fest)){toast('Oggi festeggia perché '+fraseDi(bk.pages[pg].date));return true}
-  if(D.hrs&&q[0]<130&&q[1]>=D.hrs.top){for(const x of D.hrs.ev){const y0=yOfT(D.hrs,x.t),en=x.k==='a'&&x.o.end?yOfT(D.hrs,x.o.end):y0+(x.k==='a'?30:18);if(q[1]>=y0-4&&q[1]<=Math.max(en,y0+16)){if(x.k==='a')apptEdit(x.o);else openTask(x.o.pr,x.o.it);return true}}}
+  if(D.hrs&&(q[0]<70||(ev&&ev.pointerType!=='pen'))&&q[1]>=D.hrs.top){for(const x of D.hrs.ev){const y0=yOfT(D.hrs,x.t),en=x.k==='a'&&x.o.end?yOfT(D.hrs,x.o.end):y0+(x.k==='a'?30:18);if(q[1]>=y0-4&&q[1]<=Math.max(en,y0+16)){if(x.k==='a')apptEdit(x.o);else openTask(x.o.pr,x.o.it);return true}}}
   if(inR(D.prog)){const k=Math.floor((q[1]-D.prog.y-26)/22),x=D.prog.rows[k];if(x){if(x.k==='a')apptEdit(x.o);else openTask(x.o.pr,x.o.it)}else{setView('lib');goSec('cal');calD=bk.pages[pg].date;calV='day';renderLib()}return true}return false}
 function viviEdit(P){const bg=el('div','sheet-bg ap-bg'),sh=el('div','sheet ap-sh');bg.append(sh);sh.append(el('h3',null,'Oggi vivi per…'),el('p','lbl',fmtDate(P.date,{weekday:'long',day:'numeric',month:'long'})));
   const t=el('textarea');t.rows=3;t.maxLength=160;t.value=P.vivi||'';t.placeholder='Es. la cena con la mia famiglia, finire il progetto Rossi, la passeggiata col cane…';const f=el('label','ap-f');f.append(t);sh.append(f);

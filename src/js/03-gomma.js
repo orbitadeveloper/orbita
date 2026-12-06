@@ -25,7 +25,7 @@ stage.addEventListener('pointerdown',e=>{
   }
   const h=hit(e);if(!h)return;
   if(auListen&&auTap(h.pg,h.q))return;
-  if(bk.diary&&st.tool!=='lasso'&&diaryTap(h.pg,h.q))return;
+  if(bk.diary&&st.tool!=='lasso'&&diaryTap(h.pg,h.q,e))return;
   if(st.tool==='sort'){sortTapAt(e);return}
   stage.setPointerCapture(e.pointerId);const q=h.q;
   const penBtn=e.pointerType==='pen'&&((e.buttons&34)||e.button===2||e.button===5);

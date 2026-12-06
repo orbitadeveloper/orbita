@@ -33,5 +33,5 @@ function snap(){undoStack.push(JSON.stringify(bk.pages));if(undoStack.length>60)
 function updUndo(){document.getElementById('undo').disabled=!undoStack.length;document.getElementById('redo').disabled=!redoStack.length}
 
 function layout(){pageDims();per=(W>=H*1.05&&W>=700)?2:1;if(per===2&&!(bk&&bk.diary))fp-=fp%2;
-  const ph=W<=600,nav=ph?64:80,m=ph?8:22,tp=ph?56:0,tb=bk&&bk.diary&&!ph?56:0,aw=W-m*2-tb,ah=H-nav-m-tp;const k=Math.min(aw/(per*PW),ah/PH);
+  const ph=phAny(),nav=ph?64:80,m=ph?8:22,tp=0,tb=bk&&bk.diary&&!ph?56:0,aw=W-m*2-tb,ah=H-nav-m-tp;const k=Math.min(aw/(per*PW),ah/PH);
   L0={k,w:PW*k,h:PH*k,x:(W-tb-per*PW*k)/2,y:tp+m+(ah-PH*k)/2};clampZoom();applyZoom()}

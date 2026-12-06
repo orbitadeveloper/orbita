@@ -788,3 +788,13 @@ body[data-view=pages] .fab,body[data-view=pages] .side-open,body[data-view=pages
 .au-pl{bottom:70px}
 }
 .mpop .dp-h .b,.mpop .dp-mo .b{width:auto!important;min-width:0}.mpop .dp-mo .b{padding:0 2px!important}.mpop .dp-h .b{padding:0 10px!important}
+/* telefono in orizzontale (schermo basso): menu nascosto nell'agenda, barra degli strumenti a destra in colonna scorrevole */
+@media (max-height:500px) and (min-width:601px){
+body[data-view=pages] .rail,body[data-view=cover] .rail{display:none}
+body[data-view=pages] .bar,body[data-view=pages] .bar.vert,body[data-view=pages] .bar[class*=dock-]{left:auto!important;right:0!important;top:0!important;bottom:0!important;transform:none!important;width:64px!important;max-width:none!important;height:auto!important;max-height:none!important;flex-direction:column!important;flex-wrap:nowrap!important;overflow-y:auto;overflow-x:hidden;border-radius:14px 0 0 14px;padding:6px 4px;gap:4px;scrollbar-width:none;align-items:center}
+body[data-view=pages] .bar>*{flex:none}body[data-view=pages] .bar #colors{flex-direction:column;flex-wrap:nowrap;width:auto;gap:6px}body[data-view=pages] .bar #sizes{flex-direction:column}
+body[data-view=pages] .bar .sep{width:28px;height:1px;margin:4px 0}body[data-view=pages] .bar .grip,body[data-view=pages] .bar #orient,body[data-view=pages] .bar .more{display:none!important}
+body[data-view=pages] .bar .b{width:44px;min-width:44px;padding:0;justify-content:center}body[data-view=pages] .bar .b span,body[data-view=pages] .bar .lbl-t{display:none}
+body[data-view=pages] .fab,body[data-view=pages] .side-open,body[data-view=pages] .side{display:none!important}
+.nav{bottom:6px}.nav .b{height:40px;padding:0 8px}.nav #toLib{font-size:0;padding:0 10px}.nav #toLib::before{content:'‹';font-size:22px;line-height:1}.nav #sideTgl,.nav #navHelp,.nav #auPl,.nav .sync,.nav .fs-b{display:none!important}
+}

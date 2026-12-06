@@ -27,7 +27,7 @@ function diaryAddPage(){const b=bk,P=b.pages[fp];if(!P||!P.date)return;let i=fp;
 var dTabMonth=null,dTabYear=null,dTabsEl=null;
 function dayMarks(b,y,m){const pre=y+'-'+String(m+1).padStart(2,'0')+'-',s={};b.pages.forEach((p,i)=>{if(p.date&&p.date.startsWith(pre)&&(pageHas(p)||(p.appts||[]).length))s[+p.date.slice(8)]=(p.appts||[]).length?'ap':'w'});
   if(typeof apptsOn==='function')for(const a of apptsOn(pre))s[+a.date.slice(8)]='ap';return s}
-function diaryTabs(){const show=view==='pages'&&bk&&bk.diary&&Z.z<1.05&&!isPhone();if(!show){if(dTabsEl)dTabsEl.hidden=true;return}
+function diaryTabs(){const show=view==='pages'&&bk&&bk.diary&&Z.z<1.05&&!phAny();if(!show){if(dTabsEl)dTabsEl.hidden=true;return}
   if(!dTabsEl){dTabsEl=el('div','dtabs');document.body.append(dTabsEl)}dTabsEl.hidden=false;const P=bk.pages[fp]||{},cur=P.date||today(),[cy,cm]=cur.split('-').map(Number);
   if(dTabYear==null)dTabYear=cy;const S=slots(),sl=S[S.length-1],sr={left:stage.offsetLeft,top:stage.offsetTop},left=sr.left+sl.x+L.w-2,top=sr.top+L.y+70*L.k,h=L.h-90*L.k;
   const room=innerWidth-left;dTabsEl.classList.toggle('narrow',room<70);Object.assign(dTabsEl.style,{left:Math.min(left,innerWidth-(dTabMonth!=null?96:44))+'px',top:top+'px',height:h+'px'});
