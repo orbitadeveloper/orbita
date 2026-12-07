@@ -33,7 +33,7 @@ async function migrate(){const rem=await listRemote();
       SY.dirty=true}}
   SY.v2=true;SY.fileId=null;SY.remoteMod=null;saveSY()}
 function applyAll(o){books=Array.isArray(o.books)&&o.books.length?o.books:[newBook()];projects=o.projects||[];folders=o.folders||[];goals=o.goals||[];contacts=o.contacts||[];invoices=o.invoices||[];biz=o.biz||{};voice=o.voice||[];appts=o.appts||[];trash=o.trash||[];afterRemote()}
-function afterRemote(){setTimeout(histReset,0);diaryBook();bk=bk&&books.find(b=>b.id===bk.id)||null;ST.ver++;stDetect(true);
+function afterRemote(){setTimeout(histReset,0);diaryBook();try{ctMigrate()}catch(_){}bk=bk&&books.find(b=>b.id===bk.id)||null;ST.ver++;stDetect(true);
   for(const b of books.concat(trash.filter(t=>t.kind==='book').map(t=>t.data)))for(const p of b.pages)for(const s of p.strokes)uid=Math.max(uid,(s.id||0)+1);
   if((view==='pages'||view==='cover')&&!bk)setView('lib');else if(view==='lib')renderLib();else if(view==='pages'){layout();redraw();updNav();renderSide()}else if(view==='cover')renderCover()}
 function mergeRemote(dl,applied,gone,isDirty,keepLocalNew){const pool={};for(const b of books)pool[b.id]=b;for(const t of trash)if(t.kind==='book')pool[t.data.id]=t.data;

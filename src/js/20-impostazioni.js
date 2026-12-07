@@ -26,6 +26,8 @@ function renderSettings(body,h1){const k=setCur(),S=SETS.find(x=>x.id===k);h1.te
   const tabs=el('div','st-tabs');for(const x of SETS){const b=el('button','b sm'+(x.id===k?' pri':''),x.t);b.onclick=()=>goSec('s:'+x.id);tabs.append(b)}body.append(tabs,el('p','lbl st-sub',S.d));
   if(k==='aspetto'){const cur=lsGet('orbita-tema','orbita'),c=sCard(body,'Tema');c.append(el('p','lbl','Le pagine delle agende restano sempre chiare, per leggere bene l’inchiostro.'));
     const g=el('div','thg');for(const t of THEMES){const b=el('button','thc'+(t.id===cur?' on':''));b.append(themePrev(t),el('strong',null,t.n),el('small',null,t.d));b.onclick=()=>{lsSet('orbita-tema',t.id);applyTheme(t.id);renderLib()};g.append(b)}c.append(g);
+    const se=sCard(body,'Sezioni dell’app');se.append(el('p','lbl','Spegni le sezioni che non usi: spariscono dal menu, i dati restano e tornano quando le riaccendi. Agenda, Progetti e Impostazioni restano sempre.'));
+    for(const[k,l,d]of SECS)sRow(se,l,d,sSwitch(!secOff().includes(k),v=>{const o=secOff().filter(x=>x!==k);if(!v)o.push(k);lsSet('orbita-sezioni-off',o);applySections()},l));
     const a=sCard(body,'Animazioni');sRow(a,'Stile delle animazioni','Aperture e chiusure di finestre e menu, cambio sezione, sfoglio delle pagine. Spente: più veloce sui dispositivi lenti.',
       sSeg([['holo','Olografiche'],['classic','Classiche'],['off','Spente']],animMode(),v=>{lsSet('orbita-anim',v==='off'?false:v);applyAnimPref();secAnim=true}))}
   if(k==='scrittura'){const c=sCard(body,'Barra degli strumenti');
@@ -56,3 +58,9 @@ function renderSettings(body,h1){const k=setCur(),S=SETS.find(x=>x.id===k);h1.te
     sRow(x,'Copia sul dispositivo','Un file con tutti i tuoi dati (agende, progetti, contatti…), da conservare dove vuoi.',ex)}
   if(k==='info'){const c=sCard(body,'Orbita');const up=el('button','b sm pri','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};
     sRow(c,'Versione','Aggiornata al __ORBITA_VER__. Le novità arrivano da sole; il pulsante le scarica subito.',up);const nv=el('button','b sm','Novità');nv.onclick=()=>goSec('h:new');sRow(c,'Cosa c’è di nuovo','Le ultime funzioni aggiunte, nella Guida.',nv)}}
+// sezioni dell'app che si possono spegnere
+const SECS=[['in','Raccolta','Blocchi non smistati e note vocali'],['cal','Calendario','Appuntamenti e scadenze'],['g','Obiettivi','Traguardi e promemoria'],['tm','Tempo e fatture','Ore lavorate e prospetti'],['ct','Contatti','Aziende e persone'],['x','Explorer','File di Google Drive'],['h','Guida','Aiuto e novità']];
+const secOff=()=>lsGet('orbita-sezioni-off',[]);
+function applySections(){const off=secOff();document.querySelectorAll('.rail-b[data-sec]').forEach(b=>{b.hidden=off.includes(b.dataset.sec)});const vf=document.querySelector('.vfab');if(vf)vf.hidden=off.includes('in');
+  if(view==='lib'&&off.includes(secOf(libTab)))goSec('p')}
+applySections();

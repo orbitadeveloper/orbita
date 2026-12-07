@@ -16,7 +16,9 @@ stage.addEventListener('pointerdown',e=>{
   document.getElementById('shapePop').classList.remove('show');showStat(e);
   if(e.pointerType==='pen')lastPen=Date.now();
   if(e.pointerType==='touch'){
-    if(!touches.size&&(drag||Date.now()-lastPen<500||(cur&&cur.pid!==undefined&&cur.pid!==e.pointerId&&!touches.size)))return;
+    // palmo: contatto largo, oppure penna usata da poco (anche solo avvicinata): il dito non sposta né ingrandisce
+    if((e.width||0)>=34||(e.height||0)>=34||Date.now()-lastPen<1500){if(!touches.size)return;pinch=null;swipe=null;tpan=null;return}
+    if(!touches.size&&(drag||(cur&&cur.pid!==undefined&&cur.pid!==e.pointerId&&!touches.size)))return;
     touches.set(e.pointerId,[e.clientX,e.clientY]);try{stage.setPointerCapture(e.pointerId)}catch(_){}
     if(touches.size===2){if(cur&&touches.has(cur.pid)){cur=null;snapped=null;drawLive()}swipe=null;tpan=null;
       const[a,b]=[...touches.values()];pinch={d0:Math.hypot(a[0]-b[0],a[1]-b[1])||1,c0:[(a[0]+b[0])/2,(a[1]+b[1])/2],z0:Z.z,tx0:Z.tx,ty0:Z.ty};return}
@@ -41,6 +43,7 @@ stage.addEventListener('pointerdown',e=>{
 stage.addEventListener('pointermove',e=>{
   if(e.pointerType==='pen')lastPen=Date.now();
   if(e.pointerType==='touch'&&touches.has(e.pointerId)){touches.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pinch&&(Date.now()-lastPen<1500||(e.width||0)>=34)){pinch=null;return}
     if(pinch&&touches.size>=2){const[a,b]=[...touches.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=stage.getBoundingClientRect();
       const cx0=pinch.c0[0]-r.left,cy0=pinch.c0[1]-r.top,cx=(a[0]+b[0])/2-r.left,cy=(a[1]+b[1])/2-r.top,nz=Math.max(1,Math.min(4,pinch.z0*d/pinch.d0));
       const bx=(cx0-pinch.tx0)/pinch.z0,by=(cy0-pinch.ty0)/pinch.z0;Z.z=nz;Z.tx=cx-bx*nz;Z.ty=cy-by*nz;clampZoom();applyZoom();redraw();return}
@@ -97,7 +100,8 @@ fab.addEventListener('pointermove',e=>{if(!fabP||e.pointerId!==fabP.id)return;if
   const x=Math.max(6,Math.min(window.innerWidth-70,e.clientX-fabP.ox)),y=Math.max(6,Math.min(window.innerHeight-70,e.clientY-fabP.oy));
   Object.assign(fab.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'})});
 function fabEnd(e){if(!fabP||e.pointerId!==fabP.id)return;if(fabP.moved){const r=fab.getBoundingClientRect();try{localStorage.setItem(FKEY,JSON.stringify([r.left,r.top]))}catch(_){}}
-  const tap=!fabP.moved&&e.type==='pointerup';fabP=null;if(tap)setEraserLatch(!holdEraser)}
+  fabMoved=fabP.moved;fabP=null}
+let fabMoved=false;fab.addEventListener('click',e=>{e.preventDefault();if(fabMoved){fabMoved=false;return}setEraserLatch(!holdEraser)});
 function setEraserLatch(v){holdEraser=v;fab.classList.toggle('on',v);fab.querySelector('span').textContent=v?'Gomma attiva':'Gomma';if(v&&navigator.vibrate)try{navigator.vibrate(10)}catch(_){}}
 fab.addEventListener('pointerup',fabEnd);fab.addEventListener('pointercancel',fabEnd);fab.addEventListener('contextmenu',e=>e.preventDefault());
 stage.addEventListener('contextmenu',e=>e.preventDefault());

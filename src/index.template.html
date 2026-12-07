@@ -42,8 +42,9 @@
 <div class="dockhint" id="dockHint"></div>
 <div class="pop asg" id="asgPop" role="dialog" aria-label="Sposta in progetto">
   <div class="asg-h"><b>Sposta in progetto</b><button class="b" id="asgClose" aria-label="Chiudi">✕</button></div>
-  <div class="seg"><button data-ty="nota" class="on">Nota</button><button data-ty="attivita">Attività</button></div>
+  <div class="seg asg-ty"><button data-ty="nota" class="on">Nota</button><button data-ty="attivita">Attività</button><button data-ty="appuntamento">Appuntamento</button></div>
   <div class="cv-l lbl">Converti</div><div class="seg cvseg"><button data-cv="auto" class="on" title="Testo e schemi separati da soli">Auto</button><button data-cv="text">Testo</button><button data-cv="draw">Disegno</button><button data-cv="both">Testo + disegno</button></div>
+  <div class="asg-ap" id="asgApBox" hidden><p class="lbl">Diventa un appuntamento nel diario e nel calendario: orario e giorno vengono letti dalla scrittura e puoi correggerli.</p><button class="b pri" id="asgAp">Crea appuntamento</button></div>
   <div id="asgList" class="asg-l"></div>
   <div class="asg-new"><input id="asgName" placeholder="Nuovo progetto" maxlength="50"><button class="b pri" id="asgAdd">Crea</button></div>
   <button class="b" id="asgUn" hidden style="color:#C62828">Togli dal progetto</button>

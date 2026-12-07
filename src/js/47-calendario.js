@@ -43,19 +43,19 @@ function calDay(body){const d=calD,box=el('div','cl-day'),A=appts.filter(a=>!a.d
   box.append(el('h3','year','Attività in scadenza'));if(!T.length)box.append(el('p','lbl','Nessuna.'));for(const x of T.sort((a,b)=>(a.it.dueTime||'').localeCompare(b.it.dueTime||''))){const r=el('button','cl-row');const dt=el('span','pdot');dt.style.background=x.pr.color;r.append(dt,el('b',null,x.it.dueTime||'Tutto il giorno'),el('span',null,itemTitle(x.it)),el('span','lbl',x.pr.name));r.onclick=()=>openTask(x.pr,x.it);box.append(r)}
   body.append(box)}
 // scheda appuntamento
-function apptEdit(a0){const isNew=!a0.id,a=Object.assign({title:'',date:today(),start:'',end:'',notes:'',pr:null},a0);const bg=el('div','sheet-bg ap-bg'),sh=el('div','sheet ap-sh');bg.append(sh);
+function apptEdit(a0,onSaved){const isNew=!a0.id,a=Object.assign({title:'',date:today(),start:'',end:'',notes:'',pr:null},a0);const bg=el('div','sheet-bg ap-bg'),sh=el('div','sheet ap-sh');bg.append(sh);
   const f=(lab,inp)=>{const r=el('label','ap-f');r.append(el('span',null,lab),inp);sh.append(r);return inp},inp=(t,v)=>{const i=el('input');i.type=t;i.value=v||'';return i};
   sh.append(el('h3',null,isNew?'Nuovo appuntamento':'Appuntamento'));const ti=f('Titolo',inp('text',a.title));ti.placeholder='Es. Sopralluogo da Rossi';const da=f('Giorno',inp('date',a.date));
   const tr=el('div','ap-two'),s1=inp('time',a.start),s2=inp('time',a.end);const l1=el('label','ap-f');l1.append(el('span',null,'Inizio'),s1);const l2=el('label','ap-f');l2.append(el('span',null,'Fine'),s2);tr.append(l1,l2);sh.append(tr);
   s1.onchange=()=>{if(s1.value&&!s2.value){const t=hm(s1.value)+60;s2.value=String(Math.min(23,t/60|0)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}};
   const ps=el('select');ps.append(new Option('Nessun progetto',''));for(const p of projects.filter(p=>!p.archived))ps.append(new Option(p.name,p.id,false,p.id===a.pr));f('Progetto',ps);
   const no=el('textarea');no.rows=3;no.value=a.notes||'';f('Note',no);sh.append(el('p','lbl',a.start||isNew?'Lascia vuoti gli orari per un appuntamento di tutto il giorno.':''));
-  if(a.src){const g=el('button','b sm','✎ Vai alla riga nel diario');g.onclick=()=>{close();diaryGo(a.date)};sh.append(g)}
+  if(a.src){const g=el('button','b sm','✎ Vai alla riga scritta');g.onclick=()=>{close();const s0=a.src,b=books.find(x=>x.id===s0.book);if(!b||b.diary){diaryGo(s0.date||a.date);return}bk=b;fp=Math.min(s0.pg||0,b.pages.length-1);b.fp=fp;setView('pages')};sh.append(g)}
   const ft=el('div','ap-ft'),del=el('button','b sm dang','Elimina'),ca=el('button','b sm','Annulla'),ok=el('button','b sm pri','Salva');if(!isNew)ft.append(del);ft.append(el('span','grow'),ca,ok);sh.append(ft);
   const close=()=>{animOut(bg,()=>bg.remove())};bg._close=close;bg.onclick=e=>{if(e.target===bg)close()};ca.onclick=close;
   ok.onclick=()=>{const t=ti.value.trim();if(!t){ti.focus();return}const o=isNew?{id:aid()}:a0;Object.assign(o,{title:t,date:da.value||today(),start:s1.value||'',end:s2.value&&s1.value?s2.value:'',notes:no.value,pr:ps.value||null,mod:Date.now()});
-    if(isNew){if(a.src)o.src=a.src;appts.push(o)}save();close();renderLib();toast(isNew?'Appuntamento aggiunto':'Appuntamento salvato')};
-  del.onclick=()=>{a0.del=Date.now();a0.mod=Date.now();save();close();renderLib();toast('Appuntamento eliminato',()=>{delete a0.del;a0.mod=Date.now();save();renderLib()},'Annulla')};
+    if(isNew){if(a.src)o.src=a.src;appts.push(o)}save();close();if(view==='lib')renderLib();else redraw();if(onSaved)onSaved(o);toast(isNew?'Appuntamento aggiunto':'Appuntamento salvato')};
+  del.onclick=()=>{a0.del=Date.now();a0.mod=Date.now();save();close();if(view==='lib')renderLib();else redraw();toast('Appuntamento eliminato',()=>{delete a0.del;a0.mod=Date.now();save();renderLib()},'Annulla')};
   document.body.append(bg);if(isNew)setTimeout(()=>ti.focus(),50)}
 // attività ricorrenti: quando ne completi una, nasce la successiva
 const REC={day:'Ogni giorno',week:'Ogni settimana',month:'Ogni mese',year:'Ogni anno'};

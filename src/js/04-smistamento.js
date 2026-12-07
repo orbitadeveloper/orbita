@@ -34,11 +34,16 @@ function openAsg(ctx,x,y){asgCtx=ctx;asgCv='auto';asgPop.querySelectorAll('[data
   for(const pr of projects){const b=document.createElement('button');b.className='b asg-p'+(cur0&&cur0.pid===pr.id?' on':'');
     const d=document.createElement('span');d.className='pdot';d.style.background=pr.color;const t=document.createElement('span');t.textContent=pr.name;b.append(d,t);b.onclick=()=>assign(pr.id);L2.append(b)}
   document.getElementById('asgUn').hidden=!cur0;const ig=(P.ign||[]).length&&ctx.ids.every(id=>P.ign.includes(id));ctx.ign=ig;document.getElementById('asgIgn').textContent=ig?'Considera di nuovo come blocco':'Non è una nota: ignora';document.getElementById('asgName').value='';
-  asgPop.classList.add('show');const r=asgPop.getBoundingClientRect();
-  asgPop.style.left=Math.max(8,Math.min(window.innerWidth-r.width-8,x+12))+'px';asgPop.style.top=Math.max(8,Math.min(window.innerHeight-r.height-8,y-20))+'px'}
+  asgPop.classList.add('show');asgTypeUpd();const w=asgPop.offsetWidth,h=asgPop.offsetHeight;
+  asgPop.style.left=Math.max(8,Math.min(window.innerWidth-w-8,x+12))+'px';asgPop.style.top=Math.max(8,Math.min(window.innerHeight-h-8,y-20))+'px'}
 function closeAsg(){asgPop.classList.remove('show');asgCtx=null}
 asgPop.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{asgCv=b.dataset.cv;asgPop.querySelectorAll('[data-cv]').forEach(x=>x.classList.toggle('on',x===b))});
-asgPop.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{asgType=b.dataset.ty;asgPop.querySelectorAll('[data-ty]').forEach(x=>x.classList.toggle('on',x===b))});
+asgPop.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{asgType=b.dataset.ty;asgPop.querySelectorAll('[data-ty]').forEach(x=>x.classList.toggle('on',x===b));asgTypeUpd()});
+// tipo Appuntamento: niente progetto; nascono un appuntamento e la sua fascia nel diario
+function asgTypeUpd(){const ap=asgType==='appuntamento';document.getElementById('asgApBox').hidden=!ap;for(const id of['asgList'])document.getElementById(id).hidden=ap;asgPop.querySelector('.asg-new').hidden=ap;asgPop.querySelector('.cv-l').hidden=ap;asgPop.querySelector('.cvseg').hidden=ap;asgPop.querySelector('.asg-h b').textContent=ap?'Appuntamento':'Sposta in progetto'}
+document.getElementById('asgAp').onclick=async()=>{if(!asgCtx)return;const{pg,ids}=asgCtx,P=page(pg),ss=P.strokes.filter(s=>ids.includes(s.id)),base=P.date||today();closeAsg();toast('Leggo la scrittura…');
+  let text='';try{text=(await transcribe(ss)).replace(/\n+/g,' ').trim()}catch(_){}const pa=parseAppt(text,base)||{date:base,start:'',end:'',title:text||''};
+  apptEdit({title:pa.title==='Appuntamento'&&text?text:pa.title,date:pa.date,start:pa.start||'',end:pa.end||'',src:{book:bk.id,date:base,pg,ids}},a=>{P.ign=[...new Set([...(P.ign||[]),...ids])];save();redraw()})};
 document.getElementById('asgAdd').onclick=()=>{const n=document.getElementById('asgName').value.trim();if(!n)return;const pr=newProject(n);projects.push(pr);save();assign(pr.id)};
 document.getElementById('asgName').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('asgAdd').click()});
 document.getElementById('asgUn').onclick=()=>{if(!asgCtx)return;unassignIds(asgCtx.pg,asgCtx.ids);closeAsg();redraw();save()};

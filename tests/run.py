@@ -236,7 +236,7 @@ def t_obiettivi(b):
 
 def t_tempo(b):
     c,pg=page(b);E(pg,SEED);E(pg,"goSec('ct')");pg.wait_for_timeout(300)
-    pg.click('#libBody >> text=+ Nuovo contatto');pg.wait_for_timeout(300);pg.fill('.ct-name','Mario Rossi');pg.keyboard.press('Tab')
+    pg.click('#libBody >> text=+ Nuova persona');pg.wait_for_timeout(300);pg.fill('.ct-name','Mario Rossi');pg.keyboard.press('Tab')
     pg.fill('.ct-f label:has-text("Tariffa") input','50');pg.keyboard.press('Tab');pg.click('.ct-sheet >> text=+ Collega progetto');pg.wait_for_timeout(150);pg.click('.mpop >> text=Cliente Rossi');pg.wait_for_timeout(150)
     pg.click('.ct-sheet >> text=Fatto');pg.wait_for_timeout(400)
     check('contatti: creato e collegato al progetto',E(pg,"contacts.length")==1 and E(pg,"projects[0].client")==E(pg,"contacts[0].id") and pg.locator('.ct-card').count()==1)
@@ -653,9 +653,45 @@ def t_unione(b):
     check('recupero: progetto ritrovato nelle copie',ok and E(A,"projects.some(p=>p.name==='Comune')"))
     check('unione: nessun errore',not A.errs and not B.errs,(A.errs+B.errs)[:1]);ca.close();cb.close()
 
+def t_ritocchi2(b):
+    c,pg=page(b);E(pg,SEED)
+    # appuntamento da una selezione dell'agenda
+    E(pg,"recLine=async()=>'domani ore 9 sopralluogo Bianchi';bk=books.find(b=>!b.diary);setView('pages');page(fp).strokes.push({id:9501,t:'pen',color:'#000',w:2,pts:[[60,700,.5],[200,705,.5]]});save();openAsg({pg:fp,ids:[9501]},300,760)")
+    pg.wait_for_timeout(300)
+    r=E(pg,"(()=>{const r=asgPop.getBoundingClientRect();return [r.bottom<=innerHeight,r.right<=innerWidth]})()")
+    check('selezione: finestra dentro lo schermo',r==[True,True],r)
+    pg.click('#asgPop [data-ty=appuntamento]');pg.wait_for_timeout(150);pg.click('#asgAp');pg.wait_for_timeout(600)
+    check('selezione: appuntamento precompilato',pg.locator('.ap-sh').count()==1 and pg.locator('.ap-sh input[type=time]').first.input_value()=='09:00')
+    pg.click('.ap-sh >> text=Salva');pg.wait_for_timeout(300)
+    check('selezione: appuntamento creato',E(pg,"appts.filter(a=>!a.del&&a.start==='09:00'&&a.date===addDays(today(),1)).length")==1 and E(pg,"page(fp).ign.includes(9501)"))
+    # gomma: un tocco la attiva
+    E(pg,"setEraserLatch(false)");pg.click('#fab');pg.wait_for_timeout(150);check('gomma: il pulsante risponde al tocco',E(pg,"holdEraser")==True);pg.click('#fab');pg.wait_for_timeout(150)
+    # palmo: un contatto largo non ingrandisce
+    E(pg,"(()=>{const r=stage.getBoundingClientRect(),o={bubbles:true,pointerType:'touch',isPrimary:false,width:60,height:60};stage.dispatchEvent(new PointerEvent('pointerdown',Object.assign({pointerId:41,clientX:r.left+200,clientY:r.top+200},o)));stage.dispatchEvent(new PointerEvent('pointerdown',Object.assign({pointerId:42,clientX:r.left+260,clientY:r.top+260},o)));stage.dispatchEvent(new PointerEvent('pointermove',Object.assign({pointerId:42,clientX:r.left+400,clientY:r.top+400},o)));stage.dispatchEvent(new PointerEvent('pointerup',Object.assign({pointerId:41},o)));stage.dispatchEvent(new PointerEvent('pointerup',Object.assign({pointerId:42},o)))})()")
+    check('palmo: lo zoom non cambia',E(pg,"Z.z")==1)
+    # sezioni
+    E(pg,"setView('lib');goSec('s:aspetto')");pg.wait_for_timeout(300)
+    pg.locator('.st-r',has_text='Obiettivi').locator('.tg').click();pg.wait_for_timeout(200)
+    check('sezioni: Obiettivi spenta sparisce dal menu',pg.locator('.rail-b[data-sec=g]').is_hidden())
+    pg.locator('.st-r',has_text='Obiettivi').locator('.tg').click();pg.wait_for_timeout(200)
+    check('sezioni: riaccesa',pg.locator('.rail-b[data-sec=g]').is_visible())
+    # obiettivi: riordino
+    E(pg,"goals.push(newGoal('Primo'),newGoal('Secondo'));save();goSec('g')");pg.wait_for_timeout(400)
+    s0=pg.locator('.g-card').nth(1).bounding_box();d0=pg.locator('.g-card').nth(0).bounding_box()
+    pg.mouse.move(s0['x']+30,s0['y']+30);pg.mouse.down();pg.mouse.move(d0['x']+40,d0['y']+40,steps=12);pg.mouse.up();pg.wait_for_timeout(300)
+    check('obiettivi: riordino trascinando',E(pg,"goals.map(g=>g.name).join(',')")=='Secondo,Primo',E(pg,"goals.map(g=>g.name).join(',')"))
+    # contatti: azienda e persone
+    E(pg,"contacts.push(Object.assign(newContact('Mario Rossi','cliente'),{type:undefined,company:'Rossi Srl'}),Object.assign(newContact('Anna Rossi','cliente'),{type:undefined,company:'Rossi Srl'}));ctMigrate();0")
+    check('contatti: azienda creata dalle schede',E(pg,"contacts.filter(isOrg).length")==1 and E(pg,"peopleOf(contacts.find(isOrg)).length")==2)
+    E(pg,"projects[0].client=contacts.find(isOrg).id;goSec('ct')");pg.wait_for_timeout(300)
+    check('contatti: scheda azienda con le persone',pg.locator('.ct-card.org .ct-people .tag').count()==2)
+    pg.locator('.ct-card.org').click();pg.wait_for_timeout(300)
+    check('contatti: persone nella scheda dell’azienda',pg.locator('.ct-sheet .ct-pr .ct-av').count()==2)
+    check('ritocchi 2: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida,t_colori,t_impostazioni,t_media,t_diario,t_calendario,t_ritocchi,t_unione)
+    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida,t_colori,t_impostazioni,t_media,t_diario,t_calendario,t_ritocchi,t_unione,t_ritocchi2)
     for t in [x for x in ALL if not os.environ.get('ONLY') or x.__name__ in os.environ['ONLY'].split(',')]:
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))

@@ -20,7 +20,7 @@ function renderGoals(body,h1){h1.textContent='Obiettivi';const top=el('div','das
     const tx=el('div','g-tx');tx.append(el('b',null,g.name));const due=el('span','g-due'+(g.due&&g.due<today()&&p<100?' late':''),dueTxt(g.due));
     const n=g.steps.length,d=g.steps.filter(s=>s.done).length,info=[n?d+'/'+n+' step':'',g.links.length?g.links.length+(g.links.length===1?' collegamento':' collegamenti'):''].filter(Boolean).join(' · ');tx.append(due,el('span','lbl',info||'Aggiungi step o collegamenti'));
     if(g.metric&&+g.metric.target){const m=el('div','g-mb'),f=el('i');f.style.width=Math.min(100,(+g.metric.cur||0)/(+g.metric.target)*100)+'%';m.append(f);tx.append(m,el('span','lbl',(g.metric.label||'Indicatore')+': '+(+g.metric.cur||0)+' / '+g.metric.target+' '+(g.metric.unit||'')))}
-    c.append(ring(p,92,g.color),tx);c.onclick=()=>goSec('g:'+g.id);g0.append(c)});body.append(g0)}
+    c.append(ring(p,92,g.color),tx);c.dataset.gord=g.id;c.onclick=()=>goSec('g:'+g.id);c.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button)return;dragTo(e,g.name,'[data-gord]',id=>{if(!id||id===g.id)return;const to=goals.findIndex(x=>x.id===id);goals.splice(goals.indexOf(g),1);goals.splice(to,0,g);save();renderLib();toast('Obiettivo spostato')})};g0.append(c)});body.append(g0)}
 function renderGoal(body,h1,g){h1.textContent='';const dt=el('span','pdot big');dt.style.background=g.color;h1.append(el('span','h1k','Obiettivo'),el('span','h1t',g.name),dt);
   const p=goalPct(g),wrap=el('div','g-det'),L=el('div','g-left'),Rr=el('div','g-right');
   // sinistra: anello, nome, data, perché, indicatore

@@ -20,21 +20,25 @@ function stDetect(silent,jr){clearTimeout(ST.t);ST.t=0;const pool=bookPool(),ids
   if(ch||ov!==ST.ov){ST.ov=ov;stWrite(put,del,Object.assign(m,{open:bk&&bk.id,view}),jr)}
   if(ch&&!silent){markData();for(const b of put)figCheckBook(b.id);if(put.some(b=>b.diary))apSoon()}return ch}
 const JKEY='orbita-diario';
-function stWrite(put,del,meta,jr){if(ST.mode!=='idb'){lsWrite();return}
+function stWrite(put,del,meta,jr){if(ST.mode!=='idb'){lsWrite();return}meta.savedAt=Date.now();
   // in chiusura: copia sincrona delle modifiche, nel caso la scrittura nell'archivio venga interrotta
-  if(jr)try{localStorage.setItem(JKEY,JSON.stringify({meta,put,del}))}catch(_){try{localStorage.setItem(JKEY,JSON.stringify({meta,put:[],del}))}catch(_){}}
+  if(jr)try{localStorage.setItem(JKEY,JSON.stringify({at:Date.now(),meta,put,del}))}catch(_){try{localStorage.setItem(JKEY,JSON.stringify({at:Date.now(),meta,put:[],del}))}catch(_){}}
   // la transazione parte subito (IndexedDB le esegue in ordine): così regge anche a una chiusura immediata
   let p;try{p=idbTx(s=>{for(const b of put)s.put(b,'book:'+b.id);for(const id of del)s.delete('book:'+id);s.put(meta,'meta')},'readwrite')}catch(e){p=Promise.reject(e)}
+  // scritture in corso: se la pagina si chiude prima che finiscano, finiscono nel diario sincrono
+  const w={put,del,meta};ST.fly=ST.fly||new Set();ST.fly.add(w);p=p.then(()=>{ST.fly.delete(w)},e=>{ST.fly.delete(w);throw e});
   if(jr)p=p.then(()=>{try{localStorage.removeItem(JKEY)}catch(_){}});
   ST.chain=Promise.all([ST.chain,p.catch(e=>{console.warn('archivio',e);lsWrite()})])}
 function stSoon(){if(bk)ST.dirty.add(bk.id);ST.ver++;clearTimeout(ST.t);ST.t=setTimeout(stDetect,500)}
-function stFlush(){if(ST.t||ST.dirty.size)stDetect(false,true)}
+function stFlush(){if(ST.t||ST.dirty.size){stDetect(false,true);return}
+  if(ST.fly&&ST.fly.size){const W=[...ST.fly],put=[...new Map(W.flatMap(w=>w.put).map(b=>[b.id,b])).values()],del=W.flatMap(w=>w.del),meta=W[W.length-1].meta;try{localStorage.setItem(JKEY,JSON.stringify({at:Date.now(),meta,put,del}))}catch(_){try{localStorage.setItem(JKEY,JSON.stringify({at:Date.now(),meta,put:[],del}))}catch(_){}}}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stFlush()});
 window.addEventListener('pagehide',stFlush);
 // avvio: legge l'archivio; la prima volta sposta i dati dal vecchio salvataggio, tenendone una copia di sicurezza
 async function stLoad(){let d=null,raw=null,kv={};try{raw=localStorage.getItem(KEY)}catch(_){}
   try{ST.db=await idbOpen();let J=null;try{J=JSON.parse(localStorage.getItem(JKEY)||'null')}catch(_){}
-    if(J&&J.meta)await idbTx(s=>{for(const b of J.put||[])s.put(b,'book:'+b.id);for(const id of J.del||[])s.delete('book:'+id);s.put(J.meta,'meta')},'readwrite');
+    let M0=null;if(J&&J.meta){try{M0=(await idbTx(s=>s.get('meta'))).result}catch(_){}}
+    if(J&&J.meta&&!(M0&&M0.savedAt&&J.at&&M0.savedAt>J.at))await idbTx(s=>{for(const b of J.put||[])s.put(b,'book:'+b.id);for(const id of J.del||[])s.delete('book:'+id);s.put(J.meta,'meta')},'readwrite');
     try{localStorage.removeItem(JKEY)}catch(_){}
     const r=await idbTx(s=>({k:s.getAllKeys(),v:s.getAll()}));r.k.result.forEach((k,i)=>kv[k]=r.v.result[i]);
     if(kv.meta){const m=kv.meta;d=Object.assign({},m,{books:(m.order||[]).map(id=>kv['book:'+id]).filter(Boolean),

@@ -46,7 +46,7 @@ function whoAvatars(L){const w=el('span','avs');for(const n of L.slice(0,3))w.ap
 // più assegnatari: tocca i nomi per aggiungerli o toglierli
 function whoMenu(a,pr,it,upd){const fin=()=>{if(upd)upd();else{hideMenu();save();renderLib()}};const tg=n=>{const L=whoList(it).slice(),k=L.indexOf(n);if(k>=0)L.splice(k,1);else L.push(n);it.who=L.length?L:null;save();build()};
   const build=()=>showMenu(a,m=>{mPop._onHide=fin;const L=whoList(it);m.append(mItem('Nessuno',()=>{it.who=null;mPop._onHide=null;fin()},{on:!L.length}));
-    const cl=contacts.find(c=>c.id===pr.client),rel=cl?contacts.filter(c=>c.id===cl.id||(cl.company&&c.company===cl.company)||(c.company&&(c.company===cl.name))):[];
+    const cl=contacts.find(c=>c.id===pr.client),rel=cl?contacts.filter(c=>c.id===cl.id||c.org===cl.id||(cl.org&&(c.org===cl.org||c.id===cl.org))||(cl.company&&c.company===cl.company)||(c.company&&(c.company===cl.name))):[];
     if(rel.length){m.append(el('span','lbl mlab','Contatti del cliente'));for(const c of rel)m.append(mItem(c.name,()=>tg(c.name),{node:ctAvatar(c,22),on:L.includes(c.name)}))}
     const ppl=[...new Set(people(pr).concat(L))].filter(n=>!rel.some(c=>c.name===n));if(ppl.length){m.append(el('span','lbl mlab','Persone del progetto'));for(const n of ppl)m.append(mItem(n,()=>tg(n),{node:avatar(n),on:L.includes(n)}))}
     m.append(mItem('+ Aggiungi altri…',()=>{mPop._onHide=null;hideMenu();pickContact(c=>{if(!people(pr).includes(c.name))pr.people.push(c.name);const L2=whoList(it);if(!L2.includes(c.name))it.who=L2.concat(c.name);fin()})}));
