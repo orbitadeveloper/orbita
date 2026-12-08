@@ -18,7 +18,7 @@ function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsE
   // titolo
   const s0=stItem(pr,it),ti=el('textarea','ts-title');ti.rows=1;ti.value=itemTitle(it)==='Senza titolo'?'':itemTitle(it);ti.placeholder='Nome dell’attività';
   const fit=()=>{ti.style.height='auto';ti.style.height=ti.scrollHeight+'px'};ti.oninput=fit;
-  ti.onchange=()=>{const rest=(it.text||'').split('\n').slice(1);it.text=[ti.value.trim(),...(it.html?[]:rest)].join('\n').trim();save()};
+  ti.onchange=()=>{const old=(it.text||'').split('\n')[0],rest=(it.text||'').split('\n').slice(1);it.text=[ti.value.trim(),...(it.html?[]:rest)].join('\n').trim();if(it.clip)learnFix(((it.raw||'').split('\n')[0])||old,ti.value.trim());save()};
   ti.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ti.blur()}};main.append(ti);setTimeout(fit,0);
   // proprietà
   const props=el('div','ts-props');const row=(lab,node)=>{const r=el('div','tp');r.append(el('span','tp-l',lab),node);props.append(r)};

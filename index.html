@@ -875,6 +875,7 @@ body[data-view=pages] .fab,body[data-view=pages] .side-open,body[data-view=pages
 .asg{max-height:calc(100vh - 16px);overflow-y:auto}.asg-ty button{font-size:12px;padding:0 6px}.asg-ap{display:flex;flex-direction:column;gap:8px}.asg-ap .lbl{margin:2px 4px;line-height:1.4}
 .nav .sync{width:200px;flex:none;white-space:nowrap}.nav #navLbl{min-width:150px}
 @media (max-width:820px){.nav .sync{width:auto}}
+.rec-l{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 12px}.rec-w{display:inline-flex;align-items:center;gap:4px}.rec-w s{opacity:.6}
 </style>
 </head>
 <body>
@@ -1252,7 +1253,7 @@ stage.addEventListener('pointerdown',e=>{
   sel=[];clearTimeout(idleT);setCompact(true);
   if(st.tool==='shape'){cur={t:'shape',kind:st.shape,a:[q[0],q[1]],b:[q[0],q[1]],color:st.color,w:SIZES[st.size].w,id:uid++,pg:h.pg};drawLive();return}
   const hl=st.tool==='hl';
-  cur={t:hl?'hl':'pen',color:hl?'#F5D90A':st.color,w:hl?18+SIZES[st.size].w*3:SIZES[st.size].w,pts:[q],id:uid++,pid:e.pointerId,pg:h.pg};snapped=null;drawLive()});
+  cur={t:hl?'hl':'pen',color:hl?'#F5D90A':st.color,w:hl?18+SIZES[st.size].w*3:SIZES[st.size].w,pts:[q],id:uid++,pid:e.pointerId,pg:h.pg,t0:Date.now()};snapped=null;drawLive()});
 
 stage.addEventListener('pointermove',e=>{
   if(e.pointerType==='pen')lastPen=Date.now();
@@ -1297,7 +1298,7 @@ function end(e){
     if(poly.length>4){sel=page(pg).strokes.filter(s=>{const n=s.pts.filter(p=>inPoly(p[0],p[1],poly)).length;return n>s.pts.length*.6}).map(s=>s.id);selPg=pg}redraw();return}
   snap();const s=snapped||cur;
   if(s.t==='shape'){if(Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1])<4){cur=null;snapped=null;undoStack.pop();updUndo();drawLive();return}s.pts=shapePts(s)}
-  const P=page(s.pg);delete s.pid;delete s.hold;delete s.pg;if(!P.date)P.date=today();compactStroke(s);if(auRec&&auRec.book===bk.id)s.au={r:auRec.id,t:Date.now()-auRec.t0};P.strokes.push(s);
+  const P=page(s.pg);delete s.pid;delete s.hold;delete s.pg;if(!P.date)P.date=today();if(s.t0)s.d=Date.now()-s.t0;compactStroke(s);if(auRec&&auRec.book===bk.id)s.au={r:auRec.id,t:Date.now()-auRec.t0};P.strokes.push(s);
   cur=null;snapped=null;redraw();save()}
 stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
 stage.addEventListener('wheel',e=>{e.preventDefault();if(view!=='pages')return;
@@ -1652,26 +1653,51 @@ function renderPanel(){const P=document.getElementById('panel'),sec=secOf(libTab
 var natRec=null,natTried=false,trQueue=[],trBusy=false;
 async function nativeRec(){if(natTried)return natRec;natTried=true;
   try{if('createHandwritingRecognizer' in navigator)natRec=await navigator.createHandwritingRecognizer({languages:['it']})}catch(_){natRec=null}return natRec}
-function splitLines(strokes){const its=strokes.filter(s=>s.t==='pen'&&s.pts.length).map(s=>({s,b:sbox(s.pts)})).map(o=>Object.assign(o,{cy:(o.b.y0+o.b.y1)/2}));
-  its.sort((a,b)=>a.cy-b.cy);const lines=[];
-  for(const o of its){const L2=lines[lines.length-1];if(L2&&(o.cy-L2.cy<22||o.b.y0<L2.y1-8)){L2.items.push(o);L2.cy=L2.items.reduce((t,x)=>t+x.cy,0)/L2.items.length;L2.y1=Math.max(L2.y1,o.b.y1)}
-    else lines.push({items:[o],cy:o.cy,y1:o.b.y1})}
-  return lines.map(l=>l.items.map(x=>x.s).sort((a,b)=>(a.id||0)-(b.id||0)))}
-async function recLine(ss){const pts=ss.flatMap(s=>s.pts),bb=sbox(pts),ox=bb.x0-10,oy=bb.y0-10;let t=0;
+// righe: soglie in proporzione all'altezza della tua scrittura; punti e accenti vanno sulla riga più vicina
+function splitLines(strokes){const its=strokes.filter(s=>s.t==='pen'&&s.pts.length).map(s=>({s,b:sbox(s.pts)})).map(o=>Object.assign(o,{cy:(o.b.y0+o.b.y1)/2,h:o.b.y1-o.b.y0}));
+  const hs=its.map(o=>o.h).filter(h=>h>4).sort((a,b)=>a-b),hm=hs.length?hs[hs.length>>1]:18,gap=Math.max(14,hm*.75),big=its.filter(o=>o.h>=hm*.35),small=its.filter(o=>o.h<hm*.35);
+  big.sort((a,b)=>a.cy-b.cy);const lines=[];
+  for(const o of big){let best=null,bd=1e9;for(const L of lines){const ov=Math.min(L.y1,o.b.y1)-Math.max(L.y0,o.b.y0),mh=Math.max(1,Math.min(L.hm,o.h)),d=Math.abs(o.cy-L.cy);if((d<gap||ov>mh*.55)&&d<bd){best=L;bd=d}}
+    if(best){best.items.push(o);best.cy=best.items.reduce((t,x)=>t+x.cy,0)/best.items.length;best.y0=Math.min(best.y0,o.b.y0);best.y1=Math.max(best.y1,o.b.y1);best.hm=Math.max(best.hm,o.h)}
+    else lines.push({items:[o],cy:o.cy,y0:o.b.y0,y1:o.b.y1,hm:o.h})}
+  for(const o of small){if(!lines.length){lines.push({items:[o],cy:o.cy,y0:o.b.y0,y1:o.b.y1,hm:o.h});continue}let best=lines[0],bd=1e9;
+    for(const L of lines){const xin=o.b.x1>=Math.min(...L.items.map(x=>x.b.x0))-hm&&o.b.x0<=Math.max(...L.items.map(x=>x.b.x1))+hm,d=Math.abs(o.cy-L.cy)+(o.cy<L.cy?-hm*.3:0)+(xin?0:hm*3);if(d<bd){bd=d;best=L}}best.items.push(o)}
+  lines.sort((a,b)=>a.cy-b.cy);return lines.map(l=>l.items.map(x=>x.s).sort((a,b)=>(a.t0||a.id||0)-(b.t0||b.id||0)))}
+// tempi dei punti: veri se il tratto li ha (inizio e durata), distribuiti lungo il percorso della penna
+function inkTimes(ss){let base=null,t=0;return ss.map(s=>{const P=s.pts,n=P.length,L=[0];for(let i=1;i<n;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+  let t0,d;if(s.t0&&s.d){if(base==null)base=s.t0;t0=Math.max(t,s.t0-base);d=Math.max(n*4,s.d)}else{t0=t;d=n*8}t=t0+d+60;return P.map((p,i)=>Math.round(t0+(L[n-1]?L[i]/L[n-1]:i/Math.max(1,n-1))*d))})}
+async function recLine(ss,pre){const pts=ss.flatMap(s=>s.pts),bb=sbox(pts),ox=bb.x0-10,oy=bb.y0-10,TT=inkTimes(ss);
   const nat=await nativeRec();
   if(nat){const d=nat.startDrawing({recognitionType:'text',inputType:'stylus'});
-    for(const s of ss){const st=new HandwritingStroke();for(const p of s.pts){st.addPoint({x:p[0]-ox,y:p[1]-oy,t:t+=8})}d.addStroke(st)}
-    const pr=await d.getPrediction();d.clear();return pr&&pr[0]?pr[0].text:''}
-  const ink=ss.map(s=>{const step=Math.max(1,Math.floor(s.pts.length/150)),xs=[],ys=[],ts=[];
-    for(let i=0;i<s.pts.length;i+=step){const p=s.pts[i];xs.push(Math.round(p[0]-ox));ys.push(Math.round(p[1]-oy));ts.push(t+=8)}t+=120;return[xs,ys,ts]});
-  const body={options:'enable_pre_space',requests:[{writing_guide:{writing_area_width:Math.round(bb.x1-bb.x0+20),writing_area_height:Math.round(bb.y1-bb.y0+20)},ink,language:'it'}]};
-  const r=await fetch('https://inputtools.google.com/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  const j=await r.json();if(j[0]!=='SUCCESS')throw new Error('rec');return(j[1]&&j[1][0]&&j[1][0][1]&&j[1][0][1][0])||''}
-async function transcribe(strokes){const lines=splitLines(strokes),out=[];for(const l of lines){const tx=(await recLine(l)).trim();if(tx)out.push(tx)}return out.join('\n')}
+    ss.forEach((s,k)=>{const st=new HandwritingStroke();s.pts.forEach((p,i)=>st.addPoint({x:p[0]-ox,y:p[1]-oy,t:TT[k][i]}));d.addStroke(st)});
+    const pr=await d.getPrediction();d.clear();return recPick((pr||[]).map(x=>x.text))}
+  const ink=ss.map((s,k)=>{const step=Math.max(1,Math.floor(s.pts.length/400)),xs=[],ys=[],ts=[];
+    for(let i=0;i<s.pts.length;i+=step){const p=s.pts[i];xs.push(Math.round((p[0]-ox)*10)/10);ys.push(Math.round((p[1]-oy)*10)/10);ts.push(TT[k][i])}return[xs,ys,ts]});
+  const req={writing_guide:{writing_area_width:Math.round(bb.x1-bb.x0+20),writing_area_height:Math.round(bb.y1-bb.y0+20)},ink,language:'it',max_num_results:8,max_completions:0};if(pre)req.pre_context=String(pre).slice(-40);
+  const r=await fetch('https://inputtools.google.com/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({options:'enable_pre_space',requests:[req]})});
+  const j=await r.json();if(j[0]!=='SUCCESS')throw new Error('rec');return recPick((j[1]&&j[1][0]&&j[1][0][1])||[])}
+// riconoscimento personalizzato: tra le proposte preferisce le parole che Orbita conosce (progetti, contatti, note, correzioni)
+const recPers=()=>lsGet('orbita-rec-pers',true)!==false;
+const wNorm=w=>w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9']/g,'');
+var VOC={k:-1,set:null};
+function vocab(){if(VOC.k===ST.ver&&VOC.set)return VOC.set;const S=new Set(),add=t=>{for(const w of String(t||'').split(/[\s,.;:!?()\/"“”«»\-–]+/)){const n=wNorm(w);if(n.length>=3)S.add(n)}};
+  for(const p of projects){add(p.name);for(const it of p.items)if(it.edited||!it.clip)add(it.text)}for(const c of contacts){add(c.name);add(c.company)}for(const g of goals)add(g.name);for(const a of appts)if(!a.del)add(a.title);
+  for(const v of Object.values(learnMap()))add(v);VOC={k:ST.ver,set:S};return S}
+const learnMap=()=>(biz&&biz.learn)||{};
+function fixWords(t){const M=learnMap();if(!t||!Object.keys(M).length)return t;return t.replace(/[A-Za-zÀ-ÿ0-9']+/g,w=>{const r=M[w.toLowerCase()];if(!r)return w;return w[0]===w[0].toUpperCase()&&w[0]!==w[0].toLowerCase()?r[0].toUpperCase()+r.slice(1):r})}
+function recPick(C){C=(C||[]).filter(x=>typeof x==='string');if(!C.length)return'';if(!recPers())return C[0];const V=vocab();let best=C[0],bs=-1e9;
+  C.slice(0,8).forEach((c,i)=>{const f=fixWords(c);let sc=-i*1.1;for(const w of f.split(/\s+/)){const n=wNorm(w);if(n.length>=3&&V.has(n))sc+=1.6}if(f!==c)sc+=.5;if(sc>bs){bs=sc;best=f}});return best}
+// impara dalle correzioni: confronta parola per parola la trascrizione e il testo corretto
+function learnFix(a,b){if(!recPers()||!a||!b||a===b)return;const A=a.split(/\s+/).filter(Boolean),B=b.split(/\s+/).filter(Boolean),n=A.length,m=B.length;if(!n||!m||n*m>40000)return;
+  const D=Array.from({length:n+1},()=>new Int16Array(m+1));for(let i=0;i<=n;i++)D[i][0]=i;for(let j=0;j<=m;j++)D[0][j]=j;
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(wNorm(A[i-1])===wNorm(B[j-1])?0:1));
+  const M=Object.assign({},learnMap());let i=n,j=m,ch=0;while(i>0&&j>0){const same=wNorm(A[i-1])===wNorm(B[j-1]);if(D[i][j]===D[i-1][j-1]+(same?0:1)){if(!same){const w=A[i-1].replace(/[^A-Za-zÀ-ÿ0-9']/g,'').toLowerCase(),r=B[j-1].replace(/[^A-Za-zÀ-ÿ0-9']/g,'');if(w.length>=2&&r.length>=2&&w!==r.toLowerCase()){M[w]=r.toLowerCase()===r?r:r;ch++}}i--;j--}else if(D[i][j]===D[i-1][j]+1)i--;else j--}
+  if(ch){const ks=Object.keys(M);for(const k of ks.slice(0,Math.max(0,ks.length-400)))delete M[k];biz.learn=M;save()}}
+async function transcribe(strokes){const lines=splitLines(strokes),out=[];let prev='';for(const l of lines){const tx=(await recLine(l,prev)).trim();if(tx){out.push(tx);prev=tx}}return out.join('\n')}
 var trCur=null;function queueTr(it){if(it.text!=null||it===trCur||trQueue.includes(it))return;it.trState='wait';trQueue.push(it);runTr()}
 async function runTr(){if(trBusy)return;trBusy=true;
   while(trQueue.length){const it=trQueue.shift();trCur=it;it.trState='busy';refreshCards();
-    try{const ts=figPrepare(it);it.text=ts.length?await transcribe(ts):'';if(!it.text&&hasFig(it))it.text='Schema';it.trState=null;if(!it.text)it.trState='empty';if(hasFig(it))figCheck(it)}catch(_){it.trState='fail'}
+    try{const ts=figPrepare(it);it.text=ts.length?await transcribe(ts):'';it.raw=it.text;if(!it.text&&hasFig(it))it.text='Schema';it.trState=null;if(!it.text)it.trState='empty';if(hasFig(it))figCheck(it)}catch(_){it.trState='fail'}
     trCur=null;save();refreshCards()}
   trBusy=false}
 function refreshCards(){if(view==='lib'&&secOf(libTab)==='p')renderLib()}
@@ -1948,7 +1974,7 @@ function openTask(pr,it){closeTask();const bg=el('div','sheet-bg tsheet-bg');tsE
   // titolo
   const s0=stItem(pr,it),ti=el('textarea','ts-title');ti.rows=1;ti.value=itemTitle(it)==='Senza titolo'?'':itemTitle(it);ti.placeholder='Nome dell’attività';
   const fit=()=>{ti.style.height='auto';ti.style.height=ti.scrollHeight+'px'};ti.oninput=fit;
-  ti.onchange=()=>{const rest=(it.text||'').split('\n').slice(1);it.text=[ti.value.trim(),...(it.html?[]:rest)].join('\n').trim();save()};
+  ti.onchange=()=>{const old=(it.text||'').split('\n')[0],rest=(it.text||'').split('\n').slice(1);it.text=[ti.value.trim(),...(it.html?[]:rest)].join('\n').trim();if(it.clip)learnFix(((it.raw||'').split('\n')[0])||old,ti.value.trim());save()};
   ti.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ti.blur()}};main.append(ti);setTimeout(fit,0);
   // proprietà
   const props=el('div','ts-props');const row=(lab,node)=>{const r=el('div','tp');r.append(el('span','tp-l',lab),node);props.append(r)};
@@ -2092,7 +2118,7 @@ function startResize(e,c){e.preventDefault();e.stopPropagation();const x0=e.clie
 function openPicker(i){try{i.showPicker()}catch(_){i.focus();i.click()}}
 function editText(node,it,multi){const ed=el(multi?'textarea':'input','tin-ed');ed.value=multi?(it.text||''):((it.text||'').split('\n')[0]||(it.clip?itemTitle(it):''));if(multi)ed.rows=4;node.replaceWith(ed);
   if(it.clip){const cv=el('canvas','it-orig ed-orig');drawClip(cv,it.clip,320,180);ed.after(cv)}ed.focus();if(ed.select)ed.select();
-  const done=()=>{const v=ed.value.trim();if(!multi&&!v&&!(it.text||'').trim()&&!it.clip){const pr=projects.find(p=>p.items.includes(it));if(pr)pr.items=pr.items.filter(x=>x!==it);save();renderLib();return}if(multi)it.text=v;else{const rest=(it.text||'').split('\n').slice(1);it.text=[v,...rest].join('\n').trim()}it.trState=it.text?null:'empty';it.edited=true;save();renderLib()};
+  const done=()=>{const v=ed.value.trim(),was=it.text||'';if(!multi&&!v&&!(it.text||'').trim()&&!it.clip){const pr=projects.find(p=>p.items.includes(it));if(pr)pr.items=pr.items.filter(x=>x!==it);save();renderLib();return}if(multi)it.text=v;else{const rest=(it.text||'').split('\n').slice(1);it.text=[v,...rest].join('\n').trim()}it.trState=it.text?null:'empty';if(it.clip&&(it.raw||was))learnFix(multi?(it.raw||was):((it.raw||was).split('\n')[0]),multi?it.text:it.text.split('\n')[0]);it.edited=true;save();renderLib()};
   if(multi){const bar=el('div','ed-act'),ca=el('button','b sm','Annulla'),ok=el('button','b sm pri','Salva');for(const b of[ca,ok])b.onpointerdown=e=>e.preventDefault();ca.onclick=()=>{if(!(it.text||'').trim()&&!it.clip&&!ed.value.trim()){const pr=projects.find(p=>p.items.includes(it));if(pr)pr.items=pr.items.filter(x=>x!==it);save()}renderLib()};ok.onclick=done;bar.append(el('span','lbl','Ctrl+Invio per salvare'),el('span','grow'),ca,ok);(ed.nextSibling&&ed.nextSibling.classList&&ed.nextSibling.classList.contains('ed-orig')?ed.nextSibling:ed).after(bar);
     ed.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();done()}if(e.key==='Escape')ca.click()};return}
   ed.onblur=done;ed.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ed.blur()}if(e.key==='Escape'){ed.onblur=null;if(!(it.text||'').trim()){const pr=projects.find(p=>p.items.includes(it));if(pr)pr.items=pr.items.filter(x=>x!==it);save()}renderLib()}}}
@@ -2352,6 +2378,11 @@ function renderSettings(body,h1){const k=setCur(),S=SETS.find(x=>x.id===k);h1.te
   if(k==='scrittura'){const c=sCard(body,'Barra degli strumenti');
     sRow(c,'Riduci la barra mentre scrivi','La barra mostra solo gli strumenti principali mentre scrivi e torna completa dopo qualche secondo. Spento: i tasti restano sempre al loro posto.',sSwitch(lsGet('orbita-barra-compatta',false)===true,v=>{lsSet('orbita-barra-compatta',v);if(!v)setCompact(false)},'Riduci la barra mentre scrivi'));
     sRow(c,'Posizione','Tieni premuto un punto vuoto della barra e trascinala; avvicinala a un bordo per agganciarla.',(()=>{const b=el('button','b sm','Rimetti al suo posto');b.onclick=()=>{try{localStorage.removeItem(BKEY);localStorage.removeItem(OKEY)}catch(_){}setDock(null);bar.classList.remove('placed','vert');bar.style.left='';bar.style.top='';toast('Barra riportata alla posizione iniziale')};return b})());
+    const rc=sCard(body,'Riconoscimento della scrittura');
+    sRow(rc,'Riconoscimento personalizzato','Tra le interpretazioni possibili sceglie quella con parole che Orbita conosce (progetti, contatti, note) e impara dalle tue correzioni. Le parole imparate restano nei tuoi dati.',sSwitch(recPers(),v=>lsSet('orbita-rec-pers',v),'Riconoscimento personalizzato'));
+    {const M=learnMap(),ks=Object.keys(M);const box=el('div','rec-l');if(!ks.length)box.append(el('span','lbl','Nessuna parola imparata: correggi una trascrizione e Orbita se lo ricorda.'));
+      for(const k of ks.sort()){const t=el('span','tag soft rec-w');t.append(el('s',null,k),document.createTextNode(' → '+M[k]+' '));const x=el('button','clr','×');x.setAttribute('aria-label','Dimentica '+k);x.onclick=()=>{const m=Object.assign({},learnMap());delete m[k];biz.learn=m;save();renderLib()};t.append(x);box.append(t)}
+      const fg=el('button','b sm','Dimentica tutto');fg.hidden=!ks.length;fg.onclick=()=>{biz.learn={};save();renderLib();toast('Parole imparate cancellate')};sRow(rc,'Parole imparate ('+ks.length+')','Tocca × per togliere una correzione sbagliata.',fg);rc.append(box)}
     const p=sCard(body,'Colori della penna');p.append(el('p','lbl','I colori fissi più quelli che aggiungi con il “+” nella barra (fino a 6).'));const sw=el('div','st-sw');
     for(const x of COLORS){const d=el('span','sw');d.style.background=x;sw.append(d)}for(const x of penCust){const d=el('button','sw cust');d.style.background=x;d.title='Togli';d.setAttribute('aria-label','Togli colore '+x);d.onclick=()=>{penCust=penCust.filter(y=>y!==x);lsSet('orbita-penne',penCust);penColorsDraw();renderLib()};sw.append(d)}
     const add=el('button','sw sw-plus','+');add.setAttribute('aria-label','Aggiungi un colore');add.onclick=()=>askColor('#5B5BD6',n=>{if(!penCust.includes(n)&&!COLORS.includes(n)){penCust.push(n);if(penCust.length>6)penCust.shift();lsSet('orbita-penne',penCust);penColorsDraw()}renderLib()});sw.append(add);p.append(sw);
@@ -2376,7 +2407,7 @@ function renderSettings(body,h1){const k=setCur(),S=SETS.find(x=>x.id===k);h1.te
     const x=sCard(body,'Esportazione');const ex=el('button','b sm','Scarica copia completa');ex.onclick=()=>{const blob=new Blob([JSON.stringify({app:'Orbita',v:2,copy:today(),books,projects,folders,goals,contacts,invoices,biz,voice,appts,trash})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Orbita copia '+today()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
     sRow(x,'Copia sul dispositivo','Un file con tutti i tuoi dati (agende, progetti, contatti…), da conservare dove vuoi.',ex)}
   if(k==='info'){const c=sCard(body,'Orbita');const up=el('button','b sm pri','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};
-    sRow(c,'Versione','Aggiornata al 07/12/2026 15:44. Le novità arrivano da sole; il pulsante le scarica subito.',up);const nv=el('button','b sm','Novità');nv.onclick=()=>goSec('h:new');sRow(c,'Cosa c’è di nuovo','Le ultime funzioni aggiunte, nella Guida.',nv)}}
+    sRow(c,'Versione','Aggiornata al 08/12/2026 14:28. Le novità arrivano da sole; il pulsante le scarica subito.',up);const nv=el('button','b sm','Novità');nv.onclick=()=>goSec('h:new');sRow(c,'Cosa c’è di nuovo','Le ultime funzioni aggiunte, nella Guida.',nv)}}
 // sezioni dell'app che si possono spegnere
 const SECS=[['in','Raccolta','Blocchi non smistati e note vocali'],['cal','Calendario','Appuntamenti e scadenze'],['g','Obiettivi','Traguardi e promemoria'],['tm','Tempo e fatture','Ore lavorate e prospetti'],['ct','Contatti','Aziende e persone'],['x','Explorer','File di Google Drive'],['h','Guida','Aiuto e novità']];
 const secOff=()=>lsGet('orbita-sezioni-off',[]);
@@ -3277,6 +3308,8 @@ const HELP=[
   s:['Auto: le righe scritte diventano testo, riquadri e frecce restano schema.','Testo: tutto viene trascritto.','Disegno: niente trascrizione, solo lo schema.','Testo + disegno: trascrive e tiene anche il disegno.','Hai sbagliato? Menu ⋯ della nota o dell’attività › Converti come…']},
  {id:'schemi',ch:'conv',sec:['pr'],demo:'schema',t:'Gli schemi',w:'Uno schema disegnato a mano resta collegato all’agenda: lo vedi nell’attività e, se lo correggi sull’agenda, si aggiorna.',
   s:['Tocca lo schema per vederlo a tutto schermo; due dita o doppio tocco per ingrandire.','“Modifica nell’agenda” apre la pagina; poi “← Torna all’attività”.','Una copia PNG si salva da sola su Drive: cartella del progetto › Schemi.','Anche se cancelli l’agenda, lo schema resta nell’attività.']},
+ {id:'riconosc',ch:'conv',sec:['pg','s'],t:'Riconoscimento della scrittura',w:'Orbita usa il riconoscimento della scrittura di Google (lo stesso di Gboard) e lo migliora con i tuoi dati.',
+  s:['Tra le interpretazioni possibili sceglie quella con parole che conosce: progetti, contatti, note.','Quando correggi una trascrizione, ricorda la correzione e la applica le volte seguenti.','Impostazioni › Agenda e scrittura: accendi o spegni, rivedi e togli le parole imparate.']},
  {id:'ritaglio',ch:'conv',sec:['pr'],t:'Ritaglio e trascrizione',w:'Ogni nota nata dall’agenda conserva il ritaglio originale.',
   s:['“Mostra ritaglio” nella scheda o “Originale” nella nota lo fa vedere.','“Vai all’agenda” apre la pagina con il blocco evidenziato.','Menu ⋯ › Ritrascrivi rifà la trascrizione.']},
  // diario e calendario
@@ -3346,6 +3379,7 @@ const HELP=[
  {id:'offline',ch:'data',sec:['s'],t:'Senza connessione',w:'Orbita funziona anche offline: salva sul tablet e invia a Drive appena torna la rete.',
   s:['In alto vedi “Offline · salvato sul tablet” o “Modifiche da salvare”.','Al ritorno della rete il salvataggio riparte da solo.']},
  // novità
+ {id:'n-ric',ch:'new',sec:[],t:'Riconoscimento più preciso',w:'Righe divise meglio, tempi veri della penna, contesto della riga precedente, parole note e correzioni imparate.',s:[]},
  {id:'n-dic7',ch:'new',sec:[],t:'Aziende, sezioni e appuntamenti dalle note',w:'Aziende con più persone; Impostazioni › Aspetto per spegnere sezioni; tipo Appuntamento quando smisti un blocco; obiettivi riordinabili trascinando; il palmo non sposta più la pagina.',s:[]},
  {id:'n-recupero',ch:'new',sec:[],t:'Niente più dati persi tra dispositivi',w:'Se tablet e telefono modificano insieme, Orbita ora unisce i dati invece di tenerne una sola versione. Cestino › “Cerca dati scomparsi” ritrova nelle copie progetti, obiettivi, contatti, note e attività spariti.',s:[]},
  {id:'n-riquadri',ch:'new',sec:[],t:'Diario con riquadri e orari',w:'Ogni giorno del diario mostra la frase del giorno, il tuo “Oggi vivi per…” e le scadenze; le attività hanno anche l’orario; rinominare un progetto rinomina la sua cartella su Drive.',s:[]},

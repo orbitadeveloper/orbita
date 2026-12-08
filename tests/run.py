@@ -480,8 +480,8 @@ def t_impostazioni(b):
     E(pg,"goSec('s:aspetto')");pg.wait_for_timeout(200);pg.locator('.st-seg button',has_text='Classiche').click();pg.wait_for_timeout(200)
     check('impostazioni: animazioni',E(pg,"animMode()")=='classic')
     pg.locator('.thc',has_text='Plancia').click();pg.wait_for_timeout(200);check('impostazioni: tema',E(pg,"document.documentElement.dataset.theme")=='plancia')
-    E(pg,"goSec('s:scrittura')");pg.wait_for_timeout(200);pg.locator('.tg').first.click();pg.wait_for_timeout(200)
-    check('impostazioni: interruttore barra',E(pg,"lsGet('orbita-barra-compatta',false)") is True and pg.locator('.tg.on').count()==1)
+    E(pg,"goSec('s:scrittura')");pg.wait_for_timeout(200);pg.locator('.st-r',has_text='Riduci la barra').locator('.tg').click();pg.wait_for_timeout(200)
+    check('impostazioni: interruttore barra',E(pg,"lsGet('orbita-barra-compatta',false)") is True and pg.locator('.st-r',has_text='Riduci la barra').locator('.tg.on').count()==1)
     E(pg,"goSec('s:drive')");pg.wait_for_timeout(200);pg.locator('.st-seg button',has_text='Copia').click();pg.wait_for_timeout(200)
     check('impostazioni: modo dei file',E(pg,"fileMode()")=='copy')
     E(pg,"goSec('s:avvisi')");pg.wait_for_timeout(200);pg.locator('.tg').first.click();pg.wait_for_timeout(200)
@@ -689,9 +689,27 @@ def t_ritocchi2(b):
     check('contatti: persone nella scheda dell’azienda',pg.locator('.ct-sheet .ct-pr .ct-av').count()==2)
     check('ritocchi 2: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_scrittura(b):
+    c,pg=page(b);E(pg,SEED)
+    E(pg,"projects.push(newProject('Decoboco'));contacts.push(newContact('Francesca Bianchi','cliente'));save();0")
+    check('scrittura: sceglie la proposta con parole note',E(pg,"recPick(['Chiamare Francese','Chiamare Francesca','Chiamate Francesca'])")=='Chiamare Francesca')
+    check('scrittura: senza parole note tiene la prima',E(pg,"recPick(['ciao mondo','ciao mando'])")=='ciao mondo')
+    E(pg,"learnFix('benfica cliente','Notifica cliente')")
+    check('scrittura: impara dalle correzioni',E(pg,"biz.learn.benfica")=='Notifica' and E(pg,"recPick(['benfica al cliente'])")=='Notifica al cliente')
+    E(pg,"lsSet('orbita-rec-pers',false)");check('scrittura: personalizzazione spenta',E(pg,"recPick(['benfica'])")=='benfica');E(pg,"lsSet('orbita-rec-pers',true)")
+    # righe: punto della i e accento vanno sulla riga giusta, due righe vicine restano separate
+    L=E(pg,"""(()=>{const S=(id,pts)=>({id,t:'pen',pts:pts.map(p=>[p[0],p[1],.5])});const st=[S(1,[[10,100],[30,120],[50,100]]),S(2,[[60,100],[80,121],[100,101]]),S(3,[[40,92],[41,93]]),S(4,[[10,140],[30,161],[50,141]]),S(5,[[60,141],[80,160],[100,140]])];return splitLines(st).map(l=>l.map(s=>s.id).join(','))})()""")
+    check('scrittura: righe divise bene',L==['1,2,3','4,5'],L)
+    T=E(pg,"inkTimes([{t0:1000,d:300,pts:[[0,0],[10,0],[20,0]]},{t0:1500,d:100,pts:[[0,0],[5,0]]}])")
+    check('scrittura: tempi veri dei tratti',T==[[0,150,300],[500,600]],T)
+    E(pg,"goSec('s:scrittura')");pg.wait_for_timeout(300)
+    check('scrittura: parole imparate in Impostazioni',pg.locator('.rec-w').count()==1)
+    pg.locator('.rec-w .clr').click();pg.wait_for_timeout(200);check('scrittura: dimentica una parola',E(pg,"Object.keys(biz.learn).length")==0)
+    check('scrittura: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida,t_colori,t_impostazioni,t_media,t_diario,t_calendario,t_ritocchi,t_unione,t_ritocchi2)
+    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida,t_colori,t_impostazioni,t_media,t_diario,t_calendario,t_ritocchi,t_unione,t_ritocchi2,t_scrittura)
     for t in [x for x in ALL if not os.environ.get('ONLY') or x.__name__ in os.environ['ONLY'].split(',')]:
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))

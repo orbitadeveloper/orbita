@@ -38,7 +38,7 @@ stage.addEventListener('pointerdown',e=>{
   sel=[];clearTimeout(idleT);setCompact(true);
   if(st.tool==='shape'){cur={t:'shape',kind:st.shape,a:[q[0],q[1]],b:[q[0],q[1]],color:st.color,w:SIZES[st.size].w,id:uid++,pg:h.pg};drawLive();return}
   const hl=st.tool==='hl';
-  cur={t:hl?'hl':'pen',color:hl?'#F5D90A':st.color,w:hl?18+SIZES[st.size].w*3:SIZES[st.size].w,pts:[q],id:uid++,pid:e.pointerId,pg:h.pg};snapped=null;drawLive()});
+  cur={t:hl?'hl':'pen',color:hl?'#F5D90A':st.color,w:hl?18+SIZES[st.size].w*3:SIZES[st.size].w,pts:[q],id:uid++,pid:e.pointerId,pg:h.pg,t0:Date.now()};snapped=null;drawLive()});
 
 stage.addEventListener('pointermove',e=>{
   if(e.pointerType==='pen')lastPen=Date.now();
@@ -83,7 +83,7 @@ function end(e){
     if(poly.length>4){sel=page(pg).strokes.filter(s=>{const n=s.pts.filter(p=>inPoly(p[0],p[1],poly)).length;return n>s.pts.length*.6}).map(s=>s.id);selPg=pg}redraw();return}
   snap();const s=snapped||cur;
   if(s.t==='shape'){if(Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1])<4){cur=null;snapped=null;undoStack.pop();updUndo();drawLive();return}s.pts=shapePts(s)}
-  const P=page(s.pg);delete s.pid;delete s.hold;delete s.pg;if(!P.date)P.date=today();compactStroke(s);if(auRec&&auRec.book===bk.id)s.au={r:auRec.id,t:Date.now()-auRec.t0};P.strokes.push(s);
+  const P=page(s.pg);delete s.pid;delete s.hold;delete s.pg;if(!P.date)P.date=today();if(s.t0)s.d=Date.now()-s.t0;compactStroke(s);if(auRec&&auRec.book===bk.id)s.au={r:auRec.id,t:Date.now()-auRec.t0};P.strokes.push(s);
   cur=null;snapped=null;redraw();save()}
 stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
 stage.addEventListener('wheel',e=>{e.preventDefault();if(view!=='pages')return;

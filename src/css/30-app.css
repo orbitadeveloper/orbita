@@ -802,3 +802,4 @@ body[data-view=pages] .fab,body[data-view=pages] .side-open,body[data-view=pages
 .asg{max-height:calc(100vh - 16px);overflow-y:auto}.asg-ty button{font-size:12px;padding:0 6px}.asg-ap{display:flex;flex-direction:column;gap:8px}.asg-ap .lbl{margin:2px 4px;line-height:1.4}
 .nav .sync{width:200px;flex:none;white-space:nowrap}.nav #navLbl{min-width:150px}
 @media (max-width:820px){.nav .sync{width:auto}}
+.rec-l{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 12px}.rec-w{display:inline-flex;align-items:center;gap:4px}.rec-w s{opacity:.6}

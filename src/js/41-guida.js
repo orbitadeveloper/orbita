@@ -48,6 +48,8 @@ const HELP=[
   s:['Auto: le righe scritte diventano testo, riquadri e frecce restano schema.','Testo: tutto viene trascritto.','Disegno: niente trascrizione, solo lo schema.','Testo + disegno: trascrive e tiene anche il disegno.','Hai sbagliato? Menu ⋯ della nota o dell’attività › Converti come…']},
  {id:'schemi',ch:'conv',sec:['pr'],demo:'schema',t:'Gli schemi',w:'Uno schema disegnato a mano resta collegato all’agenda: lo vedi nell’attività e, se lo correggi sull’agenda, si aggiorna.',
   s:['Tocca lo schema per vederlo a tutto schermo; due dita o doppio tocco per ingrandire.','“Modifica nell’agenda” apre la pagina; poi “← Torna all’attività”.','Una copia PNG si salva da sola su Drive: cartella del progetto › Schemi.','Anche se cancelli l’agenda, lo schema resta nell’attività.']},
+ {id:'riconosc',ch:'conv',sec:['pg','s'],t:'Riconoscimento della scrittura',w:'Orbita usa il riconoscimento della scrittura di Google (lo stesso di Gboard) e lo migliora con i tuoi dati.',
+  s:['Tra le interpretazioni possibili sceglie quella con parole che conosce: progetti, contatti, note.','Quando correggi una trascrizione, ricorda la correzione e la applica le volte seguenti.','Impostazioni › Agenda e scrittura: accendi o spegni, rivedi e togli le parole imparate.']},
  {id:'ritaglio',ch:'conv',sec:['pr'],t:'Ritaglio e trascrizione',w:'Ogni nota nata dall’agenda conserva il ritaglio originale.',
   s:['“Mostra ritaglio” nella scheda o “Originale” nella nota lo fa vedere.','“Vai all’agenda” apre la pagina con il blocco evidenziato.','Menu ⋯ › Ritrascrivi rifà la trascrizione.']},
  // diario e calendario
@@ -117,6 +119,7 @@ const HELP=[
  {id:'offline',ch:'data',sec:['s'],t:'Senza connessione',w:'Orbita funziona anche offline: salva sul tablet e invia a Drive appena torna la rete.',
   s:['In alto vedi “Offline · salvato sul tablet” o “Modifiche da salvare”.','Al ritorno della rete il salvataggio riparte da solo.']},
  // novità
+ {id:'n-ric',ch:'new',sec:[],t:'Riconoscimento più preciso',w:'Righe divise meglio, tempi veri della penna, contesto della riga precedente, parole note e correzioni imparate.',s:[]},
  {id:'n-dic7',ch:'new',sec:[],t:'Aziende, sezioni e appuntamenti dalle note',w:'Aziende con più persone; Impostazioni › Aspetto per spegnere sezioni; tipo Appuntamento quando smisti un blocco; obiettivi riordinabili trascinando; il palmo non sposta più la pagina.',s:[]},
  {id:'n-recupero',ch:'new',sec:[],t:'Niente più dati persi tra dispositivi',w:'Se tablet e telefono modificano insieme, Orbita ora unisce i dati invece di tenerne una sola versione. Cestino › “Cerca dati scomparsi” ritrova nelle copie progetti, obiettivi, contatti, note e attività spariti.',s:[]},
  {id:'n-riquadri',ch:'new',sec:[],t:'Diario con riquadri e orari',w:'Ogni giorno del diario mostra la frase del giorno, il tuo “Oggi vivi per…” e le scadenze; le attività hanno anche l’orario; rinominare un progetto rinomina la sua cartella su Drive.',s:[]},
