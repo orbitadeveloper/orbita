@@ -876,6 +876,9 @@ body[data-view=pages] .fab,body[data-view=pages] .side-open,body[data-view=pages
 .nav .sync{width:200px;flex:none;white-space:nowrap}.nav #navLbl{min-width:150px}
 @media (max-width:820px){.nav .sync{width:auto}}
 .rec-l{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 12px}.rec-w{display:inline-flex;align-items:center;gap:4px}.rec-w s{opacity:.6}
+.cl-ch.ext,.cl-ev.ext,.cl-row.ext{background:color-mix(in srgb,#8A90A0 22%,var(--card))!important;color:var(--mute)!important;box-shadow:inset 3px 0 0 #8A90A0}
+.ap-gs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ap-chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}.ap-chk input{width:18px;height:18px}
+.gx{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 10px}.st-ctl input[type=email]{height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--panel);color:var(--ink);font:13px var(--fb);min-width:200px}
 </style>
 </head>
 <body>
@@ -1065,7 +1068,7 @@ function stSoon(){if(bk)ST.dirty.add(bk.id);ST.ver++;clearTimeout(ST.t);ST.t=set
 function stFlush(){if(ST.t||ST.dirty.size){stDetect(false,true);return}
   if(ST.fly&&ST.fly.size){const W=[...ST.fly],put=[...new Map(W.flatMap(w=>w.put).map(b=>[b.id,b])).values()],del=W.flatMap(w=>w.del),meta=W[W.length-1].meta;try{localStorage.setItem(JKEY,JSON.stringify({at:Date.now(),meta,put,del}))}catch(_){try{localStorage.setItem(JKEY,JSON.stringify({at:Date.now(),meta,put:[],del}))}catch(_){}}}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stFlush()});
-window.addEventListener('pagehide',stFlush);
+window.addEventListener('pagehide',stFlush);window.addEventListener('beforeunload',stFlush);
 // avvio: legge l'archivio; la prima volta sposta i dati dal vecchio salvataggio, tenendone una copia di sicurezza
 async function stLoad(){let d=null,raw=null,kv={};try{raw=localStorage.getItem(KEY)}catch(_){}
   try{ST.db=await idbOpen();let J=null;try{J=JSON.parse(localStorage.getItem(JKEY)||'null')}catch(_){}
@@ -2393,7 +2396,16 @@ function renderSettings(body,h1){const k=setCur(),S=SETS.find(x=>x.id===k);h1.te
     const s=sCard(body,'Salvataggio');const st0=(document.querySelector('#syncLib span')||{}).textContent||'';const sv=el('button','b sm','Salva ora');sv.onclick=()=>{syncNow();toast('Salvataggio avviato')};
     sRow(s,'Stato',st0+(SY.updatedAt?' · ultima modifica '+new Date(SY.updatedAt).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''),tok?sv:null);
     sRow(s,'Copie di sicurezza','Ogni giorno una copia completa in Orbita › Copie su Drive; si tengono le ultime 14.',SY.cpId&&tok?(()=>{const b=el('button','b sm','Apri Copie');b.onclick=()=>{exGo({id:SY.cpId,name:'Copie',path:[]})};return b})():null);
-    const gc=sCard(body,'Google Calendar');if(gcalOn()){const s2=el('button','b sm','Sincronizza ora');s2.onclick=()=>gcalSync(true);const of=el('button','b sm','Scollega');of.onclick=gcalOff;sRow(gc,'Collegato','Gli appuntamenti di Orbita vanno sul tuo calendario Google principale e quelli presi su Google compaiono nel Calendario e nei cavalierini del diario.',s2,of)}
+    const gc=sCard(body,'Google Calendar');if(gcalOn()){const s2=el('button','b sm','Sincronizza ora');s2.onclick=()=>gcalSync(true);const of=el('button','b sm','Scollega');of.onclick=gcalOff;sRow(gc,'Collegato','Gli appuntamenti di Orbita vanno sul calendario principale dell’account Google di Orbita e quelli presi lì compaiono nel Calendario e nel diario.',s2,of);
+      const dr=el('select');for(const[v,l]of[['0','Nessun promemoria'],['10','10 minuti prima'],['30','30 minuti prima'],['60','1 ora prima'],['1440','Il giorno prima']])dr.append(new Option(l,v,false,String(lsGet('orbita-promemoria-min',30))===v));dr.onchange=()=>lsSet('orbita-promemoria-min',+dr.value||null);
+      sRow(gc,'Promemoria predefinito','Per i nuovi appuntamenti: Google Calendar ti manda la notifica sul telefono.',dr);
+      sRow(gc,'Scadenze delle attività su Google','Le attività aperte con scadenza compaiono anche su Google Calendar (con l’orario, se c’è) e spariscono quando le completi.',sSwitch(gTasksOn(),v=>{lsSet('orbita-gcal-attivita',v);gcalSync(true)},'Scadenze su Google'));
+      const ex=el('div','gx');const sel=lsGet('orbita-gcal-ext',[]);for(const id of sel){const t=el('span','tag soft',((EXT[id]||{}).name||id)+' ');const x=el('button','clr','×');x.setAttribute('aria-label','Togli calendario');x.onclick=()=>{lsSet('orbita-gcal-ext',lsGet('orbita-gcal-ext',[]).filter(y=>y!==id));renderLib();extFetch()};t.append(x);ex.append(t)}
+      const ei=el('input');ei.type='email';ei.placeholder='indirizzo Gmail del calendario condiviso';const eb=el('button','b sm','Aggiungi');eb.onclick=()=>{const v=ei.value.trim();if(!v)return;const L=lsGet('orbita-gcal-ext',[]);if(!L.includes(v))L.push(v);lsSet('orbita-gcal-ext',L);EXT[v]={name:v,ev:[]};extFetch().then(()=>{renderLib();toast(EXT[v]&&EXT[v].ev&&EXT[v].ev.length?'Calendario aggiunto':'Aggiunto: se non vedi eventi, controlla che sia condiviso con l’account di Orbita')})};
+      const lb=el('button','b sm','Scegli dall’elenco');lb.onclick=async e=>{const a=e.currentTarget;if(!lsGet('orbita-gcal-lista',false)){lsSet('orbita-gcal-lista',true);if(!SCOPES.includes(GLIST))SCOPES+=' '+GLIST;toast('Google ti chiederà il permesso di leggere l’elenco dei calendari');tokenClient.requestAccessToken({scope:SCOPES,prompt:'consent',include_granted_scopes:true});return}
+        let L=[];try{L=await gcalList()}catch(_){toast('Elenco non disponibile: aggiungi l’ambito calendar.calendarlist.readonly nella console, oppure inserisci l’indirizzo');return}
+        showMenu(a,m=>{if(!L.length)m.append(el('span','lbl mlab','Nessun altro calendario condiviso con questo account.'));for(const c of L)m.append(mItem(c.name,()=>{const S=lsGet('orbita-gcal-ext',[]);if(!S.includes(c.id))S.push(c.id);lsSet('orbita-gcal-ext',S);EXT[c.id]={name:c.name,color:c.color,ev:[]};hideMenu();extFetch().then(renderLib)},{dot:c.color,on:lsGet('orbita-gcal-ext',[]).includes(c.id)}))})};
+      const er=sRow(gc,'Altri calendari (solo da vedere)','Mostra come fasce grigie nel diario e nel Calendario gli impegni di altri calendari, per esempio quello del tuo account personale: prima condividilo con l’account di Orbita da Google Calendar.',ei,eb,lb);gc.append(ex)}
     else{const on=el('button','b sm pri','Collega');on.onclick=gcalConnect;sRow(gc,'Non collegato','Collega per vedere gli appuntamenti anche su Google Calendar (telefono, computer) e ricevere qui quelli presi lì. Google chiederà il permesso di gestire gli eventi del calendario.',tok?on:null)}
     const f=sCard(body,'File assegnati ai progetti');sRow(f,'Quando assegni un file dall’Explorer','Collega crea una scorciatoia nella cartella del progetto (consigliato): il file resta dov’è.',sSeg(Object.entries(FMODES).map(([a,b])=>[a,b.replace(' (scorciatoia)','')]),fileMode(),v=>lsSet('orbita-file-modo',v)))}
   if(k==='avvisi'){const c=sCard(body,'Promemoria degli obiettivi');sRow(c,'Richieste periodiche','Ti chiede di aggiornare i numeri degli obiettivi con il promemoria attivo. La frequenza si sceglie in ogni obiettivo.',sSwitch(lsGet('orbita-promemoria',true)!==false,v=>lsSet('orbita-promemoria',v),'Promemoria degli obiettivi'));
@@ -2407,7 +2419,7 @@ function renderSettings(body,h1){const k=setCur(),S=SETS.find(x=>x.id===k);h1.te
     const x=sCard(body,'Esportazione');const ex=el('button','b sm','Scarica copia completa');ex.onclick=()=>{const blob=new Blob([JSON.stringify({app:'Orbita',v:2,copy:today(),books,projects,folders,goals,contacts,invoices,biz,voice,appts,trash})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Orbita copia '+today()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
     sRow(x,'Copia sul dispositivo','Un file con tutti i tuoi dati (agende, progetti, contatti…), da conservare dove vuoi.',ex)}
   if(k==='info'){const c=sCard(body,'Orbita');const up=el('button','b sm pri','Controlla aggiornamenti');up.onclick=()=>{up.textContent='Aggiorno…';const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.update().finally(go):go()).catch(go);else go()};
-    sRow(c,'Versione','Aggiornata al 08/12/2026 14:28. Le novità arrivano da sole; il pulsante le scarica subito.',up);const nv=el('button','b sm','Novità');nv.onclick=()=>goSec('h:new');sRow(c,'Cosa c’è di nuovo','Le ultime funzioni aggiunte, nella Guida.',nv)}}
+    sRow(c,'Versione','Aggiornata al 08/12/2026 15:48. Le novità arrivano da sole; il pulsante le scarica subito.',up);const nv=el('button','b sm','Novità');nv.onclick=()=>goSec('h:new');sRow(c,'Cosa c’è di nuovo','Le ultime funzioni aggiunte, nella Guida.',nv)}}
 // sezioni dell'app che si possono spegnere
 const SECS=[['in','Raccolta','Blocchi non smistati e note vocali'],['cal','Calendario','Appuntamenti e scadenze'],['g','Obiettivi','Traguardi e promemoria'],['tm','Tempo e fatture','Ore lavorate e prospetti'],['ct','Contatti','Aziende e persone'],['x','Explorer','File di Google Drive'],['h','Guida','Aiuto e novità']];
 const secOff=()=>lsGet('orbita-sezioni-off',[]);
@@ -3320,7 +3332,7 @@ const HELP=[
  {id:'calendario',ch:'diary',sec:['cal'],t:'Il Calendario',w:'Mese, settimana e giorno: appuntamenti, scadenze delle attività e giorni del diario.',
   s:['“+ Appuntamento” o tocca un’ora nella vista settimana.','Trascina un appuntamento o una scadenza su un altro giorno per spostarli.','Toccando un giorno vedi il dettaglio e “Apri la pagina del diario”.']},
  {id:'gcal',ch:'diary',sec:['cal','s'],t:'Google Calendar',w:'Gli appuntamenti di Orbita vanno sul tuo calendario Google e quelli presi lì compaiono in Orbita.',
-  s:['Calendario › “Collega Google Calendar”, oppure Impostazioni › Account e Drive.','Google chiede il permesso di gestire gli eventi: accetta.','La sincronizzazione è automatica a ogni salvataggio; “Sincronizza ora” la forza.']},
+  s:['Calendario › “Collega Google Calendar”, oppure Impostazioni › Account e Drive.','Google chiede il permesso di gestire gli eventi: accetta.','La sincronizzazione è automatica a ogni salvataggio; “Sincronizza ora” la forza.','Gli appuntamenti vanno sul calendario dell’account Google con cui accedi a Orbita: per vederli sul telefono aggiungi quell’account all’app Google Calendar, oppure condividi quel calendario con il tuo account personale.','Nella scheda appuntamento: Ripeti, Promemoria (notifica sul telefono), Invitati (ricevono l’email) e link Google Meet.','Impostazioni › Account e Drive: scadenze delle attività su Google e altri calendari da vedere come fasce grigie (prima condividili con l’account di Orbita).']},
  // progetti
  {id:'dash',ch:'proj',sec:['p'],t:'La dashboard',w:'La dashboard riassume i progetti con riquadri che puoi spostare, ridimensionare e scegliere.',
   s:['“Modifica layout” per spostare, ridimensionare e nascondere i riquadri; “Fatto” per finire.','Tocca i numeri in alto per aprire l’elenco completo (attività scadute, di oggi, ecc.).']},
@@ -3379,6 +3391,7 @@ const HELP=[
  {id:'offline',ch:'data',sec:['s'],t:'Senza connessione',w:'Orbita funziona anche offline: salva sul tablet e invia a Drive appena torna la rete.',
   s:['In alto vedi “Offline · salvato sul tablet” o “Modifiche da salvare”.','Al ritorno della rete il salvataggio riparte da solo.']},
  // novità
+ {id:'n-gcal2',ch:'new',sec:[],t:'Calendario completo con Google',w:'Notifiche, appuntamenti ricorrenti, inviti e Meet, scadenze su Google, altri calendari nel diario.',s:[]},
  {id:'n-ric',ch:'new',sec:[],t:'Riconoscimento più preciso',w:'Righe divise meglio, tempi veri della penna, contesto della riga precedente, parole note e correzioni imparate.',s:[]},
  {id:'n-dic7',ch:'new',sec:[],t:'Aziende, sezioni e appuntamenti dalle note',w:'Aziende con più persone; Impostazioni › Aspetto per spegnere sezioni; tipo Appuntamento quando smisti un blocco; obiettivi riordinabili trascinando; il palmo non sposta più la pagina.',s:[]},
  {id:'n-recupero',ch:'new',sec:[],t:'Niente più dati persi tra dispositivi',w:'Se tablet e telefono modificano insieme, Orbita ora unisce i dati invece di tenerne una sola versione. Cestino › “Cerca dati scomparsi” ritrova nelle copie progetti, obiettivi, contatti, note e attività spariti.',s:[]},
@@ -3709,7 +3722,11 @@ function diaryPick(a){const P=bk.pages[fp]||{},cur=P.date||today();let y=+cur.sl
 const GSET=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
 const aid=()=>'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const monday=iso=>{const[y,m,d]=iso.split('-').map(Number),x=new Date(y,m-1,d);x.setDate(d-((x.getDay()+6)%7));return isoD(x)};
-const apptsOn=pre=>appts.filter(a=>!a.del&&a.date&&a.date.startsWith(pre));
+// appuntamenti di un giorno, comprese le ripetizioni (ogni giorno, settimana, mese, anno) e tolte le date saltate
+function recHits(a,d){if(!a.rec||!a.date||d<=a.date||(a.recEnd&&d>a.recEnd)||(a.exd||[]).includes(d))return false;const[y,m,g]=a.date.split('-').map(Number),[y2,m2,g2]=d.split('-').map(Number);
+  if(a.rec==='day')return true;if(a.rec==='week')return new Date(y,m-1,g).getDay()===new Date(y2,m2-1,g2).getDay();if(a.rec==='month')return g===g2;if(a.rec==='year')return g===g2&&m===m2;return false}
+const apptsDay=d=>appts.filter(a=>!a.del&&(a.date===d||recHits(a,d)));
+function apptsOn(pre){const[y,m]=pre.split('-').map(Number),n=new Date(y,m,0).getDate(),r=[];for(let i=1;i<=n;i++){const d=pre+String(i).padStart(2,'0');for(const a of apptsDay(d))r.push({date:d,a})}return r}
 const dueOn=d=>{const r=[];for(const pr of projects){if(pr.archived)continue;for(const it of pr.items)if(it.type==='attivita'&&it.due===d&&isOpen(pr,it))r.push({pr,it})}return r};
 const hm=t=>{if(!t)return null;const[a,b]=t.split(':').map(Number);return a*60+(b||0)};
 var calV=lsGet('orbita-cal-vista','month'),calD=today();
@@ -3724,7 +3741,7 @@ function renderCal(body,h1){h1.textContent='Calendario';const top=el('div','cl-t
   top.append(nav,el('span','grow'),sg,add);if(typeof gcalBtn==='function')top.append(gcalBtn());body.append(top);
   if(calV==='month')calMonth(body);else if(calV==='week')calWeek(body);else calDay(body)}
 function chipAppt(a){const c=el('button','cl-ch ap');c.append(el('b',null,a.start||''),el('span',null,a.title||'Appuntamento'));if(a.gid)c.classList.add('g');c.title=(a.start?a.start+(a.end?'–'+a.end:'')+' ':'')+a.title;
-  c.onclick=e=>{e.stopPropagation();apptEdit(a)};c.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button)return;dragTo(e,a.title,'[data-cday]',d=>{if(d&&d!==a.date){a.date=d;a.mod=Date.now();save();renderLib();toast('Spostato al '+fmtDate(d,{day:'numeric',month:'long'}))}})};return c}
+  if(a.rec)c.prepend(el('span',null,'↻'));c.onclick=e=>{e.stopPropagation();apptEdit(a)};c.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button)return;if(a.rec)return;dragTo(e,a.title,'[data-cday]',d=>{if(d&&d!==a.date){a.date=d;a.mod=Date.now();save();renderLib();toast('Spostato al '+fmtDate(d,{day:'numeric',month:'long'}))}})};return c}
 function chipTask(x){const c=el('button','cl-ch tk');const d=el('span','pdot');d.style.background=x.pr.color;c.append(d);if(x.it.dueTime)c.append(el('b',null,x.it.dueTime));c.append(el('span',null,itemTitle(x.it)));c.title=x.pr.name+' · '+itemTitle(x.it);
   c.onclick=e=>{e.stopPropagation();openTask(x.pr,x.it)};c.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button)return;dragTo(e,itemTitle(x.it),'[data-cday]',d2=>{if(d2&&d2!==x.it.due){x.it.due=d2;save();renderLib();toast('Scadenza spostata al '+fmtDate(d2,{day:'numeric',month:'long'}))}})};return c}
 function diaryDays(pre){const b=books.find(x=>x.id===DIARY),s=new Set();if(b)for(const p of b.pages)if(p.date&&p.date.startsWith(pre)&&pageHas(p))s.add(p.date);return s}
@@ -3732,21 +3749,23 @@ function calMonth(body){const[y,m]=calD.split('-').map(Number),first=isoD(new Da
   for(const n of GSET)g.append(el('div','cl-wd',n));
   for(let i=0;i<42;i++){const d=addDays(start,i);if(i>=35&&d.slice(0,7)!==pre)break;const c=el('div','cl-d'+(d.slice(0,7)!==pre?' out':'')+(d===tdy?' td':'')+(d===calD?' cur':''));c.dataset.cday=d;
     const hd=el('div','cl-dh');hd.append(el('b',null,String(+d.slice(8))));if(dd.has(d)){const di=el('button','cl-di','✎');di.title='Pagina del diario';di.onclick=e=>{e.stopPropagation();diaryGo(d)};hd.append(di)}c.append(hd);
-    const A=appts.filter(a=>!a.del&&a.date===d).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),T=dueOn(d).sort((a,b)=>(a.it.dueTime||'').localeCompare(b.it.dueTime||'')),all=[...A.map(chipAppt),...T.map(chipTask)];all.slice(0,4).forEach(x=>c.append(x));if(all.length>4)c.append(el('span','cl-more','+'+(all.length-4)));
+    const A=apptsDay(d).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),T=dueOn(d).sort((a,b)=>(a.it.dueTime||'').localeCompare(b.it.dueTime||'')),all=[...A.map(chipAppt),...extDay(d).map(chipExt),...T.map(chipTask)];all.slice(0,4).forEach(x=>c.append(x));if(all.length>4)c.append(el('span','cl-more','+'+(all.length-4)));
     c.onclick=()=>{calD=d;calV='day';renderLib()};g.append(c)}body.append(g)}
 function calWeek(body){const s=monday(calD),w=el('div','cl-w'),H0=7,H1=22,tdy=today();const hc=el('div','cl-hc');hc.append(el('div','cl-hh'));for(let h=H0;h<H1;h++)hc.append(el('div','cl-hl',h+':00'));w.append(hc);
   for(let i=0;i<7;i++){const d=addDays(s,i),col=el('div','cl-wc'+(d===tdy?' td':''));const hd=el('button','cl-wh');hd.append(el('span',null,GSET[i]),el('b',null,String(+d.slice(8))));hd.onclick=()=>{calD=d;calV='day';renderLib()};
-    const ad=el('div','cl-ad');ad.dataset.cday=d;for(const a of appts.filter(a=>!a.del&&a.date===d&&!a.start))ad.append(chipAppt(a));for(const x of dueOn(d).filter(x=>!x.it.dueTime))ad.append(chipTask(x));
+    const ad=el('div','cl-ad');ad.dataset.cday=d;for(const a of apptsDay(d).filter(a=>!a.start))ad.append(chipAppt(a));for(const x of extDay(d).filter(x=>!x.start))ad.append(chipExt(x));for(const x of dueOn(d).filter(x=>!x.it.dueTime))ad.append(chipTask(x));
     const gr=el('div','cl-g');gr.style.height=((H1-H0)*44)+'px';for(let h=H0;h<H1;h++){const sl=el('div','cl-sl');sl.style.top=((h-H0)*44)+'px';sl.onclick=()=>apptEdit({date:d,start:String(h).padStart(2,'0')+':00',end:String(h+1).padStart(2,'0')+':00'});gr.append(sl)}
-    for(const a of appts.filter(a=>!a.del&&a.date===d&&a.start)){const st=Math.max(H0*60,hm(a.start)),en=Math.min(H1*60,hm(a.end)||st+60),b=el('button','cl-ev');b.style.top=((st-H0*60)/60*44)+'px';b.style.height=Math.max(22,(en-st)/60*44-2)+'px';
+    for(const x of extDay(d).filter(x=>x.start)){const st=Math.max(H0*60,hm(x.start)),en=Math.min(H1*60,hm(x.end)||st+60),b=el('button','cl-ev ext');b.style.top=((st-H0*60)/60*44)+'px';b.style.height=Math.max(22,(en-st)/60*44-2)+'px';b.append(el('b',null,x.start+(x.end?'–'+x.end:'')),el('span',null,x.title));b.title=x.cal;b.onclick=e=>{e.stopPropagation();extShow(x)};gr.append(b)}
+    for(const a of apptsDay(d).filter(a=>a.start)){const st=Math.max(H0*60,hm(a.start)),en=Math.min(H1*60,hm(a.end)||st+60),b=el('button','cl-ev');b.style.top=((st-H0*60)/60*44)+'px';b.style.height=Math.max(22,(en-st)/60*44-2)+'px';
       b.append(el('b',null,a.start+(a.end?'–'+a.end:'')),el('span',null,a.title));if(a.gid)b.classList.add('g');b.onclick=e=>{e.stopPropagation();apptEdit(a)};gr.append(b)}
     for(const x of dueOn(d).filter(x=>x.it.dueTime)){const st=Math.max(H0*60,Math.min(H1*60-30,hm(x.it.dueTime))),b=el('button','cl-ev tk');b.style.top=((st-H0*60)/60*44)+'px';b.style.height='26px';b.style.borderLeft='4px solid '+x.pr.color;b.append(el('b',null,x.it.dueTime+' · '+itemTitle(x.it)));b.title=x.pr.name;b.onclick=e=>{e.stopPropagation();openTask(x.pr,x.it)};gr.append(b)}
     if(d===tdy){const n=new Date(),mn=n.getHours()*60+n.getMinutes();if(mn>H0*60&&mn<H1*60){const ln=el('div','cl-now');ln.style.top=((mn-H0*60)/60*44)+'px';gr.append(ln)}}
     col.append(hd,ad,gr);w.append(col)}body.append(w)}
-function calDay(body){const d=calD,box=el('div','cl-day'),A=appts.filter(a=>!a.del&&a.date===d).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),T=dueOn(d);
+function calDay(body){const d=calD,box=el('div','cl-day'),A=apptsDay(d).sort((a,b)=>(a.start||'').localeCompare(b.start||'')),T=dueOn(d);
   const di=el('button','b sm pri','✎ Apri la pagina del diario');di.onclick=()=>diaryGo(d);const na=el('button','b sm','+ Appuntamento');na.onclick=()=>apptEdit({date:d});const h=el('div','cl-dt');h.append(di,na);box.append(h);
   box.append(el('h3','year','Appuntamenti'));if(!A.length)box.append(el('p','lbl','Nessun appuntamento.'));for(const a of A){const r=el('button','cl-row');r.append(el('b',null,a.start?(a.start+(a.end?'–'+a.end:'')):'Tutto il giorno'),el('span',null,a.title));
-    if(a.src){const s=el('span','tag soft','dal diario');r.append(s)}if(a.gid)r.append(el('span','tag soft','Google'));r.onclick=()=>apptEdit(a);box.append(r)}
+    if(a.src){const s=el('span','tag soft','dal diario');r.append(s)}if(a.rec)r.append(el('span','tag soft','↻'));if(a.gid)r.append(el('span','tag soft','Google'));r.onclick=()=>apptEdit(a);box.append(r)}
+  const X=extDay(d);if(X.length){box.append(el('h3','year','Altri calendari'));for(const x of X){const r=el('button','cl-row ext');r.append(el('b',null,x.start?(x.start+(x.end?'–'+x.end:'')):'Tutto il giorno'),el('span',null,x.title),el('span','lbl',x.cal));r.onclick=()=>extShow(x);box.append(r)}}
   box.append(el('h3','year','Attività in scadenza'));if(!T.length)box.append(el('p','lbl','Nessuna.'));for(const x of T.sort((a,b)=>(a.it.dueTime||'').localeCompare(b.it.dueTime||''))){const r=el('button','cl-row');const dt=el('span','pdot');dt.style.background=x.pr.color;r.append(dt,el('b',null,x.it.dueTime||'Tutto il giorno'),el('span',null,itemTitle(x.it)),el('span','lbl',x.pr.name));r.onclick=()=>openTask(x.pr,x.it);box.append(r)}
   body.append(box)}
 // scheda appuntamento
@@ -3755,12 +3774,18 @@ function apptEdit(a0,onSaved){const isNew=!a0.id,a=Object.assign({title:'',date:
   sh.append(el('h3',null,isNew?'Nuovo appuntamento':'Appuntamento'));const ti=f('Titolo',inp('text',a.title));ti.placeholder='Es. Sopralluogo da Rossi';const da=f('Giorno',inp('date',a.date));
   const tr=el('div','ap-two'),s1=inp('time',a.start),s2=inp('time',a.end);const l1=el('label','ap-f');l1.append(el('span',null,'Inizio'),s1);const l2=el('label','ap-f');l2.append(el('span',null,'Fine'),s2);tr.append(l1,l2);sh.append(tr);
   s1.onchange=()=>{if(s1.value&&!s2.value){const t=hm(s1.value)+60;s2.value=String(Math.min(23,t/60|0)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}};
+  const rr=el('select');rr.append(new Option('Non si ripete',''));for(const k in REC)rr.append(new Option(REC[k],k,false,a.rec===k));f('Ripeti',rr);
+  const rm=el('select');for(const[v,l]of[['','Nessun promemoria'],['10','10 minuti prima'],['30','30 minuti prima'],['60','1 ora prima'],['1440','Il giorno prima']])rm.append(new Option(l,v,false,String(a.rem??(isNew?lsGet('orbita-promemoria-min',30):''))===v));f('Promemoria (notifica di Google Calendar)',rm);
+  const G=[...(a.guests||[])],gw=el('div','ap-gs'),gd=()=>{gw.innerHTML='';for(const em of G){const c=contacts.find(x=>x.email===em),t=el('span','tag soft',(c?c.name:em)+' ');const x=el('button','clr','×');x.setAttribute('aria-label','Togli invitato');x.onclick=()=>{G.splice(G.indexOf(em),1);gd()};t.append(x);gw.append(t)}
+    const ad=el('button','b sm','+ Invita');ad.onclick=e=>showMenu(e.currentTarget,m=>{const L=contacts.filter(c=>c.email&&!G.includes(c.email));if(!L.length)m.append(el('span','lbl mlab','Nessun contatto con email da invitare.'));for(const c of L)m.append(mItem(ctName(c)+' · '+c.email,()=>{G.push(c.email);hideMenu();gd()}))});gw.append(ad)};gd();f('Invitati (ricevono l’invito via email da Google)',gw);
+  const mt=el('label','ap-chk'),mc=el('input');mc.type='checkbox';mc.checked=!!a.meet;mt.append(mc,document.createTextNode(' Aggiungi un link Google Meet'));sh.append(mt);if(a.meetUrl){const mo=el('a','b sm','Apri Google Meet');mo.href=a.meetUrl;mo.target='_blank';mo.rel='noopener';sh.append(mo)}
+  if(!gcalOn())sh.append(el('p','lbl','Promemoria, inviti e Meet funzionano con Google Calendar collegato.'));
   const ps=el('select');ps.append(new Option('Nessun progetto',''));for(const p of projects.filter(p=>!p.archived))ps.append(new Option(p.name,p.id,false,p.id===a.pr));f('Progetto',ps);
   const no=el('textarea');no.rows=3;no.value=a.notes||'';f('Note',no);sh.append(el('p','lbl',a.start||isNew?'Lascia vuoti gli orari per un appuntamento di tutto il giorno.':''));
   if(a.src){const g=el('button','b sm','✎ Vai alla riga scritta');g.onclick=()=>{close();const s0=a.src,b=books.find(x=>x.id===s0.book);if(!b||b.diary){diaryGo(s0.date||a.date);return}bk=b;fp=Math.min(s0.pg||0,b.pages.length-1);b.fp=fp;setView('pages')};sh.append(g)}
   const ft=el('div','ap-ft'),del=el('button','b sm dang','Elimina'),ca=el('button','b sm','Annulla'),ok=el('button','b sm pri','Salva');if(!isNew)ft.append(del);ft.append(el('span','grow'),ca,ok);sh.append(ft);
   const close=()=>{animOut(bg,()=>bg.remove())};bg._close=close;bg.onclick=e=>{if(e.target===bg)close()};ca.onclick=close;
-  ok.onclick=()=>{const t=ti.value.trim();if(!t){ti.focus();return}const o=isNew?{id:aid()}:a0;Object.assign(o,{title:t,date:da.value||today(),start:s1.value||'',end:s2.value&&s1.value?s2.value:'',notes:no.value,pr:ps.value||null,mod:Date.now()});
+  ok.onclick=()=>{const t=ti.value.trim();if(!t){ti.focus();return}const o=isNew?{id:aid()}:a0;Object.assign(o,{title:t,date:da.value||today(),start:s1.value||'',end:s2.value&&s1.value?s2.value:'',notes:no.value,pr:ps.value||null,rec:rr.value||null,rem:rm.value===''?null:+rm.value,guests:G.slice(),meet:mc.checked,mod:Date.now()});
     if(isNew){if(a.src)o.src=a.src;appts.push(o)}save();close();if(view==='lib')renderLib();else redraw();if(onSaved)onSaved(o);toast(isNew?'Appuntamento aggiunto':'Appuntamento salvato')};
   del.onclick=()=>{a0.del=Date.now();a0.mod=Date.now();save();close();if(view==='lib')renderLib();else redraw();toast('Appuntamento eliminato',()=>{delete a0.del;a0.mod=Date.now();save();renderLib()},'Annulla')};
   document.body.append(bg);if(isNew)setTimeout(()=>ti.focus(),50)}
@@ -3782,6 +3807,12 @@ function kanban(pr,body){const S=sts(pr),wrap=el('div','kb');for(const s of S){c
 // rinominando un progetto si rinomina anche la sua cartella su Drive (subito, o al prossimo collegamento)
 async function prFolderRename(pr){if(!pr.dfid)return;if(!tok){pr.dfRen=1;return}try{await gfetch(API+'/files/'+pr.dfid+'?fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:pr.name})});delete pr.dfRen;if(typeof EXC!=='undefined')EXC.clear();save()}catch(_){pr.dfRen=1}}
 async function prFolderPending(){for(const pr of projects)if(pr.dfRen&&tok)await prFolderRename(pr)}
+
+// eventi di altri calendari Google: solo da vedere (fasce grigie "occupato")
+var EXT=lsGet('orbita-gcal-extcache',{});
+const extDay=d=>{const r=[];for(const id in EXT){if(!lsGet('orbita-gcal-ext',[]).includes(id))continue;for(const e of EXT[id].ev||[])if(e.date===d)r.push(Object.assign({cal:EXT[id].name,col:EXT[id].color},e))}return r.sort((a,b)=>(a.start||'').localeCompare(b.start||''))};
+function chipExt(x){const c=el('button','cl-ch ext');c.append(el('b',null,x.start||''),el('span',null,x.title));c.title=x.cal;c.onclick=e=>{e.stopPropagation();extShow(x)};return c}
+function extShow(x){toast(x.title+' · '+(x.start?x.start+(x.end?'–'+x.end:''):'tutto il giorno')+' · '+x.cal)}
 // appuntamenti dal diario: le righe scritte a mano con un orario diventano proposte da confermare
 const GIORNI=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
 function parseAppt(text,base){let t=' '+text.replace(/\s+/g,' ').trim()+' ',date=base,start=null,end=null;const low=t.toLowerCase();
@@ -3820,36 +3851,61 @@ function apDraw(){if(!apEl){apEl=el('div','apx');document.body.append(apEl)}apEl
         ok.onclick=add;t.onclick=()=>{apptEdit({date:p.date,start:p.start,end:p.end||'',title:p.title,src:{book:DIARY,date:P.date}});ln.no=true;delete ln.pr;save();apDraw()};no.onclick=()=>{ln.no=true;delete ln.pr;save();apDraw()};c.append(t,ok,no)}
       apEl.append(c)}}}
 // Google Calendar (facoltativo): gli appuntamenti di Orbita vanno sul calendario principale e quelli di Google tornano qui
-const GCAL='https://www.googleapis.com/calendar/v3',GSCOPE='https://www.googleapis.com/auth/calendar.events';
+const GCAL='https://www.googleapis.com/calendar/v3',GSCOPE='https://www.googleapis.com/auth/calendar.events',GLIST='https://www.googleapis.com/auth/calendar.calendarlist.readonly';
 const gcalOn=()=>lsGet('orbita-gcal',false)===true;
 if(gcalOn()&&!SCOPES.includes(GSCOPE))SCOPES+=' '+GSCOPE;
+if(gcalOn()&&lsGet('orbita-gcal-lista',false)&&!SCOPES.includes(GLIST))SCOPES+=' '+GLIST;
 function gcalConnect(){lsSet('orbita-gcal',true);if(!SCOPES.includes(GSCOPE))SCOPES+=' '+GSCOPE;
   if(!tokenClient){toast('Collegati prima a Google');return}tokenClient.requestAccessToken({scope:SCOPES,prompt:'consent',include_granted_scopes:true})}
 function gcalOff(){lsSet('orbita-gcal',false);SY.gcal=null;saveSY();toast('Google Calendar scollegato: gli appuntamenti restano in Orbita');renderLib()}
 function gcalBtn(){const b=el('button','b sm'+(gcalOn()?'':' gcal-off'),gcalOn()?'↻ Google Calendar':'Collega Google Calendar');b.onclick=()=>{if(gcalOn()){gcalSync(true)}else gcalConnect()};return b}
 const tz=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Rome';
+const RRULE={day:'DAILY',week:'WEEKLY',month:'MONTHLY',year:'YEARLY'};
 function evOf(a){const e={summary:a.title,description:a.notes||'',extendedProperties:{private:{orbita:a.id}}};
   if(a.start){const en=a.end||(()=>{const t=hm(a.start)+60;return String(Math.min(23,t/60|0)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')})();e.start={dateTime:a.date+'T'+a.start+':00',timeZone:tz()};e.end={dateTime:a.date+'T'+(en>a.start?en:a.start)+':00',timeZone:tz()}}
-  else{e.start={date:a.date};e.end={date:addDays(a.date,1)}}return e}
+  else{e.start={date:a.date};e.end={date:addDays(a.date,1)}}
+  e.reminders=a.rem!=null&&a.rem!==''?{useDefault:false,overrides:[{method:'popup',minutes:+a.rem}]}:{useDefault:false,overrides:[]};
+  e.recurrence=a.rec&&RRULE[a.rec]?['RRULE:FREQ='+RRULE[a.rec]+(a.recEnd?';UNTIL='+a.recEnd.replace(/-/g,'')+'T235959Z':'')].concat((a.exd||[]).map(d=>a.start?'EXDATE;TZID='+tz()+':'+d.replace(/-/g,'')+'T'+a.start.replace(':','')+'00':'EXDATE;VALUE=DATE:'+d.replace(/-/g,''))):[];
+  e.attendees=(a.guests||[]).map(email=>({email}));
+  if(a.meet&&!a.meetUrl)e.conferenceData={createRequest:{requestId:a.id+'-'+Date.now().toString(36),conferenceSolutionKey:{type:'hangoutsMeet'}}};
+  if(!a.meet&&a.meetUrl)e.conferenceData=null;return e}
+const evQ=a=>'?conferenceDataVersion=1&sendUpdates='+((a.guests||[]).length?'all':'none');
 function apOfEv(e){const s=e.start||{},en=e.end||{};if(s.date)return{date:s.date,start:'',end:''};const d=new Date(s.dateTime),f=new Date(en.dateTime||s.dateTime),p=n=>String(n).padStart(2,'0');
   return{date:isoD(d),start:p(d.getHours())+':'+p(d.getMinutes()),end:p(f.getHours())+':'+p(f.getMinutes())}}
 var gcalBusy=false;
 async function gcalSync(show){if(!gcalOn()||!tok||gcalBusy)return;gcalBusy=true;const G=SY.gcal=SY.gcal||{};let up=0,dn=0;
   try{// invio: nuovi, modificati, eliminati
     for(const a of appts){if(a.del){if(a.gid&&!a.gdel){try{await gfetch(GCAL+'/calendars/primary/events/'+a.gid,{method:'DELETE'})}catch(_){}a.gdel=true;up++}continue}
-      if(!a.gid){const r=await (await gfetch(GCAL+'/calendars/primary/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(evOf(a))})).json();a.gid=r.id;a.gsync=Date.now();up++}
-      else if((a.mod||0)>(a.gsync||0)){await gfetch(GCAL+'/calendars/primary/events/'+a.gid,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(evOf(a))});a.gsync=Date.now();up++}}
+      if(!a.gid){const r=await (await gfetch(GCAL+'/calendars/primary/events'+evQ(a),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(evOf(a))})).json();a.gid=r.id;a.meetUrl=r.hangoutLink||a.meetUrl||'';if(!a.meet)a.meetUrl='';a.gsync=Date.now();up++}
+      else if((a.mod||0)>(a.gsync||0)){const r=await (await gfetch(GCAL+'/calendars/primary/events/'+a.gid+evQ(a),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(evOf(a))})).json();a.meetUrl=a.meet?(r.hangoutLink||a.meetUrl||''):'';a.gsync=Date.now();up++}}
+    try{await gcalTasks()}catch(_){}
     // ricezione: eventi cambiati dall'ultima volta (da 60 giorni fa a un anno avanti)
     const q={singleEvents:'true',showDeleted:'true',maxResults:'2500',timeMin:new Date(Date.now()-60*864e5).toISOString(),timeMax:new Date(Date.now()+400*864e5).toISOString()};if(G.since)q.updatedMin=G.since;
     let pt='',started=new Date().toISOString();do{if(pt)q.pageToken=pt;const j=await (await gfetch(GCAL+'/calendars/primary/events?'+qs(q))).json();
-      for(const e of j.items||[]){const mine=e.extendedProperties&&e.extendedProperties.private&&e.extendedProperties.private.orbita;let a=appts.find(x=>x.gid===e.id)||(mine&&appts.find(x=>x.id===mine));
+      for(const e of j.items||[]){const pv=e.extendedProperties&&e.extendedProperties.private||{};if(pv.orbitaTask)continue;
+        if(e.recurringEventId){const m=appts.find(x=>x.gid===e.recurringEventId);if(m){if(e.status==='cancelled'&&e.originalStartTime){const od=e.originalStartTime.date||isoD(new Date(e.originalStartTime.dateTime));m.exd=[...new Set([...(m.exd||[]),od])];dn++}continue}}
+        const mine=pv.orbita;let a=appts.find(x=>x.gid===e.id)||(mine&&appts.find(x=>x.id===mine));
         if(e.status==='cancelled'){if(a&&!a.del){a.del=Date.now();a.gdel=true;dn++}continue}const upd=Date.parse(e.updated||0);
-        if(!a){appts.push(Object.assign({id:aid(),title:e.summary||'(senza titolo)',notes:e.description||'',gid:e.id,gsync:Date.now(),mod:upd},apOfEv(e)));dn++}
+        if(!a){appts.push(Object.assign({id:aid(),title:e.summary||'(senza titolo)',notes:e.description||'',gid:e.id,gsync:Date.now(),mod:upd,meetUrl:e.hangoutLink||'',meet:!!e.hangoutLink,guests:(e.attendees||[]).filter(x=>!x.self).map(x=>x.email)},apOfEv(e)));dn++}
         else if(upd>(a.gsync||0)+2000&&upd>(a.mod||0)){Object.assign(a,{title:e.summary||a.title,notes:e.description||'',gid:e.id,gsync:Date.now(),mod:upd},apOfEv(e));dn++}}
-      pt=j.nextPageToken}while(pt);G.since=started;saveSY();if(up||dn){save();if(view==='lib'&&secOf(libTab)==='cal')renderLib()}
+      pt=j.nextPageToken}while(pt);G.since=started;saveSY();try{await extFetch()}catch(_){}if(up||dn){save();if(view==='lib'&&secOf(libTab)==='cal')renderLib()}
     if(show)toast('Google Calendar aggiornato'+(up||dn?' · '+up+' inviati, '+dn+' ricevuti':''))}
   catch(e){if(show)toast(String(e.message).includes('403')||String(e.message).includes('401')?'Google Calendar non autorizzato: ricollega e accetta il permesso del calendario':'Google Calendar non raggiungibile')}
   finally{gcalBusy=false}}
+
+// scadenze delle attività su Google (facoltativo): un evento per ogni attività aperta con scadenza
+const gTasksOn=()=>lsGet('orbita-gcal-attivita',false)===true;
+async function gcalTasks(){const G=SY.gtask=SY.gtask||{},want={};if(gTasksOn())for(const pr of projects){if(pr.archived)continue;for(const it of pr.items)if(it.type==='attivita'&&it.due&&isOpen(pr,it))want[it.id]={pr,it}}
+  for(const id in want){const{pr,it}=want[id],a={id:'t'+id,title:'⏰ '+itemTitle(it)+' · '+pr.name,date:it.due,start:it.dueTime||'',end:it.dueTime?(()=>{const t=hm(it.dueTime)+30;return String(Math.min(23,t/60|0)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')})():'',notes:'Scadenza da Orbita',rem:it.dueTime?lsGet('orbita-promemoria-min',30):null},
+      e=evOf(a);e.extendedProperties={private:{orbitaTask:id}};delete e.conferenceData;const h=hsh(JSON.stringify(e)),cur=G[id];if(cur&&cur.h===h)continue;
+    try{if(cur&&cur.id){await gfetch(GCAL+'/calendars/primary/events/'+cur.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(e)});G[id]={id:cur.id,h}}
+      else{const r=await (await gfetch(GCAL+'/calendars/primary/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(e)})).json();G[id]={id:r.id,h}}}catch(_){}}
+  for(const id of Object.keys(G))if(!want[id]){try{await gfetch(GCAL+'/calendars/primary/events/'+G[id].id,{method:'DELETE'})}catch(_){}delete G[id]}saveSY()}
+// altri calendari: elenco (serve il permesso di lettura dell'elenco) ed eventi dei calendari scelti
+async function gcalList(){const j=await (await gfetch(GCAL+'/users/me/calendarList?minAccessRole=freeBusyReader&maxResults=100')).json();return(j.items||[]).filter(c=>!c.primary).map(c=>({id:c.id,name:c.summaryOverride||c.summary,color:c.backgroundColor}))}
+async function extFetch(){const sel=lsGet('orbita-gcal-ext',[]);const out={};for(const id of sel){const old=EXT[id]||{};try{const q={singleEvents:'true',maxResults:'2500',timeMin:new Date(Date.now()-30*864e5).toISOString(),timeMax:new Date(Date.now()+180*864e5).toISOString()};
+    const j=await (await gfetch(GCAL+'/calendars/'+encodeURIComponent(id)+'/events?'+qs(q))).json();out[id]={name:old.name||j.summary||id,color:old.color,ev:(j.items||[]).filter(e=>e.status!=='cancelled').map(e=>Object.assign({title:e.summary||'Occupato'},apOfEv(e)))}}catch(_){if(EXT[id])out[id]=EXT[id]}}
+  EXT=out;lsSet('orbita-gcal-extcache',out);if(view==='pages'&&bk&&bk.diary)redraw();else if(view==='lib'&&secOf(libTab)==='cal')renderLib()}
 // esportazione in PDF: pagine, agende intere, progetti (attività, note, schemi)
 var PDFLIB=null;function pdfLib(){if(PDFLIB)return Promise.resolve(PDFLIB);return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=new URL('vendor/pdf-lib.min.js',location.href).href;s.onload=()=>{PDFLIB=window.PDFLib;ok(PDFLIB)};s.onerror=ko;document.head.append(s)})}
 async function mediaReady(P){for(const m of[P.bg&&P.bg.m,...(P.imgs||[]).map(o=>o.m)].filter(Boolean)){const c=MC.get(m);if(!(c&&c.img)){const b=await mediaBlob(m);if(b)await mediaDecode(m,b)}}}
@@ -3933,7 +3989,7 @@ const FRASI=['ogni piccolo passo di ieri ti ha portato fin qui.','sei ancora cur
  'chi ti sta vicino conta su di te, e tu ci sei.','hai una storia che vale la pena raccontare.','ogni giorno è un buon giorno per fare ordine.','la gratitudine trasforma ciò che hai in abbastanza.'];
 function fraseDi(d){let h=0;for(const ch of d)h=(h*31+ch.charCodeAt(0))>>>0;return FRASI[h%FRASI.length]}
 function diaryFirst(b,i){const P=b.pages[i];return P&&P.date&&b.pages.findIndex(p=>p.date===P.date)===i}
-function progOf(d){const A=appts.filter(a=>!a.del&&a.date===d).map(a=>({t:a.start||'',ti:a.title,k:'a',o:a})),T=dueOn(d).map(x=>({t:x.it.dueTime||'',ti:itemTitle(x.it),k:'t',o:x,c:x.pr.color}));
+function progOf(d){const A=[...apptsDay(d).map(a=>({t:a.start||'',ti:a.title,k:'a',o:a})),...extDay(d).map(x=>({t:x.start||'',ti:x.title+' ('+x.cal+')',k:'x',o:x,end:x.end}))],T=dueOn(d).map(x=>({t:x.it.dueTime||'',ti:itemTitle(x.it),k:'t',o:x,c:x.pr.color}));
   return[...A,...T].sort((a,b)=>(a.t||'99').localeCompare(b.t||'99'))}
 // disposizione dei riquadri sulla pagina (coordinate della pagina)
 function diaryLay(b,i,pw){if(!b||!b.diary||!diaryFirst(b,i))return null;const P=b.pages[i],W2=pw||PW,y=82,h=74,mid=W2/2;const L2={fest:{x:32,y,w:mid-38,h},vivi:{x:mid+6,y,w:W2-32-mid-6,h}};
@@ -3951,10 +4007,10 @@ function drawDiaryBoxes(c,b,i,D){const P=b.pages[i];const box=(r,bg,bd)=>{c.begi
   if(P.vivi){c.fillStyle='#173F2A';c.font='500 14px Inter,sans-serif';wrapLines(c,P.vivi,D.vivi.w-24).slice(0,3).forEach((l,k)=>c.fillText(l,D.vivi.x+12,D.vivi.y+39+k*17))}
   else{c.fillStyle='#7FAF93';c.font='italic 13px Inter,sans-serif';c.fillText('Tocca qui e scrivi il tuo motivo',D.vivi.x+12,D.vivi.y+42)}
   if(D.hrs&&D.hrs.n>0){const H=D.hrs,pw=c.canvas.width/(c.getTransform().a||1);c.font='600 10px Inter,sans-serif';c.textAlign='left';
-    const EV=H.ev.map(x=>{const y0=Math.max(H.top,yOfT(H,x.t)),en=x.k==='a'&&x.o.end?x.o.end:null,y1=Math.min(H.top+H.n*30,en?yOfT(H,en):y0+(x.k==='a'?30:18));return{x,y0,y1:Math.max(y0+16,y1),en}}).filter(e=>e.y0<H.top+H.n*30).sort((a,b)=>a.y0-b.y0);
+    const EV=H.ev.map(x=>{const y0=Math.max(H.top,yOfT(H,x.t)),en=x.k==='a'&&x.o.end?x.o.end:x.k==='x'&&x.end?x.end:null,y1=Math.min(H.top+H.n*30,en?yOfT(H,en):y0+(x.k==='a'?30:18));return{x,y0,y1:Math.max(y0+16,y1),en}}).filter(e=>e.y0<H.top+H.n*30).sort((a,b)=>a.y0-b.y0);
     const lanes=[];for(const e of EV){let l=lanes.findIndex(end=>end<=e.y0+1);if(l<0){l=lanes.length;lanes.push(0)}lanes[l]=e.y1;e.l=l}
     for(const e of EV){let g=1;for(const o of EV)if(o!==e&&o.y0<e.y1&&e.y0<o.y1)g=Math.max(g,Math.max(o.l,e.l)+1);e.g=g}
-    const X0=70,WW=(PW||592)-32-X0;for(const e of EV){const x=e.x,w=WW/e.g,xx=X0+e.l*w,col=x.k==='a'?'#5B5BD6':(x.c||'#888');
+    const X0=70,WW=(PW||592)-32-X0;for(const e of EV){const x=e.x,w=WW/e.g,xx=X0+e.l*w,col=x.k==='a'?'#5B5BD6':x.k==='x'?'#8A90A0':(x.c||'#888');
       c.globalAlpha=.14;c.fillStyle=col;c.fillRect(xx,e.y0,w-3,e.y1-e.y0);c.globalAlpha=1;c.fillRect(xx,e.y0,4,e.y1-e.y0);
       c.save();c.beginPath();c.rect(xx,e.y0,w-4,e.y1-e.y0);c.clip();c.fillStyle=col;c.font='700 11px Inter,sans-serif';c.fillText((x.k==='t'?'⏰ ':'')+x.t+(e.en?'–'+e.en:''),xx+8,e.y0+12);
       if(e.y1-e.y0>=26||e.g===1){c.font='600 11px Inter,sans-serif';const tt=x.ti.slice(0,60);if(e.y1-e.y0>=26)c.fillText(tt,xx+8,e.y0+25);else c.fillText(tt,xx+8+c.measureText((x.k==='t'?'⏰ ':'')+x.t+(e.en?'–'+e.en:'')+'  ').width+30,e.y0+12)}c.restore()}
@@ -3967,8 +4023,8 @@ function drawDiaryBoxes(c,b,i,D){const P=b.pages[i];const box=(r,bg,bd)=>{c.begi
 // tocchi sui riquadri
 function diaryTap(pg,q,ev){const D=diaryLay(bk,pg);if(!D)return false;const inR=r=>r&&q[0]>=r.x&&q[0]<=r.x+r.w&&q[1]>=r.y&&q[1]<=r.y+r.h;
   if(inR(D.vivi)){viviEdit(bk.pages[pg]);return true}if(inR(D.fest)){toast('Oggi festeggia perché '+fraseDi(bk.pages[pg].date));return true}
-  if(D.hrs&&(q[0]<70||(ev&&ev.pointerType!=='pen'))&&q[1]>=D.hrs.top){for(const x of D.hrs.ev){const y0=yOfT(D.hrs,x.t),en=x.k==='a'&&x.o.end?yOfT(D.hrs,x.o.end):y0+(x.k==='a'?30:18);if(q[1]>=y0-4&&q[1]<=Math.max(en,y0+16)){if(x.k==='a')apptEdit(x.o);else openTask(x.o.pr,x.o.it);return true}}}
-  if(inR(D.prog)){const k=Math.floor((q[1]-D.prog.y-26)/22),x=D.prog.rows[k];if(x){if(x.k==='a')apptEdit(x.o);else openTask(x.o.pr,x.o.it)}else{setView('lib');goSec('cal');calD=bk.pages[pg].date;calV='day';renderLib()}return true}return false}
+  if(D.hrs&&(q[0]<70||(ev&&ev.pointerType!=='pen'))&&q[1]>=D.hrs.top){for(const x of D.hrs.ev){const y0=yOfT(D.hrs,x.t),en=x.k==='a'&&x.o.end?yOfT(D.hrs,x.o.end):y0+(x.k==='a'?30:18);if(q[1]>=y0-4&&q[1]<=Math.max(en,y0+16)){if(x.k==='a')apptEdit(x.o);else if(x.k==='x')extShow(x.o);else openTask(x.o.pr,x.o.it);return true}}}
+  if(inR(D.prog)){const k=Math.floor((q[1]-D.prog.y-26)/22),x=D.prog.rows[k];if(x){if(x.k==='a')apptEdit(x.o);else if(x.k==='x')extShow(x.o);else openTask(x.o.pr,x.o.it)}else{setView('lib');goSec('cal');calD=bk.pages[pg].date;calV='day';renderLib()}return true}return false}
 function viviEdit(P){const bg=el('div','sheet-bg ap-bg'),sh=el('div','sheet ap-sh');bg.append(sh);sh.append(el('h3',null,'Oggi vivi per…'),el('p','lbl',fmtDate(P.date,{weekday:'long',day:'numeric',month:'long'})));
   const t=el('textarea');t.rows=3;t.maxLength=160;t.value=P.vivi||'';t.placeholder='Es. la cena con la mia famiglia, finire il progetto Rossi, la passeggiata col cane…';const f=el('label','ap-f');f.append(t);sh.append(f);
   const ft=el('div','ap-ft'),ca=el('button','b sm','Annulla'),ok=el('button','b sm pri','Salva');ft.append(el('span','grow'),ca,ok);sh.append(ft);const close=()=>animOut(bg,()=>bg.remove());bg._close=close;

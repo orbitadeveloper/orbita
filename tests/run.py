@@ -9,7 +9,11 @@ from playwright.sync_api import sync_playwright
 subprocess.run([sys.executable,os.path.join(D,'build.py')],check=True,stdout=subprocess.DEVNULL)
 s=open(os.path.join(D,'index.html'),encoding='utf-8').read();i=s.rindex('}\n</script>')
 TEST='/tmp/orbita_test.html';open(TEST,'w',encoding='utf-8').write(s[:i]+'window.E=c=>eval(c);\n'+s[i:])
-URL='file://'+TEST;RES=[]
+import http.server as _hs,threading as _th,functools as _ft
+_hs.SimpleHTTPRequestHandler.log_message=lambda *a:None
+_SRV=_hs.ThreadingHTTPServer(('127.0.0.1',0),_ft.partial(_hs.SimpleHTTPRequestHandler,directory='/tmp'));_th.Thread(target=_SRV.serve_forever,daemon=True).start()
+# servito via http: con file:// Chromium a volte perde localStorage tra un caricamento e l'altro
+URL='http://127.0.0.1:%d/orbita_test.html'%_SRV.server_port;RES=[]
 def check(name,cond,info=''):RES.append((name,bool(cond),info));print(('OK   ' if cond else 'FAIL ')+name+(('  ['+str(info)+']') if info and not cond else ''))
 def E(pg,code):return pg.evaluate('E(`'+code.replace('`','\\`')+'`)')
 SEED="""(()=>{const pr=newProject('Cliente Rossi');projects.push(pr);for(const t of ['Preventivo cucina','Rilievo misure'])newItem(pr,'attivita',t);newItem(pr,'nota','Chiamare il fornitore');
@@ -22,7 +26,12 @@ def page(b,drive=None,touch=False):
     pg=c.new_page();pg.errs=[];pg.on('pageerror',lambda e:pg.errs.append(str(e)))
     if drive:pg.add_init_script("if(!localStorage.getItem('orbita-accesso')){localStorage.setItem('orbita-token',JSON.stringify({tok:'x',exp:Date.now()+3e6}));localStorage.setItem('orbita-accesso','1');localStorage.setItem('orbita-sync',JSON.stringify({owner:'test@x.it'}))}")
     pg.goto(URL);pg.wait_for_timeout(300)
-    if not drive:pg.click('#lgGo');pg.wait_for_timeout(200)
+    if not drive:
+        pg.wait_for_function('window.orbitaReady',timeout=15000)
+        for _ in range(20):
+            pg.click('#lgGo');pg.wait_for_timeout(200)
+            if pg.evaluate("E('view')")!='login':break
+            pg.wait_for_timeout(300)
     return c,pg
 def wait_sync(pg):pg.wait_for_timeout(500);pg.wait_for_function("window.E&&!E('syncing')");pg.wait_for_timeout(150)
 def touch_drag(cdp,pg,a,b,hold=.5,steps=12):
@@ -175,10 +184,10 @@ def t_explorer(b):
 def t_avvio(b):
     c,pg=page(b);E(pg,SEED)
     for sec,lab in [("'p:'+projects[0].id",'progetto'),("'p'",'dashboard'),("'x'",'explorer'),("'s'",'impostazioni'),("'t'",'cestino'),("'a'",'agende')]:
-        E(pg,"goSec(%s);save()"%sec);pg.errs.clear();pg.reload();pg.wait_for_function('window.orbitaReady',timeout=15000);pg.wait_for_timeout(400)
+        E(pg,"goSec(%s);save()"%sec);pg.wait_for_timeout(800);pg.errs.clear();pg.reload();pg.wait_for_function('window.orbitaReady',timeout=15000);pg.wait_for_timeout(400)
         ok=not pg.errs
         if lab=='progetto':ok=ok and pg.locator('.tt-row').count()>=2
-        check('avvio diretto in '+lab+' senza errori',ok,pg.errs[:1])
+        check('avvio diretto in '+lab+' senza errori',ok,[pg.errs[:1],E(pg,'[projects.length,libTab,view,document.querySelectorAll(".tt-row").length]')])
     E(pg,"goSec('p:'+projects[0].id)");pg.reload();pg.wait_for_function('window.orbitaReady',timeout=15000);pg.wait_for_timeout(400);pg.wait_for_selector('.rail-b[data-sec=p]',state='visible',timeout=15000)
     pg.click('.rail-b[data-sec=p]');pg.wait_for_timeout(500)
     check('dopo l’avvio: secondo tocco sul menu chiude il pannello',E(pg,"document.getElementById('panel').hidden"))
@@ -707,9 +716,29 @@ def t_scrittura(b):
     pg.locator('.rec-w .clr').click();pg.wait_for_timeout(200);check('scrittura: dimentica una parola',E(pg,"Object.keys(biz.learn).length")==0)
     check('scrittura: nessun errore',not pg.errs,pg.errs[:1]);c.close()
 
+def t_gcal(b):
+    c,pg=page(b);E(pg,SEED)
+    E(pg,"appts.push({id:'r1',title:'Palestra',date:'2026-12-01',start:'18:00',end:'19:00',rec:'week',exd:['2026-12-15']});save();0")
+    check('ricorrenti: ogni settimana',E(pg,"[apptsDay('2026-12-08').length,apptsDay('2026-12-09').length,apptsDay('2026-12-15').length,apptsDay('2026-11-24').length]")==[1,0,0,0])
+    e=E(pg,"(()=>{const a={id:'x',title:'Riunione',date:'2026-12-10',start:'10:00',end:'11:00',rem:30,rec:'month',guests:['mario@esempio.it'],meet:true};return evOf(a)})()")
+    check('Google: promemoria, ricorrenza, invitati e Meet',e['reminders']['overrides'][0]['minutes']==30 and e['recurrence'][0]=='RRULE:FREQ=MONTHLY' and e['attendees'][0]['email']=='mario@esempio.it' and 'createRequest' in e['conferenceData'],e)
+    check('Google: inviti mandati solo con invitati',E(pg,"evQ({guests:['a@b.it']})").endswith('sendUpdates=all') and E(pg,"evQ({})").endswith('sendUpdates=none'))
+    # calendario altrui: fasce grigie
+    E(pg,"lsSet('orbita-gcal-ext',['personale@gmail.com']);EXT={'personale@gmail.com':{name:'Personale',ev:[{title:'Dentista',date:today(),start:'09:00',end:'10:00'}]}};0")
+    E(pg,"goSec('cal');calV='week';calD=today();renderLib()");pg.wait_for_timeout(300)
+    check('altri calendari: nella settimana',pg.locator('.cl-ev.ext').count()==1)
+    E(pg,"diaryOpen()");pg.wait_for_timeout(400)
+    check('altri calendari: nel diario',E(pg,"diaryLay(bk,fp).hrs.ev.some(x=>x.k==='x'&&x.t==='09:00')"))
+    # scheda appuntamento con i nuovi campi
+    E(pg,"setView('lib');apptEdit({date:today()})");pg.wait_for_timeout(300)
+    pg.fill('.ap-sh input[type=text]','Call con cliente');E(pg,"document.querySelector('.ap-sh select').value='week';document.querySelector('.ap-chk input').checked=true;0");pg.click('.ap-sh >> text=Salva');pg.wait_for_timeout(300)
+    a=E(pg,"(()=>{const a=appts.find(x=>x.title==='Call con cliente');return [a.rec,a.meet,a.rem]})()")
+    check('appuntamento: ripeti, Meet e promemoria salvati',a==['week',True,30],a)
+    check('Google: nessun errore',not pg.errs,pg.errs[:1]);c.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch()
-    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida,t_colori,t_impostazioni,t_media,t_diario,t_calendario,t_ritocchi,t_unione,t_ritocchi2,t_scrittura)
+    ALL=(t_avvio,t_sezioni,t_drive,t_trascina,t_annulla,t_ricerca,t_explorer,t_smista,t_raccolta,t_obiettivi,t_tempo,t_voce,t_elenchi,t_sistemazioni,t_file_obiettivi,t_archivio,t_rilascio,t_schemi,t_guida,t_colori,t_impostazioni,t_media,t_diario,t_calendario,t_ritocchi,t_unione,t_ritocchi2,t_scrittura,t_gcal)
     for t in [x for x in ALL if not os.environ.get('ONLY') or x.__name__ in os.environ['ONLY'].split(',')]:
         try:t(b)
         except Exception as e:check(t.__name__+' (eccezione)',False,traceback.format_exc(limit=2))

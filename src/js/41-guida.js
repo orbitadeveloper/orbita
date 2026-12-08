@@ -60,7 +60,7 @@ const HELP=[
  {id:'calendario',ch:'diary',sec:['cal'],t:'Il Calendario',w:'Mese, settimana e giorno: appuntamenti, scadenze delle attività e giorni del diario.',
   s:['“+ Appuntamento” o tocca un’ora nella vista settimana.','Trascina un appuntamento o una scadenza su un altro giorno per spostarli.','Toccando un giorno vedi il dettaglio e “Apri la pagina del diario”.']},
  {id:'gcal',ch:'diary',sec:['cal','s'],t:'Google Calendar',w:'Gli appuntamenti di Orbita vanno sul tuo calendario Google e quelli presi lì compaiono in Orbita.',
-  s:['Calendario › “Collega Google Calendar”, oppure Impostazioni › Account e Drive.','Google chiede il permesso di gestire gli eventi: accetta.','La sincronizzazione è automatica a ogni salvataggio; “Sincronizza ora” la forza.']},
+  s:['Calendario › “Collega Google Calendar”, oppure Impostazioni › Account e Drive.','Google chiede il permesso di gestire gli eventi: accetta.','La sincronizzazione è automatica a ogni salvataggio; “Sincronizza ora” la forza.','Gli appuntamenti vanno sul calendario dell’account Google con cui accedi a Orbita: per vederli sul telefono aggiungi quell’account all’app Google Calendar, oppure condividi quel calendario con il tuo account personale.','Nella scheda appuntamento: Ripeti, Promemoria (notifica sul telefono), Invitati (ricevono l’email) e link Google Meet.','Impostazioni › Account e Drive: scadenze delle attività su Google e altri calendari da vedere come fasce grigie (prima condividili con l’account di Orbita).']},
  // progetti
  {id:'dash',ch:'proj',sec:['p'],t:'La dashboard',w:'La dashboard riassume i progetti con riquadri che puoi spostare, ridimensionare e scegliere.',
   s:['“Modifica layout” per spostare, ridimensionare e nascondere i riquadri; “Fatto” per finire.','Tocca i numeri in alto per aprire l’elenco completo (attività scadute, di oggi, ecc.).']},
@@ -119,6 +119,7 @@ const HELP=[
  {id:'offline',ch:'data',sec:['s'],t:'Senza connessione',w:'Orbita funziona anche offline: salva sul tablet e invia a Drive appena torna la rete.',
   s:['In alto vedi “Offline · salvato sul tablet” o “Modifiche da salvare”.','Al ritorno della rete il salvataggio riparte da solo.']},
  // novità
+ {id:'n-gcal2',ch:'new',sec:[],t:'Calendario completo con Google',w:'Notifiche, appuntamenti ricorrenti, inviti e Meet, scadenze su Google, altri calendari nel diario.',s:[]},
  {id:'n-ric',ch:'new',sec:[],t:'Riconoscimento più preciso',w:'Righe divise meglio, tempi veri della penna, contesto della riga precedente, parole note e correzioni imparate.',s:[]},
  {id:'n-dic7',ch:'new',sec:[],t:'Aziende, sezioni e appuntamenti dalle note',w:'Aziende con più persone; Impostazioni › Aspetto per spegnere sezioni; tipo Appuntamento quando smisti un blocco; obiettivi riordinabili trascinando; il palmo non sposta più la pagina.',s:[]},
  {id:'n-recupero',ch:'new',sec:[],t:'Niente più dati persi tra dispositivi',w:'Se tablet e telefono modificano insieme, Orbita ora unisce i dati invece di tenerne una sola versione. Cestino › “Cerca dati scomparsi” ritrova nelle copie progetti, obiettivi, contatti, note e attività spariti.',s:[]},

@@ -16,7 +16,7 @@ const FRASI=['ogni piccolo passo di ieri ti ha portato fin qui.','sei ancora cur
  'chi ti sta vicino conta su di te, e tu ci sei.','hai una storia che vale la pena raccontare.','ogni giorno è un buon giorno per fare ordine.','la gratitudine trasforma ciò che hai in abbastanza.'];
 function fraseDi(d){let h=0;for(const ch of d)h=(h*31+ch.charCodeAt(0))>>>0;return FRASI[h%FRASI.length]}
 function diaryFirst(b,i){const P=b.pages[i];return P&&P.date&&b.pages.findIndex(p=>p.date===P.date)===i}
-function progOf(d){const A=appts.filter(a=>!a.del&&a.date===d).map(a=>({t:a.start||'',ti:a.title,k:'a',o:a})),T=dueOn(d).map(x=>({t:x.it.dueTime||'',ti:itemTitle(x.it),k:'t',o:x,c:x.pr.color}));
+function progOf(d){const A=[...apptsDay(d).map(a=>({t:a.start||'',ti:a.title,k:'a',o:a})),...extDay(d).map(x=>({t:x.start||'',ti:x.title+' ('+x.cal+')',k:'x',o:x,end:x.end}))],T=dueOn(d).map(x=>({t:x.it.dueTime||'',ti:itemTitle(x.it),k:'t',o:x,c:x.pr.color}));
   return[...A,...T].sort((a,b)=>(a.t||'99').localeCompare(b.t||'99'))}
 // disposizione dei riquadri sulla pagina (coordinate della pagina)
 function diaryLay(b,i,pw){if(!b||!b.diary||!diaryFirst(b,i))return null;const P=b.pages[i],W2=pw||PW,y=82,h=74,mid=W2/2;const L2={fest:{x:32,y,w:mid-38,h},vivi:{x:mid+6,y,w:W2-32-mid-6,h}};
@@ -34,10 +34,10 @@ function drawDiaryBoxes(c,b,i,D){const P=b.pages[i];const box=(r,bg,bd)=>{c.begi
   if(P.vivi){c.fillStyle='#173F2A';c.font='500 14px Inter,sans-serif';wrapLines(c,P.vivi,D.vivi.w-24).slice(0,3).forEach((l,k)=>c.fillText(l,D.vivi.x+12,D.vivi.y+39+k*17))}
   else{c.fillStyle='#7FAF93';c.font='italic 13px Inter,sans-serif';c.fillText('Tocca qui e scrivi il tuo motivo',D.vivi.x+12,D.vivi.y+42)}
   if(D.hrs&&D.hrs.n>0){const H=D.hrs,pw=c.canvas.width/(c.getTransform().a||1);c.font='600 10px Inter,sans-serif';c.textAlign='left';
-    const EV=H.ev.map(x=>{const y0=Math.max(H.top,yOfT(H,x.t)),en=x.k==='a'&&x.o.end?x.o.end:null,y1=Math.min(H.top+H.n*30,en?yOfT(H,en):y0+(x.k==='a'?30:18));return{x,y0,y1:Math.max(y0+16,y1),en}}).filter(e=>e.y0<H.top+H.n*30).sort((a,b)=>a.y0-b.y0);
+    const EV=H.ev.map(x=>{const y0=Math.max(H.top,yOfT(H,x.t)),en=x.k==='a'&&x.o.end?x.o.end:x.k==='x'&&x.end?x.end:null,y1=Math.min(H.top+H.n*30,en?yOfT(H,en):y0+(x.k==='a'?30:18));return{x,y0,y1:Math.max(y0+16,y1),en}}).filter(e=>e.y0<H.top+H.n*30).sort((a,b)=>a.y0-b.y0);
     const lanes=[];for(const e of EV){let l=lanes.findIndex(end=>end<=e.y0+1);if(l<0){l=lanes.length;lanes.push(0)}lanes[l]=e.y1;e.l=l}
     for(const e of EV){let g=1;for(const o of EV)if(o!==e&&o.y0<e.y1&&e.y0<o.y1)g=Math.max(g,Math.max(o.l,e.l)+1);e.g=g}
-    const X0=70,WW=(PW||592)-32-X0;for(const e of EV){const x=e.x,w=WW/e.g,xx=X0+e.l*w,col=x.k==='a'?'#5B5BD6':(x.c||'#888');
+    const X0=70,WW=(PW||592)-32-X0;for(const e of EV){const x=e.x,w=WW/e.g,xx=X0+e.l*w,col=x.k==='a'?'#5B5BD6':x.k==='x'?'#8A90A0':(x.c||'#888');
       c.globalAlpha=.14;c.fillStyle=col;c.fillRect(xx,e.y0,w-3,e.y1-e.y0);c.globalAlpha=1;c.fillRect(xx,e.y0,4,e.y1-e.y0);
       c.save();c.beginPath();c.rect(xx,e.y0,w-4,e.y1-e.y0);c.clip();c.fillStyle=col;c.font='700 11px Inter,sans-serif';c.fillText((x.k==='t'?'⏰ ':'')+x.t+(e.en?'–'+e.en:''),xx+8,e.y0+12);
       if(e.y1-e.y0>=26||e.g===1){c.font='600 11px Inter,sans-serif';const tt=x.ti.slice(0,60);if(e.y1-e.y0>=26)c.fillText(tt,xx+8,e.y0+25);else c.fillText(tt,xx+8+c.measureText((x.k==='t'?'⏰ ':'')+x.t+(e.en?'–'+e.en:'')+'  ').width+30,e.y0+12)}c.restore()}
@@ -50,8 +50,8 @@ function drawDiaryBoxes(c,b,i,D){const P=b.pages[i];const box=(r,bg,bd)=>{c.begi
 // tocchi sui riquadri
 function diaryTap(pg,q,ev){const D=diaryLay(bk,pg);if(!D)return false;const inR=r=>r&&q[0]>=r.x&&q[0]<=r.x+r.w&&q[1]>=r.y&&q[1]<=r.y+r.h;
   if(inR(D.vivi)){viviEdit(bk.pages[pg]);return true}if(inR(D.fest)){toast('Oggi festeggia perché '+fraseDi(bk.pages[pg].date));return true}
-  if(D.hrs&&(q[0]<70||(ev&&ev.pointerType!=='pen'))&&q[1]>=D.hrs.top){for(const x of D.hrs.ev){const y0=yOfT(D.hrs,x.t),en=x.k==='a'&&x.o.end?yOfT(D.hrs,x.o.end):y0+(x.k==='a'?30:18);if(q[1]>=y0-4&&q[1]<=Math.max(en,y0+16)){if(x.k==='a')apptEdit(x.o);else openTask(x.o.pr,x.o.it);return true}}}
-  if(inR(D.prog)){const k=Math.floor((q[1]-D.prog.y-26)/22),x=D.prog.rows[k];if(x){if(x.k==='a')apptEdit(x.o);else openTask(x.o.pr,x.o.it)}else{setView('lib');goSec('cal');calD=bk.pages[pg].date;calV='day';renderLib()}return true}return false}
+  if(D.hrs&&(q[0]<70||(ev&&ev.pointerType!=='pen'))&&q[1]>=D.hrs.top){for(const x of D.hrs.ev){const y0=yOfT(D.hrs,x.t),en=x.k==='a'&&x.o.end?yOfT(D.hrs,x.o.end):y0+(x.k==='a'?30:18);if(q[1]>=y0-4&&q[1]<=Math.max(en,y0+16)){if(x.k==='a')apptEdit(x.o);else if(x.k==='x')extShow(x.o);else openTask(x.o.pr,x.o.it);return true}}}
+  if(inR(D.prog)){const k=Math.floor((q[1]-D.prog.y-26)/22),x=D.prog.rows[k];if(x){if(x.k==='a')apptEdit(x.o);else if(x.k==='x')extShow(x.o);else openTask(x.o.pr,x.o.it)}else{setView('lib');goSec('cal');calD=bk.pages[pg].date;calV='day';renderLib()}return true}return false}
 function viviEdit(P){const bg=el('div','sheet-bg ap-bg'),sh=el('div','sheet ap-sh');bg.append(sh);sh.append(el('h3',null,'Oggi vivi per…'),el('p','lbl',fmtDate(P.date,{weekday:'long',day:'numeric',month:'long'})));
   const t=el('textarea');t.rows=3;t.maxLength=160;t.value=P.vivi||'';t.placeholder='Es. la cena con la mia famiglia, finire il progetto Rossi, la passeggiata col cane…';const f=el('label','ap-f');f.append(t);sh.append(f);
   const ft=el('div','ap-ft'),ca=el('button','b sm','Annulla'),ok=el('button','b sm pri','Salva');ft.append(el('span','grow'),ca,ok);sh.append(ft);const close=()=>animOut(bg,()=>bg.remove());bg._close=close;

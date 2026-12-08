@@ -33,7 +33,7 @@ function stSoon(){if(bk)ST.dirty.add(bk.id);ST.ver++;clearTimeout(ST.t);ST.t=set
 function stFlush(){if(ST.t||ST.dirty.size){stDetect(false,true);return}
   if(ST.fly&&ST.fly.size){const W=[...ST.fly],put=[...new Map(W.flatMap(w=>w.put).map(b=>[b.id,b])).values()],del=W.flatMap(w=>w.del),meta=W[W.length-1].meta;try{localStorage.setItem(JKEY,JSON.stringify({at:Date.now(),meta,put,del}))}catch(_){try{localStorage.setItem(JKEY,JSON.stringify({at:Date.now(),meta,put:[],del}))}catch(_){}}}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stFlush()});
-window.addEventListener('pagehide',stFlush);
+window.addEventListener('pagehide',stFlush);window.addEventListener('beforeunload',stFlush);
 // avvio: legge l'archivio; la prima volta sposta i dati dal vecchio salvataggio, tenendone una copia di sicurezza
 async function stLoad(){let d=null,raw=null,kv={};try{raw=localStorage.getItem(KEY)}catch(_){}
   try{ST.db=await idbOpen();let J=null;try{J=JSON.parse(localStorage.getItem(JKEY)||'null')}catch(_){}
