@@ -16,7 +16,7 @@ async function auOpen(rid,fromMs){const b=bk,R=(b.audio||[]).filter(x=>!x.del);i
   const a=new Audio(URL.createObjectURL(blob));auPlay={r,a};const pp=el('button','b','▶'),sl=el('input');sl.type='range';sl.min=0;sl.max=Math.round(r.dur/1000);sl.value=0;const tm=el('span','au-t','0:00 / '+auDur(r.dur));
   const sel=el('select');R.forEach((x,i)=>sel.append(new Option(fmtDate(x.date,{day:'numeric',month:'short'})+' · '+auDur(x.dur)+' · p.'+(x.pg+1),x.id,false,x.id===r.id)));sel.onchange=()=>auOpen(sel.value);
   const ls=el('button','b sm'+(auListen?' pri':''),'Tocca un tratto');ls.title='Tocca un tratto scritto durante la registrazione per ascoltare da quel momento';ls.onclick=()=>{auListen=!auListen;ls.classList.toggle('pri',auListen);toast(auListen?'Tocca un tratto della pagina':'Scrittura normale')};
-  const del=el('button','b sm','🗑');del.title='Elimina la registrazione';del.onclick=()=>{r.del=Date.now();save();auClose();auBtnUpd();toast('Registrazione eliminata',()=>{delete r.del;save();auBtnUpd()},'Annulla')};
+  const del=el('button','b sm');del.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';del.title='Elimina la registrazione';del.onclick=()=>{r.del=Date.now();save();auClose();auBtnUpd();toast('Registrazione eliminata',()=>{delete r.del;save();auBtnUpd()},'Annulla')};
   const x=el('button','b','✕');x.setAttribute('aria-label','Chiudi');x.onclick=auClose;pp.onclick=()=>{a.paused?a.play():a.pause()};
   a.onplay=()=>{pp.textContent='❚❚';auTick()};a.onpause=()=>{pp.textContent='▶';redraw()};a.onended=()=>{pp.textContent='▶';redraw()};
   a.ontimeupdate=()=>{sl.value=Math.round(a.currentTime);tm.textContent=auDur(a.currentTime*1000)+' / '+auDur(r.dur)};sl.oninput=()=>{a.currentTime=+sl.value;redraw()};

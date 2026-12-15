@@ -16,3 +16,7 @@ new ResizeObserver(resize).observe(stage);resize();setView(logged()?(view==='log
 setSync(tok?'pending':(logged()&&gisState!=='fail'?'reauth':'local'));if(tok)syncNow();
 histReset();window.orbitaReady=true});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* etichette per chi usa lo screen reader: i pulsanti a sola icona prendono il titolo come nome */
+function a11yLabels(root){(root||document).querySelectorAll('button:not([aria-label]),[role=button]:not([aria-label])').forEach(b=>{if(!b.textContent.trim()&&b.title)b.setAttribute('aria-label',b.title)})}
+{let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(a11yLabels,250)}).observe(document.body,{childList:true,subtree:true});a11yLabels()}
