@@ -1,0 +1,13 @@
+/* Rifinitura: focus visibile, bersagli per il tocco, feedback, movimento ridotto */
+:where(button,[role=button],a,summary,select,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--vio);outline-offset:2px;border-radius:var(--r1)}
+html:is([data-theme=hud],[data-theme=oro],[data-theme=plancia]) :where(button,[role=button],a,select,input,textarea,[tabindex]):focus-visible{outline-color:var(--vio-d)}
+:where(button,[role=button]){-webkit-tap-highlight-color:transparent}
+:where(.b,.pri,.chip,.tab,.pi,.rail-b,.seg button):active{filter:brightness(.94);transition:filter .06s}
+@media(pointer:coarse){
+  :where(.b,.pri,.chip,.tab,.seg button,.fsel,.pi,.cb,.ck-x){min-height:40px}
+  :where(.b){min-width:40px}
+  :where(.seg button,.chip){padding-inline:max(12px,var(--pad,0px))}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+.ico{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:6px;flex:none}
+.apb svg,.pi svg.ico{pointer-events:none}
